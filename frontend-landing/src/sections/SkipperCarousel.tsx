@@ -104,69 +104,12 @@ function QrCodeVisual() {
           {/* Laser Scan line animation */}
           <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-[#00c8ff] to-transparent shadow-[0_0_12px_#00c8ff] animate-[bounce_3s_infinite] pointer-events-none z-10" />
 
-          {/* Authentic Vector QR Code */}
-          <svg className="w-44 h-44" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="qrGrad" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#0070f3" />
-                <stop offset="100%" stopColor="#00c8ff" />
-              </linearGradient>
-            </defs>
-
-            {/* Position Detection Patterns */}
-            <rect x="10" y="10" width="40" height="40" rx="8" stroke="url(#qrGrad)" strokeWidth="6" />
-            <rect x="20" y="20" width="20" height="20" rx="4" fill="url(#qrGrad)" />
-
-            <rect x="110" y="10" width="40" height="40" rx="8" stroke="url(#qrGrad)" strokeWidth="6" />
-            <rect x="120" y="20" width="20" height="20" rx="4" fill="url(#qrGrad)" />
-
-            <rect x="10" y="110" width="40" height="40" rx="8" stroke="url(#qrGrad)" strokeWidth="6" />
-            <rect x="20" y="120" width="20" height="20" rx="4" fill="url(#qrGrad)" />
-
-            {/* Data Modules */}
-            <rect x="60" y="14" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="74" y="14" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="14" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="60" y="28" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="28" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="74" y="42" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="14" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="28" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="42" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="60" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="102" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="130" y="60" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="14" y="74" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="42" y="74" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="102" y="74" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="116" y="74" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="138" y="74" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="14" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="28" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="42" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="60" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="116" y="88" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="60" y="110" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="74" y="110" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="110" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="102" y="110" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="130" y="110" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="60" y="124" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="88" y="124" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="116" y="124" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="138" y="124" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-
-            <rect x="74" y="138" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="102" y="138" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-            <rect x="130" y="138" width="8" height="8" rx="2" fill="url(#qrGrad)" />
-          </svg>
+          {/* QR Code Image */}
+          <img
+            src="./images/qr-3d.jpg"
+            alt="HEA Link QR Code"
+            className="w-44 h-44 object-contain rounded-xl"
+          />
 
           {/* Center Brand Badge */}
           <div className="absolute inset-0 m-auto w-11 h-11 rounded-xl bg-gradient-to-tr from-[#0070f3] to-[#00c8ff] text-white flex items-center justify-center font-extrabold text-xs shadow-md border-2 border-white">

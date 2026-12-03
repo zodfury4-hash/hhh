@@ -144,39 +144,9 @@ export function renderHome(container) {
               <p class="hero-greeting-sub">Shorten your links, track performance and grow your audience with ease.</p>
             </div>
             
-            <!-- 3D Glossy Blue Chain Link Illustration -->
+            <!-- 3D Glossy Blue Chain Link / QR Graphic -->
             <div class="hero-3d-graphic-wrap" aria-hidden="true">
-              <svg width="170" height="150" viewBox="0 0 170 150" fill="none">
-                <defs>
-                  <linearGradient id="linkBody3D" x1="20" y1="20" x2="150" y2="130" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#38bdf8"/>
-                    <stop offset="35%" stop-color="#0A6CFF"/>
-                    <stop offset="70%" stop-color="#0284c7"/>
-                    <stop offset="100%" stop-color="#1e3a8a"/>
-                  </linearGradient>
-                  <linearGradient id="linkSpec3D" x1="40" y1="30" x2="140" y2="110" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-                    <stop offset="35%" stop-color="#ffffff" stop-opacity="0.25"/>
-                    <stop offset="70%" stop-color="#38bdf8" stop-opacity="0"/>
-                  </linearGradient>
-                </defs>
-                <!-- Base Ambient Drop Shadow -->
-                <ellipse cx="85" cy="130" rx="55" ry="14" fill="rgba(10, 108, 255, 0.22)" filter="blur(6px)"/>
-                <!-- 3D Tilted Torus / Chain Ring -->
-                <g transform="rotate(-28 85 75)">
-                  <path d="M 42 42 C 42 22, 62 14, 88 14 C 114 14, 134 22, 134 42 L 134 102 C 134 122, 114 130, 88 130 C 62 130, 42 122, 42 102 Z" 
-                        stroke="url(#linkBody3D)" stroke-width="26" stroke-linejoin="round" fill="none"/>
-                  <path d="M 44 44 C 44 26, 64 18, 88 18 C 112 18, 132 26, 132 44 L 132 68" 
-                        stroke="url(#linkSpec3D)" stroke-width="7" stroke-linecap="round" fill="none"/>
-                </g>
-                <!-- Floating 3D Accent Sparks -->
-                <rect x="24" y="42" width="11" height="4" rx="2" fill="#818cf8" transform="rotate(-35 24 42)"/>
-                <circle cx="16" cy="60" r="2.5" fill="#38bdf8"/>
-                <rect x="142" y="24" width="10" height="3.5" rx="1.75" fill="#60a5fa" transform="rotate(25 142 24)"/>
-                <circle cx="156" cy="52" r="2.5" fill="#a855f7"/>
-                <rect x="150" y="68" width="11" height="3.5" rx="1.75" fill="#38bdf8" transform="rotate(-15 150 68)"/>
-                <circle cx="32" cy="102" r="2.5" fill="#60a5fa"/>
-              </svg>
+              <img id="homeHeroGraphicImg" src="/images/link-3d.png" alt="" width="140" height="140" style="width:140px;height:140px;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(10,108,255,0.22));border-radius:16px;" />
             </div>
           </div>
 
@@ -785,6 +755,7 @@ export function renderHome(container) {
   const tabQr = $('#tabQrCodeOpt');
   const input = $('#homeShortenInput');
   const icon = $('#homeInputIcon');
+  const heroGraphicImg = $('#homeHeroGraphicImg');
 
   if (tabLink && tabQr && input) {
     tabLink.onclick = () => {
@@ -793,6 +764,7 @@ export function renderHome(container) {
       tabQr.classList.remove('active');
       input.placeholder = 'Paste destination URL to generate a short link...';
       if (icon) icon.textContent = '🔗';
+      if (heroGraphicImg) heroGraphicImg.src = '/images/link-3d.png';
     };
 
     tabQr.onclick = () => {
@@ -801,6 +773,7 @@ export function renderHome(container) {
       tabLink.classList.remove('active');
       input.placeholder = 'Enter a URL to create a Vector QR Code...';
       if (icon) icon.textContent = '▦';
+      if (heroGraphicImg) heroGraphicImg.src = '/images/qr-3d.jpg';
     };
   }
 
