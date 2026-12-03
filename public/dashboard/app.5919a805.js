@@ -683,7 +683,7 @@
             </div>
             <!-- Clicks -->
             <div class="overview-col">
-              <div class="overview-icon-badge" style="background:#f3e8ff;color:#9333ea;">\u{1F517}</div>
+              <div class="overview-icon-badge" style="background:transparent !important;"><img src="/images/clicks-3d.png" alt="" width="28" height="28" style="width:28px;height:28px;object-fit:contain;" /></div>
               <span class="overview-num" id="overviewClicksNum">0</span>
               <span class="overview-lbl">Clicks</span>
               <span class="overview-pct" id="overviewClicksPct">\u2014</span>
