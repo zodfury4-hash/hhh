@@ -70,7 +70,7 @@ export function renderHome(container) {
           </div>
           <div class="kpi-sparkline" id="kpiTotalClicksSparkline">
             <svg width="68" height="28" viewBox="0 0 68 28" fill="none">
-              <path d="M2 24 Q 18 16, 32 20 T 52 14 T 66 8" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M2 24 Q 18 16, 32 20 T 52 14 T 66 8" stroke="#0A6CFF" stroke-width="2.6" stroke-linecap="round"/>
             </svg>
           </div>
         </div>
