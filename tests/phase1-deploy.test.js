@@ -13,12 +13,12 @@ const config = require('../backend/config');
 async function runPhase1Tests() {
   console.log('🧪 Running Phase 1 Render Target, Clean Routes & Strict Env Validator Tests...');
 
-  // 1. One deployment target (Render): vercel.json & api/index.js must be deleted
+  // 1. Deployment targets (Vercel & Render)
   const root = path.join(__dirname, '..');
   assert(!fs.existsSync(path.join(root, 'CNAME')), 'CNAME must be removed');
   assert(!fs.existsSync(path.join(root, '.nojekyll')), '.nojekyll must be removed');
-  assert(!fs.existsSync(path.join(root, 'vercel.json')), 'vercel.json must be deleted for single Render target');
-  assert(!fs.existsSync(path.join(root, 'api', 'index.js')), 'api/index.js must be deleted');
+  assert(fs.existsSync(path.join(root, 'vercel.json')), 'vercel.json must exist for Vercel deployment');
+  assert(fs.existsSync(path.join(root, 'api', 'index.js')), 'api/index.js must exist for Vercel serverless entry');
   assert(fs.existsSync(path.join(root, 'render.yaml')), 'render.yaml must exist for Render deployment');
   assert(fs.existsSync(path.join(root, 'Dockerfile')), 'Dockerfile must exist');
   assert(fs.existsSync(path.join(root, 'docs', 'DEPLOY.md')), 'docs/DEPLOY.md must exist');
