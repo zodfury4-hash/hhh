@@ -623,7 +623,7 @@
           <!-- Widget 2: Visitor Velocity Chart -->
           <div class="velocity-widget-card" id="homeVelocityWidget">
             <div class="widget-header-row">
-              <div class="widget-title">\u{1F4C8} Visitor Velocity</div>
+              <div class="widget-title" style="display:flex;align-items:center;gap:8px;"><img src="/images/velocity-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> Visitor Velocity</div>
               <span id="homeVelocityTrendBadge" style="background:#e2e8f0;color:#64748b;padding:3px 8px;border-radius:9999px;font-size:11.5px;font-weight:700;">\u2014</span>
             </div>
             
