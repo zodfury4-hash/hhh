@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronDown, ArrowRight, Menu, X, Globe, Sparkles, Cpu, Bot, Shield, Tag, Users, HelpCircle, Layers } from 'lucide-react';
+import { ChevronDown, ArrowRight, Menu, X, Cpu, Tag, Users, HelpCircle, Layers } from 'lucide-react';
 import { MagneticButton } from './MagneticButton';
 import { getVerifiedSession } from '../lib/auth';
 
@@ -133,8 +133,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Core Features</div>
                   <div className="space-y-3">
                     <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-purple-50 text-purple-600 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                        <Globe className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/globe-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">Branded Domains</div>
@@ -143,8 +143,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     </a>
 
                     <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600 shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                        <Shield className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/shield-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">Password &amp; Expiry</div>
@@ -153,8 +153,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     </a>
 
                     <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-sky-50 text-sky-600 shrink-0 group-hover:bg-sky-600 group-hover:text-white transition-colors">
-                        <Tag className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/utm-tag-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">UTM Campaign Builder</div>
@@ -187,8 +187,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 className="absolute top-full left-0 mt-2 w-80 bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3 z-50"
               >
                 <a href="/ai/slug-generator" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                  <div className="p-2 rounded-lg bg-blue-50 text-[#0070f3] shrink-0 group-hover:bg-[#0070f3] group-hover:text-white transition-colors">
-                    <Sparkles className="w-4 h-4" />
+                  <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                    <img src="/images/sparkles-3d.png" alt="" className="w-6 h-6 object-contain" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-[#0b132b]">AI Slug Generator</div>
@@ -197,8 +197,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 </a>
 
                 <a href="/ai/assist" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                  <div className="p-2 rounded-lg bg-sky-50 text-sky-600 shrink-0 group-hover:bg-sky-600 group-hover:text-white transition-colors">
-                    <Bot className="w-4 h-4" />
+                  <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                    <img src="/images/ai-robot-3d.png" alt="" className="w-6 h-6 object-contain" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-[#0b132b]">HEA Assist AI</div>
@@ -207,8 +207,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 </a>
 
                 <a href="/ai/mcp" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                  <div className="p-2 rounded-lg bg-purple-50 text-purple-600 shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                    <Cpu className="w-4 h-4" />
+                  <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                    <img src="/images/api-chip-3d.png" alt="" className="w-6 h-6 object-contain" />
                   </div>
                   <div>
                     <div className="text-xs font-bold text-[#0b132b]">Model Context Protocol (MCP)</div>
@@ -266,19 +266,19 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   {activeSolTab === 'industry' && (
                     <>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🛍️ Retail &amp; E-Commerce</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/retail-3d.png" alt="" className="w-5 h-5 object-contain" /> Retail &amp; E-Commerce</div>
                         <div className="text-slate-500">Product launch tracking and SMS discounts.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🎬 Media &amp; Creators</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/media-3d.png" alt="" className="w-5 h-5 object-contain" /> Media &amp; Creators</div>
                         <div className="text-slate-500">Trailer links, ticket sales &amp; bio pages.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">💻 Technology &amp; SaaS</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/laptop-3d.png" alt="" className="w-5 h-5 object-contain" /> Technology &amp; SaaS</div>
                         <div className="text-slate-500">Route beta downloads &amp; track ROI.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🏥 Healthcare &amp; Services</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/health-3d.png" alt="" className="w-5 h-5 object-contain" /> Healthcare &amp; Services</div>
                         <div className="text-slate-500">Secure patient portal &amp; brochure routing.</div>
                       </a>
                     </>
@@ -287,19 +287,19 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   {activeSolTab === 'team' && (
                     <>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">⚡ Developers &amp; Engineers</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/bolt-3d.png" alt="" className="w-5 h-5 object-contain" /> Developers &amp; Engineers</div>
                         <div className="text-slate-500">Automate link creation with REST API.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">📈 Marketing &amp; Growth</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/velocity-3d.png" alt="" className="w-5 h-5 object-contain" /> Marketing &amp; Growth</div>
                         <div className="text-slate-500">Optimize UTM campaigns across social and email.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🎧 Customer Support</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/support-3d.png" alt="" className="w-5 h-5 object-contain" /> Customer Support</div>
                         <div className="text-slate-500">Shorten troubleshooting docs for clean delivery.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">👥 Operations &amp; HR</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/team-3d.png" alt="" className="w-5 h-5 object-contain" /> Operations &amp; HR</div>
                         <div className="text-slate-500">Internal company notices and event QR codes.</div>
                       </a>
                     </>
@@ -308,19 +308,19 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   {activeSolTab === 'business' && (
                     <>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🌱 Small Business</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/sprout-3d.png" alt="" className="w-5 h-5 object-contain" /> Small Business</div>
                         <div className="text-slate-500">Free and accessible tools to establish presence.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🚀 Midmarket Growth</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/growth-3d.png" alt="" className="w-5 h-5 object-contain" /> Midmarket Growth</div>
                         <div className="text-slate-500">Custom domains, team seats &amp; history.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🏢 Enterprise Scale</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/enterprise-3d.png" alt="" className="w-5 h-5 object-contain" /> Enterprise Scale</div>
                         <div className="text-slate-500">Dedicated SLA, 99.99% uptime &amp; SOC2.</div>
                       </a>
                       <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1">🌍 Global Agencies</div>
+                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/globe-3d.png" alt="" className="w-5 h-5 object-contain" /> Global Agencies</div>
                         <div className="text-slate-500">Multi-client workspace architecture.</div>
                       </a>
                     </>
