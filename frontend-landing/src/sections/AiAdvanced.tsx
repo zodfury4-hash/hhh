@@ -5,32 +5,32 @@ import { TiltCard } from '../components/TiltCard';
 
 const ADVANCED = [
   {
-    icon: '🤖',
+    icon: '/images/ai-robot-3d.png',
     title: 'AI Assistant',
     desc: 'Analyzes past click traffic and recommends memorable, high-converting slugs.',
   },
   {
-    icon: '🔒',
+    icon: '/images/lock-3d.png',
     title: 'Password & Expiry',
     desc: 'Protect confidential links or let promotional campaigns expire automatically.',
   },
   {
-    icon: '🌐',
+    icon: '/images/globe-3d.png',
     title: 'Dynamic Routing',
     desc: 'Redirect users based on country, device language, or mobile operating system.',
   },
   {
-    icon: '🏷️',
+    icon: '/images/utm-tag-3d.png',
     title: 'UTM Builder',
     desc: 'Campaign-ready tracking parameters built in seconds for GA4 and attribution.',
   },
   {
-    icon: '👥',
+    icon: '/images/team-3d.png',
     title: 'Team Workspaces',
     desc: 'Role-based access controls and permissions with complete enterprise audit trails.',
   },
   {
-    icon: '🛡️',
+    icon: '/images/shield-3d.png',
     title: 'Safe Link Preview',
     desc: 'Protects users by showing a clean redirect gateway preview before routing.',
   },
@@ -166,8 +166,8 @@ export function AiAdvanced() {
                   maxTilt={6}
                   className="p-5 h-full rounded-2xl bg-white/70 backdrop-blur-md border border-white/80 shadow-glass hover:shadow-glass-hover transition-all space-y-3"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xl">
-                    {item.icon}
+                  <div className="w-11 h-11 rounded-xl bg-transparent flex items-center justify-center">
+                    <img src={item.icon} alt={item.title} className="w-9 h-9 object-contain" />
                   </div>
                   <h3 className="font-bold text-base text-[#0b132b]">{item.title}</h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
