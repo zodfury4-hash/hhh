@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link2, QrCode, Layers, ArrowRight, Check, Copy, ExternalLink, Loader2, Download } from 'lucide-react';
+import { Link2, QrCode, ArrowRight, Check, Copy, ExternalLink, Loader2, Download } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { shortenUrl, ShortenResult } from '../lib/api';
 import { MagneticButton } from './MagneticButton';
@@ -8,10 +8,10 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 type TabType = 'link' | 'qr' | 'bulk';
 
-const TABS: { id: TabType; label: string; icon: React.ReactNode }[] = [
-  { id: 'link', label: '🔗 Short link & URL', icon: <Link2 className="w-4 h-4" /> },
-  { id: 'qr', label: '▦ QR code', icon: <QrCode className="w-4 h-4" /> },
-  { id: 'bulk', label: '⚡ Bulk shorten', icon: <Layers className="w-4 h-4" /> },
+const TABS: { id: TabType; label: string; img: string }[] = [
+  { id: 'link', label: 'Short link & URL', img: '/images/link-3d.png' },
+  { id: 'qr', label: 'QR code', img: '/images/qr-3d.png' },
+  { id: 'bulk', label: 'Bulk shorten', img: '/images/bolt-3d.png' },
 ];
 
 const QR_COLOR_CHIPS = [
@@ -177,7 +177,10 @@ export function ShortenBox() {
                   transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                 />
               )}
-              <span className="relative z-10">{tab.label}</span>
+              <span className="relative z-10 flex items-center gap-1.5">
+                <img src={tab.img} alt="" className="w-4 h-4 object-contain" />
+                {tab.label}
+              </span>
             </button>
           );
         })}

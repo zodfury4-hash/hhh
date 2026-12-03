@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronDown, ArrowRight, Menu, X, Cpu, Tag, Users, HelpCircle, Layers } from 'lucide-react';
+import { ChevronDown, ArrowRight, Menu, X, Users } from 'lucide-react';
 import { MagneticButton } from './MagneticButton';
 import { getVerifiedSession } from '../lib/auth';
 
@@ -350,16 +350,16 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 className="absolute top-full left-0 mt-2 w-72 bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-2 z-50"
               >
                 <a href="/integrations" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <Layers className="w-4 h-4 text-[#0070f3]" /> Integrations Hub
+                  <img src="/images/layers-3d.png" alt="" className="w-5 h-5 object-contain" /> Integrations Hub
                 </a>
                 <a href="/resources/utm-guide" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <Tag className="w-4 h-4 text-[#38bdf8]" /> UTM Campaign Guide
+                  <img src="/images/utm-tag-3d.png" alt="" className="w-5 h-5 object-contain" /> UTM Campaign Guide
                 </a>
                 <a href="/help" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <HelpCircle className="w-4 h-4 text-purple-600" /> Help Center &amp; FAQ
+                  <img src="/images/help-3d.png" alt="" className="w-5 h-5 object-contain" /> Help Center &amp; FAQ
                 </a>
                 <a href="/developers" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <Cpu className="w-4 h-4 text-emerald-600" /> Developer REST API
+                  <img src="/images/api-chip-3d.png" alt="" className="w-5 h-5 object-contain" /> Developer REST API
                 </a>
               </div>
             )}
