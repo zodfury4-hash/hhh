@@ -244,7 +244,7 @@ export function renderHome(container) {
         <!-- Card 1: Overview (Metrics Summary) -->
         <div class="bottom-widget-card" id="homeOverviewCard">
           <div class="widget-header-row">
-            <div class="widget-title" style="display:flex;align-items:center;gap:8px;"><img src="/images/overview-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> Overview</div>
+            <div class="widget-title" style="display:flex;align-items:center;gap:8px;"><img src="/images/calendar-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> Overview</div>
             <div style="display:flex;align-items:center;gap:6px;">
               <select id="homeOverviewRangeSelect" class="widget-dropdown-btn" style="cursor:pointer;border:none;background:rgba(0,112,243,0.06);color:#0A6CFF;font-weight:700;border-radius:8px;padding:4px 8px;font-size:12px;">
                 <option value="24h">Last 24 Hours</option>
