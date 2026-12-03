@@ -1,7 +1,12 @@
 const nodemailer = require('nodemailer');
 
-const emailProvider = (process.env.EMAIL_PROVIDER || '').toLowerCase().trim();
-const emailApiKey = (process.env.EMAIL_API_KEY || '').trim();
+const rawProvider = (process.env.EMAIL_PROVIDER || '').toLowerCase().trim();
+const rawApiKey = (process.env.EMAIL_API_KEY || '').trim();
+const resendKey = (process.env.RESEND_API_KEY || '').trim();
+const brevoKey = (process.env.BREVO_API_KEY || '').trim();
+
+const emailProvider = rawProvider || (resendKey ? 'resend' : brevoKey ? 'brevo' : '');
+const emailApiKey = rawApiKey || (emailProvider === 'resend' ? resendKey : emailProvider === 'brevo' ? brevoKey : '');
 const isHttpApiReady = Boolean((emailProvider === 'resend' || emailProvider === 'brevo') && emailApiKey);
 const isSmtpReady = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 

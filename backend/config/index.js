@@ -36,7 +36,9 @@ function validateEnv(opts = {}) {
 
   const hasEmail =
     (Boolean(rawEnv.SMTP_HOST) && isConfiguredSecret(rawEnv.SMTP_USER) && isConfiguredSecret(rawEnv.SMTP_PASS)) ||
-    (Boolean(rawEnv.EMAIL_PROVIDER) && isConfiguredSecret(rawEnv.EMAIL_API_KEY));
+    (Boolean(rawEnv.EMAIL_PROVIDER) && isConfiguredSecret(rawEnv.EMAIL_API_KEY)) ||
+    isConfiguredSecret(rawEnv.RESEND_API_KEY) ||
+    isConfiguredSecret(rawEnv.BREVO_API_KEY);
 
   if (prod && (rawEnv.ALLOW_IN_MEMORY_FALLBACK !== 'true' && process.env.ALLOW_IN_MEMORY_FALLBACK !== 'true')) {
     if (!mongoUri || /localhost|127\.0\.0\.1/i.test(mongoUri)) {
