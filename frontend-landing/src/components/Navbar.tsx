@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronDown, ArrowRight, Menu, X, Link2, QrCode, Smartphone, BarChart3, Globe, Sparkles, Cpu, Bot, Shield, Tag, Users, HelpCircle, Layers } from 'lucide-react';
+import { ChevronDown, ArrowRight, Menu, X, Globe, Sparkles, Cpu, Bot, Shield, Tag, Users, HelpCircle, Layers } from 'lucide-react';
 import { MagneticButton } from './MagneticButton';
 import { getVerifiedSession } from '../lib/auth';
 
@@ -88,8 +88,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                   <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Products</div>
                   <div className="space-y-3">
                     <a href="#shortlinks" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-blue-50 text-[#0070f3] shrink-0 group-hover:bg-[#0070f3] group-hover:text-white transition-colors">
-                        <Link2 className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/link-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">URL Shortener</div>
@@ -98,8 +98,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     </a>
 
                     <a href="#qrcodes" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-blue-50 text-[#0070f3] shrink-0 group-hover:bg-[#0070f3] group-hover:text-white transition-colors">
-                        <QrCode className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/qr-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">QR Code Studio</div>
@@ -108,8 +108,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     </a>
 
                     <a href="#biopages" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-blue-50 text-[#0070f3] shrink-0 group-hover:bg-[#0070f3] group-hover:text-white transition-colors">
-                        <Smartphone className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/bio-page-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">Pages &amp; Bio</div>
@@ -118,8 +118,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     </a>
 
                     <a href="#analytics" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-2 rounded-lg bg-blue-50 text-[#0070f3] shrink-0 group-hover:bg-[#0070f3] group-hover:text-white transition-colors">
-                        <BarChart3 className="w-4 h-4" />
+                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                        <img src="/images/velocity-3d.png" alt="" className="w-6 h-6 object-contain" />
                       </div>
                       <div>
                         <div className="text-xs font-bold text-[#0b132b]">Detailed Analytics</div>
