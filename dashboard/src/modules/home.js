@@ -227,7 +227,7 @@ export function renderHome(container) {
                 <path id="homeVelocityLine" d="" stroke="#0A6CFF" stroke-width="2.6" stroke-linecap="round" fill="none"/>
                 <g id="homeVelocityDots"></g>
               </svg>
-              <div id="homeVelocityXAxis" style="display:flex;justify-content:space-between;padding:0 4px 0 28px;margin-top:2px;"></div>
+              <div id="homeVelocityXAxis" style="display:none;justify-content:space-between;padding:0 4px 0 28px;margin-top:2px;"></div>
             </div>
 
           </div>
@@ -496,7 +496,7 @@ export function renderHome(container) {
       const dd = String(d.getDate()).padStart(2, '0');
       const dateKey = `${yyyy}-${mm}-${dd}`;
 
-      const match = timeseries.find(t => t.date && t.date.startsWith(dateKey));
+      const match = timeseries.find(t => (t.date || t.t || '').startsWith(dateKey));
       const clicks = match ? (match.clicks || 0) : 0;
 
       html += `
@@ -552,7 +552,7 @@ export function renderHome(container) {
       const x = chartLeft + (i / Math.max(timeseries.length - 1, 1)) * width;
       const val = pt.clicks || 0;
       const y = chartBottom - (val / maxVal) * height;
-      return { x, y, label: pt.label || pt.date, clicks: val };
+      return { x, y, label: pt.label || pt.date || pt.t || '', clicks: val };
     });
 
     let linePath = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
