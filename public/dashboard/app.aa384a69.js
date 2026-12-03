@@ -407,7 +407,7 @@
       ${t.length===0?`
         <div class="dash-white-card" style="text-align:center;padding:54px 24px;max-width:620px;margin:24px auto;background:#ffffff;border:1.5px solid #e2e8f0;border-radius:24px;box-shadow:0 10px 30px rgba(0,112,243,0.06);">
           <div style="width:110px;height:110px;margin:0 auto 20px;background:linear-gradient(135deg,rgba(0,112,243,0.08),rgba(0,200,255,0.12));border:2px solid rgba(0,112,243,0.2);border-radius:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(0,112,243,0.1);">
-            <span style="font-size:48px;">\u{1F517}</span>
+            <img src="/images/link-3d.png" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;" />
           </div>
           <h3 style="font-size:22px;font-weight:800;color:#0b132b;margin:0 0 8px;letter-spacing:-0.02em;">No links created yet</h3>
           <p style="color:#64748b;font-size:14px;max-width:440px;margin:0 auto 24px;line-height:1.6;">
@@ -708,13 +708,13 @@
         <!-- Card 2: Recent Links -->
         <div class="bottom-widget-card" id="homeRecentLinksCard">
           <div class="widget-header-row">
-            <div class="widget-title">\u{1F517} Recent Links</div>
+            <div class="widget-title" style="display:flex;align-items:center;gap:8px;"><img src="/images/link-3d.png" alt="" width="20" height="20" style="width:20px;height:20px;object-fit:contain;" /> Recent Links</div>
             <a href="#links" class="view-all-link" onclick="window.appShell && window.appShell.navigate('links'); return false;">View All \u2192</a>
           </div>
           
           <div class="recent-links-list" id="homeRecentLinksList">
             <div style="text-align:center;padding:32px 16px;color:#64748b;font-size:13px;">
-              <div style="font-size:24px;margin-bottom:8px;">\u{1F517}</div>
+              <div style="margin-bottom:8px;display:flex;justify-content:center;"><img src="/images/link-3d.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;" /></div>
               <b>No links created yet</b>
               <p style="margin:4px 0 12px;font-size:12px;">Create your first link using the shortener above.</p>
             </div>
@@ -756,7 +756,7 @@
         </circle>
       `}),N&&(N.innerHTML=oe),D)if(f&&f.clicks>0&&z[f.index]){let E=z[f.index],Q=(E.x/340*100).toFixed(1);D.style.left=`${Q}%`,D.style.top=`${Math.max(E.y-20,2).toFixed(1)}px`,D.textContent=ne(f.clicks),D.style.display="block"}else D.style.display="none";if(F){let E="",Q=Math.ceil(z.length/7);for(let I=0;I<z.length;I+=Q){let J=z[I],V=f&&f.index===I&&J.clicks>0;E+=`<span style="font-size:9px;color:${V?"#0A6CFF":"#94a3b8"};font-weight:${V?"800":"600"};">${J.label}</span>`}F.innerHTML=E}}function x(C){let f=i("#homeRecentLinksList");if(!f)return;if(!C||C.length===0){f.innerHTML=`
         <div style="text-align:center;padding:32px 16px;color:#64748b;font-size:13px;">
-          <div style="font-size:24px;margin-bottom:8px;">\u{1F517}</div>
+          <div style="margin-bottom:8px;display:flex;justify-content:center;"><img src="/images/link-3d.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;" /></div>
           <b>No links created yet</b>
           <p style="margin:4px 0 12px;font-size:12px;">Create your first link using the shortener above.</p>
         </div>
