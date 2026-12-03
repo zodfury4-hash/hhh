@@ -153,16 +153,16 @@ export function renderHome(container) {
           <!-- Toggle Tabs (Short Link vs Vector QR) -->
           <div class="hero-type-pills">
             <button type="button" class="hero-type-pill active" id="tabShortLinkOpt">
-              <span>🔗</span> Short link &amp; URL
+              <img src="/images/link-3d.png" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;" /> Short link &amp; URL
             </button>
             <button type="button" class="hero-type-pill" id="tabQrCodeOpt">
-              <span>▦</span> Vector QR Code
+              <img src="/images/qr-3d.jpg" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;border-radius:3px;vertical-align:middle;" /> Vector QR Code
             </button>
           </div>
 
           <!-- Shorten Input Box -->
           <form id="homeShortenForm" class="hero-shorten-form-wrap">
-            <span class="hero-input-icon" id="homeInputIcon">🔗</span>
+            <span class="hero-input-icon" id="homeInputIcon"><img src="/images/link-3d.png" alt="" width="18" height="18" style="width:18px;height:18px;object-fit:contain;display:block;" /></span>
             <input type="url" id="homeShortenInput" class="hero-shorten-input" placeholder="Paste destination URL to generate a short link..." required autocomplete="off">
             <button type="submit" class="hero-submit-btn" id="homeSubmitBtn">
               <span>Create Now</span> →
@@ -763,7 +763,7 @@ export function renderHome(container) {
       tabLink.classList.add('active');
       tabQr.classList.remove('active');
       input.placeholder = 'Paste destination URL to generate a short link...';
-      if (icon) icon.textContent = '🔗';
+      if (icon) icon.innerHTML = '<img src="/images/link-3d.png" alt="" width="18" height="18" style="width:18px;height:18px;object-fit:contain;display:block;" />';
       if (heroGraphicImg) heroGraphicImg.src = '/images/link-3d.png';
     };
 
@@ -772,7 +772,7 @@ export function renderHome(container) {
       tabQr.classList.add('active');
       tabLink.classList.remove('active');
       input.placeholder = 'Enter a URL to create a Vector QR Code...';
-      if (icon) icon.textContent = '▦';
+      if (icon) icon.innerHTML = '<img src="/images/qr-3d.jpg" alt="" width="18" height="18" style="width:18px;height:18px;object-fit:contain;border-radius:3px;display:block;" />';
       if (heroGraphicImg) heroGraphicImg.src = '/images/qr-3d.jpg';
     };
   }
