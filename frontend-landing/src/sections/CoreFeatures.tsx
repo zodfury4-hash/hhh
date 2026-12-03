@@ -4,28 +4,28 @@ import { TiltCard } from '../components/TiltCard';
 
 const CORE_FEATURES = [
   {
-    icon: '🔗',
+    icon: '/images/link-3d.png',
     title: 'Short Links',
     desc: 'Custom back-halves, branded domains, tags, and editable destinations.',
     href: '#dashboard',
     accent: '#0070f3',
   },
   {
-    icon: '▦',
+    icon: '/images/qr-3d.png',
     title: 'Dynamic QR Codes',
     desc: 'Custom brand colours, PNG vector download, and real-time updates.',
     href: '#qr',
     accent: '#00c8ff',
   },
   {
-    icon: '📱',
+    icon: '/images/bio-page-3d.png',
     title: 'Link-in-Bio Pages',
     desc: 'Curate all your links onto one gorgeous mobile profile.',
     href: '#pages',
     accent: '#8b5cf6',
   },
   {
-    icon: '📈',
+    icon: '/images/velocity-3d.png',
     title: 'Detailed Analytics',
     desc: 'Click metrics over time, device types, geolocations, and referrers.',
     href: '#analytics',
@@ -64,8 +64,8 @@ export function CoreFeatures() {
               >
                 <a href={item.href} className="flex flex-col h-full justify-between">
                   <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-blue-50/80 border border-blue-100 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
-                      {item.icon}
+                    <div className="w-12 h-12 rounded-xl bg-transparent flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <img src={item.icon} alt={item.title} className="w-10 h-10 object-contain" />
                     </div>
                     <h3 className="text-lg font-bold text-[#0b132b] group-hover:text-[#0070f3] transition-colors flex items-center justify-between">
                       <span>{item.title}</span>
