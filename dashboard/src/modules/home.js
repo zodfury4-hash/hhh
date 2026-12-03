@@ -277,7 +277,7 @@ export function renderHome(container) {
             </div>
             <!-- Avg Clicks / Link -->
             <div class="overview-col">
-              <div class="overview-icon-badge" style="background:#fef3c7;color:#d97706;">⚡</div>
+              <div class="overview-icon-badge" style="background:transparent !important;"><img src="/images/avg-clicks-3d.png" alt="" width="28" height="28" style="width:28px;height:28px;object-fit:contain;" /></div>
               <span class="overview-num" id="overviewAvgClicksNum">0</span>
               <span class="overview-lbl">Avg. clicks / link</span>
               <span class="overview-pct" id="overviewAvgClicksPct">—</span>
