@@ -2212,7 +2212,7 @@ body.app-mode h6,
 
 /* Text in Dashboard */
 body.app-mode p,
-body.app-mode span:not(.pro-chip):not(.badge-pill):not(.btn):not(.sidebar-create-btn):not(.action-btn-text):not(.hero-submit-btn span):not(#homeSubmitBtn span):not(.cal-day-col.active span):not(.header-primary-btn span):not(.header-primary-btn):not(.auth-submit-btn span):not(.input-kbd-hint):not(.assist-send-btn span),
+body.app-mode span:not(.pro-chip):not(.badge-pill):not(.btn):not(.sidebar-create-btn):not(.action-btn-text):not(.hero-submit-btn span):not(#homeSubmitBtn span):not(.hero-type-pill.active span):not(.topbar-pro-badge span):not(.cal-day-col.active span):not(.header-primary-btn span):not(.header-primary-btn):not(.auth-submit-btn span):not(.input-kbd-hint):not(.assist-send-btn span),
 body.app-mode td,
 body.app-mode th,
 body.app-mode label,
