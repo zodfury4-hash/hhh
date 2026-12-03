@@ -57,8 +57,8 @@ export function renderHome(container) {
         <!-- KPI 2: Total Clicks -->
         <div class="kpi-card" id="kpiCardClicks">
           <div class="kpi-left-group">
-            <div class="kpi-icon-box" style="background:#f3e8ff;color:#9333ea;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <div class="kpi-icon-box" style="background:transparent !important;border:none !important;box-shadow:none !important;">
+              <img src="/images/clicks-3d.jpg" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;border-radius:8px;" />
             </div>
             <div class="kpi-meta">
               <span class="kpi-label">Total Clicks</span>
