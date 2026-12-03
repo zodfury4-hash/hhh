@@ -230,7 +230,7 @@ app.get('/health', (req, res) => {
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     database: dbState === 1 ? 'connected' : dbState === 2 ? 'connecting' : 'disconnected',
-    email: config.features.emailOtp ? 'configured' : 'disabled',
+    email: config.features.emailVerification ? 'configured' : 'disabled',
     environment: process.env.NODE_ENV || 'development'
   });
 });
@@ -251,7 +251,7 @@ app.get('/ready', (req, res) => {
     checks: {
       database: dbState === 1 ? 'up' : allowMem ? 'memstore' : 'down',
       config: jwtReady ? 'valid' : 'invalid',
-      mailTransport: config.features.emailOtp ? 'configured' : 'disabled'
+      mailTransport: config.features.emailVerification ? 'configured' : 'disabled'
     },
     timestamp: new Date().toISOString()
   });
