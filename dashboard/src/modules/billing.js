@@ -269,7 +269,9 @@ export function openCheckoutModal(plan = 'pro') {
     if ($('#payEmail')) $('#payEmail').value = '';
   }
 
+  modal.removeAttribute('hidden');
   modal.hidden = false;
+  modal.style.display = 'flex';
   lockModalScroll();
 }
 
@@ -277,6 +279,8 @@ export function closeCheckoutModal() {
   const modal = $('#checkoutModal');
   if (!modal) return;
   modal.hidden = true;
+  modal.setAttribute('hidden', '');
+  modal.style.display = '';
   unlockModalScroll();
 }
 
@@ -285,6 +289,23 @@ window.closeCheckoutModal = closeCheckoutModal;
 
 
 export function setupCheckoutModal() {
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-pro-badge, .core-pro-badge, .topbar-upgrade-btn');
+    if (trigger) {
+      e.preventDefault();
+      openCheckoutModal('pro');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-pro-badge, .core-pro-badge, .topbar-upgrade-btn');
+    if (trigger) {
+      e.preventDefault();
+      openCheckoutModal('pro');
+    }
+  });
+
   const modal = $('#checkoutModal');
   if (!modal) return;
 
@@ -405,7 +426,7 @@ export function setupCheckoutModal() {
           window.location.href = data.url;
           return;
         }
-        toast(data.error || 'Unable to connect to Stripe. Please try again.');
+        toast(data.message || data.error || 'Unable to connect to Stripe. Please try again.');
       } catch (_err) {
         toast('Connection error. Please try again.');
       } finally {
