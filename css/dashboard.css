@@ -8213,11 +8213,25 @@ div:has(> input[placeholder*="Search 50+ native apps"]) {
 }
 
 .hero-type-pill.active {
-  background: #ffffff !important;
-  border-color: #0A6CFF !important;
-  color: #0A6CFF !important;
+  background: linear-gradient(135deg, #0A6CFF, #0050d0) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(10, 108, 255, 0.12) !important;
+  box-shadow: 0 4px 14px rgba(10, 108, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.hero-type-pill.active *,
+.hero-type-pill.active span,
+body.app-mode .hero-type-pill.active span {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+.hero-type-pill.active:hover {
+  background: linear-gradient(135deg, #005ce6, #0044b3) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px rgba(10, 108, 255, 0.42) !important;
 }
 
 /* Shorten Input Form */
@@ -8257,17 +8271,17 @@ div:has(> input[placeholder*="Search 50+ native apps"]) {
 
 .hero-submit-btn,
 #homeSubmitBtn {
-  background: #ffffff !important;
-  color: #0A6CFF !important;
-  -webkit-text-fill-color: #0A6CFF !important;
+  background: linear-gradient(135deg, #0A6CFF, #0050d0) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   font-size: 13.5px !important;
   font-weight: 700 !important;
-  border: 1.5px solid #0A6CFF !important;
+  border: 1px solid transparent !important;
   border-radius: 9999px !important;
   height: 42px !important;
-  padding: 0 20px !important;
+  padding: 0 22px !important;
   cursor: pointer !important;
-  box-shadow: 0 2px 8px rgba(10, 108, 255, 0.12) !important;
+  box-shadow: 0 4px 14px rgba(10, 108, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.08) !important;
   white-space: nowrap !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
   display: inline-flex !important;
@@ -8281,26 +8295,26 @@ div:has(> input[placeholder*="Search 50+ native apps"]) {
 #homeSubmitBtn span,
 body.app-mode .hero-submit-btn span,
 body.app-mode #homeSubmitBtn span {
-  color: #0A6CFF !important;
-  -webkit-text-fill-color: #0A6CFF !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   font-weight: 700 !important;
 }
 
 .hero-submit-btn:hover,
 #homeSubmitBtn:hover {
-  background: #f0f6ff !important;
-  border-color: #0056cc !important;
-  color: #0056cc !important;
+  background: linear-gradient(135deg, #005ce6, #0044b3) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 4px 14px rgba(10, 108, 255, 0.2) !important;
+  box-shadow: 0 6px 20px rgba(10, 108, 255, 0.45) !important;
 }
 
 .hero-submit-btn:hover *,
 .hero-submit-btn:hover span,
 #homeSubmitBtn:hover *,
 #homeSubmitBtn:hover span {
-  color: #0056cc !important;
-  -webkit-text-fill-color: #0056cc !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 
 /* Quick Actions line - Always single row */
