@@ -595,10 +595,10 @@
           <div class="hero-quick-actions-row">
             <span class="hero-quick-label">Quick actions:</span>
             <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.openCreateModal('link')">
-              <span style="color:#f59e0b;">\u26A1</span> Customize Link
+              <img src="/images/link-3d.png" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;" /> Customize Link
             </button>
             <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.navigate('qr')">
-              <span style="color:#d97706;">\u{1F3A8}</span> Custom QR Design
+              <img src="/images/qr-3d.jpg" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;border-radius:3px;vertical-align:middle;" /> Custom QR Design
             </button>
             <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.navigate('pages')">
               <span style="color:#0284c7;">\u{1F4C4}</span> New Bio Page
