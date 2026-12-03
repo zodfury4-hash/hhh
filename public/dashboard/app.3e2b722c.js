@@ -478,7 +478,7 @@
         <div class="kpi-card" id="kpiCardClicks">
           <div class="kpi-left-group">
             <div class="kpi-icon-box" style="background:transparent !important;border:none !important;box-shadow:none !important;">
-              <img src="/images/clicks-3d.jpg" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;border-radius:8px;" />
+              <img src="/images/clicks-3d.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;" />
             </div>
             <div class="kpi-meta">
               <span class="kpi-label">Total Clicks</span>
