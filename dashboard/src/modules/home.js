@@ -181,7 +181,7 @@ export function renderHome(container) {
               <img src="/images/qr-3d.jpg" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;border-radius:3px;vertical-align:middle;" /> Custom QR Design
             </button>
             <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.navigate('pages')">
-              <span style="color:#0284c7;">📄</span> New Bio Page
+              <img src="/images/bio-page-3d.png" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;" /> New Bio Page
             </button>
           </div>
         </div>
