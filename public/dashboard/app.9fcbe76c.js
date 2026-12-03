@@ -724,13 +724,13 @@
         <!-- Card 3: Top Referrers -->
         <div class="bottom-widget-card" id="homeReferrersCard">
           <div class="widget-header-row">
-            <div class="widget-title">\u{1F465} Top Referrers</div>
+            <div class="widget-title" style="display:flex;align-items:center;gap:8px;"><img src="/images/overview-visitors-3d.png" alt="" width="20" height="20" style="width:20px;height:20px;object-fit:contain;" /> Top Referrers</div>
             <a href="#analytics" class="view-all-link" onclick="window.appShell && window.appShell.navigate('analytics'); return false;">View All \u2192</a>
           </div>
           
           <div class="referrers-body" id="homeReferrersBody">
             <div style="text-align:center;padding:32px 16px;color:#64748b;font-size:13px;width:100%;">
-              <div style="font-size:24px;margin-bottom:8px;">\u{1F465}</div>
+              <div style="margin-bottom:8px;display:flex;justify-content:center;"><img src="/images/overview-visitors-3d.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;" /></div>
               <b>No referrer telemetry yet</b>
               <p style="margin:4px 0;font-size:12px;">Share your short links to start tracking traffic channels.</p>
             </div>
@@ -779,7 +779,7 @@
         </div>
       `}),f.innerHTML=w}function g(C,f){let w=i("#homeReferrersBody");if(!w)return;if(!C||C.length===0||f===0){w.innerHTML=`
         <div style="text-align:center;padding:32px 16px;color:#64748b;font-size:13px;width:100%;">
-          <div style="font-size:24px;margin-bottom:8px;">\u{1F465}</div>
+          <div style="margin-bottom:8px;display:flex;justify-content:center;"><img src="/images/overview-visitors-3d.png" alt="" width="34" height="34" style="width:34px;height:34px;object-fit:contain;" /></div>
           <b>No referrer telemetry yet</b>
           <p style="margin:4px 0;font-size:12px;">Share your short links to start tracking traffic channels.</p>
         </div>
