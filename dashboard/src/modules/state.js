@@ -293,10 +293,10 @@ export function setAppUser(u) {
       topbarBadge.style.color = '';
       topbarBadge.style.borderColor = '';
     } else {
-      topbarBadge.innerHTML = `<span>⚡</span> Free Plan · Upgrade`;
-      topbarBadge.style.background = '#f1f5f9';
-      topbarBadge.style.color = '#475569';
-      topbarBadge.style.borderColor = '#cbd5e1';
+      topbarBadge.innerHTML = `<span>👑</span> Free Plan · Upgrade`;
+      topbarBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
+      topbarBadge.style.color = '#ffffff';
+      topbarBadge.style.borderColor = 'transparent';
       topbarBadge.onclick = () => window.openCheckoutModal && window.openCheckoutModal('pro');
       topbarBadge.style.cursor = 'pointer';
     }

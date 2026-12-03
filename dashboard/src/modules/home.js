@@ -422,10 +422,11 @@ export function renderHome(container) {
         elPlanBadge.style.color = '';
         elPlanBadge.style.borderColor = '';
       } else {
-        elPlanBadge.innerHTML = `<span>⚡</span> Free Plan · Upgrade`;
-        elPlanBadge.style.background = '#f1f5f9';
-        elPlanBadge.style.color = '#475569';
-        elPlanBadge.style.borderColor = '#cbd5e1';
+        elPlanBadge.innerHTML = `<span>👑</span> Free Plan · Upgrade`;
+        elPlanBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
+        elPlanBadge.style.color = '#ffffff';
+        elPlanBadge.style.borderColor = 'transparent';
+        elPlanBadge.style.cursor = 'pointer';
       }
     }
 
