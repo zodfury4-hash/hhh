@@ -45,6 +45,14 @@
     if (h === '' || h === '#home' || h === '#app' || h === '#login' || h === '#signup') {
       window.location.hash = '#dashboard';
     }
+
+    if (document.body) {
+      document.body.classList.add('app-mode');
+    } else {
+      document.addEventListener('DOMContentLoaded', function () {
+        if (document.body) document.body.classList.add('app-mode');
+      });
+    }
   } catch (_e) {
     clearSession();
     window.location.replace('/#login');
