@@ -343,9 +343,9 @@ export function renderQr(container, mode) {
           <input type="text" class="dash-search-input" id="qrSearchInput" placeholder="Search QR codes by label, destination, or color..." autocomplete="off">
         </div>
 
-        <button class="sso-btn" style="width:auto;padding:8px 14px;font-size:13px;">📅 Filter by created date</button>
+        <button type="button" id="btnQrDateFilter" class="sso-btn" style="width:auto;padding:8px 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;"><img src="/images/calendar-3d.png" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;" /> <span>Filter by created date</span></button>
 
-        <button class="sso-btn" style="width:auto;padding:8px 14px;font-size:13px;">⊞ Add filters</button>
+        <button type="button" id="btnQrExtraFilter" class="sso-btn" style="width:auto;padding:8px 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0070f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg> <span>Add filters</span></button>
 
         <button class="header-primary-btn" id="btnNewQrHero">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -392,7 +392,7 @@ export function renderQr(container, mode) {
             const shortDisplay = shortUrl.replace(/^https?:\/\//, '');
 
             return `
-            <div class="qr-card-item">
+            <div class="qr-card-item" data-created="${item.createdAt || ''}" data-scans="${item.scans || 0}">
               <div class="qr-card-left">
                 <div class="qr-framed-thumbnail" style="cursor:pointer;" onclick="window.appShell.navigate('qr-detail', '${item.id}')">
                   <canvas id="qrCardCanvas_${idx}" width="160" height="160"></canvas>
@@ -410,11 +410,11 @@ export function renderQr(container, mode) {
                   </div>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:16px;color:#94a3b8;">
-                <button class="topbar-icon-btn" title="Edit & Customize" onclick="window.appShell.navigate('qr-detail', '${item.id}')">✏️</button>
-                <button class="topbar-icon-btn" title="Download" onclick="window.appShell.downloadQrPNG('${item.slug}')">📥</button>
-                <button class="topbar-icon-btn" title="Stats" onclick="window.appShell.navigate('analytics')">📊</button>
-                <button class="topbar-icon-btn" style="color:#ef4444;" title="Delete QR" onclick="window.appShell.deleteQr('${item.qrId || item.id || ''}', '${item.slug || ''}')">🗑️</button>
+              <div style="display:flex;align-items:center;gap:10px;color:#64748b;">
+                <button type="button" class="topbar-icon-btn" style="color:#0070f3;background:rgba(0,112,243,0.08);border:1px solid rgba(0,112,243,0.2);border-radius:8px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;" title="Edit & Customize" onclick="window.appShell.navigate('qr-detail', '${item.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0070f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></button>
+                <button type="button" class="topbar-icon-btn" style="color:#0070f3;background:rgba(0,112,243,0.08);border:1px solid rgba(0,112,243,0.2);border-radius:8px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;" title="Download" onclick="window.appShell.downloadQrPNG('${item.slug}', ${idx})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0070f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></button>
+                <button type="button" class="topbar-icon-btn" style="color:#0070f3;background:rgba(0,112,243,0.08);border:1px solid rgba(0,112,243,0.2);border-radius:8px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;" title="Stats" onclick="window.appShell.navigate('analytics')"><img src="/images/overview-3d.png" alt="Stats" width="16" height="16" style="width:16px;height:16px;object-fit:contain;" /></button>
+                <button type="button" class="topbar-icon-btn" style="color:#ef4444;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;" title="Delete QR" aria-label="Delete QR" onclick="window.appShell.deleteQr('${item.qrId || item.id || ''}', '${item.slug || ''}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
               </div>
             </div>
             `;
@@ -438,21 +438,56 @@ export function renderQr(container, mode) {
     };
 
     const sIn = $('#qrSearchInput');
+    const btnDate = $('#btnQrDateFilter');
+    const btnExtra = $('#btnQrExtraFilter');
+    let dateDays = 0; // 0 = all, 1 = today, 7 = 7d, 30 = 30d
+    let extraMode = 0; // 0 = all, 1 = has scans, 2 = 0 scans
 
-    if (sIn) {
+    const applyQrFilters = () => {
+      const q = (sIn ? sIn.value : '').toLowerCase();
+      const nowMs = Date.now();
+      $$('.qr-card-item').forEach(card => {
+        const matchesQ = !q || card.textContent.toLowerCase().includes(q);
+        let matchesDate = true;
+        if (dateDays > 0) {
+          const dt = Date.parse(card.dataset.created || '');
+          if (!isNaN(dt)) {
+            matchesDate = (nowMs - dt) <= dateDays * 86400000;
+          }
+        }
+        let matchesExtra = true;
+        const scans = parseInt(card.dataset.scans || '0', 10) || 0;
+        if (extraMode === 1) matchesExtra = scans > 0;
+        if (extraMode === 2) matchesExtra = scans === 0;
+        card.style.display = (matchesQ && matchesDate && matchesExtra) ? 'flex' : 'none';
+      });
+    };
 
-      sIn.oninput = () => {
+    if (sIn) sIn.oninput = applyQrFilters;
 
-        const q = sIn.value.toLowerCase();
-
-        $$('.qr-card-item').forEach(card => {
-
-          card.style.display = card.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
-
-        });
-
+    if (btnDate) {
+      const cycle = [0, 1, 7, 30];
+      const labels = { 0: 'Filter by created date', 1: 'Date: Last 24h', 7: 'Date: Last 7 days', 30: 'Date: Last 30 days' };
+      btnDate.onclick = () => {
+        dateDays = cycle[(cycle.indexOf(dateDays) + 1) % cycle.length];
+        const span = btnDate.querySelector('span');
+        if (span) span.textContent = labels[dateDays];
+        btnDate.style.borderColor = dateDays > 0 ? '#0070f3' : '';
+        btnDate.style.color = dateDays > 0 ? '#0070f3' : '';
+        applyQrFilters();
       };
+    }
 
+    if (btnExtra) {
+      const labels = ['Add filters', 'Filter: Has scans', 'Filter: 0 scans'];
+      btnExtra.onclick = () => {
+        extraMode = (extraMode + 1) % 3;
+        const span = btnExtra.querySelector('span');
+        if (span) span.textContent = labels[extraMode];
+        btnExtra.style.borderColor = extraMode > 0 ? '#0070f3' : '';
+        btnExtra.style.color = extraMode > 0 ? '#0070f3' : '';
+        applyQrFilters();
+      };
     }
 
     setTimeout(() => {
@@ -764,9 +799,9 @@ export function changeQrColor(c) {
 
 }
 
-export function downloadQrPNG(slug) {
+export function downloadQrPNG(slug, idx) {
 
-  const cv = $('#qrDetailCanvas') || $('#qrCardCanvas_0') || $('#qrScanMeCanvas');
+  const cv = (typeof idx === 'number' ? $(`#qrCardCanvas_${idx}`) : null) || $('#qrDetailCanvas') || $('#qrCardCanvas_0') || $('#qrScanMeCanvas');
 
   if (cv) {
 
