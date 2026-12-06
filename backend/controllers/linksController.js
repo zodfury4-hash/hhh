@@ -258,7 +258,7 @@ async function shortenLegacyHandler(req, res) {
  */
 async function listLinksHandler(req, res) {
   try {
-    const email = req.user.email;
+    const email = (req.user.email || '').toLowerCase().trim();
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
     let list = [];
 

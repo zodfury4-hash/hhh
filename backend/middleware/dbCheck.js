@@ -22,7 +22,7 @@ function createDbUnavailableError() {
 }
 
 async function requireDatabase(req, res, next) {
-  if (isDbConnected() || isMemStoreAllowed()) {
+  if (isDbConnected()) {
     return next();
   }
 
@@ -35,6 +35,10 @@ async function requireDatabase(req, res, next) {
       ]);
       if (isDbConnected()) return next();
     } catch (_e) {}
+  }
+
+  if (isMemStoreAllowed()) {
+    return next();
   }
 
   return res.status(503).json({

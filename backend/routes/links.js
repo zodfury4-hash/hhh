@@ -49,7 +49,7 @@ router.get('/api/links', authMiddleware, listLinksHandler);
 // Create new shortened link for authenticated user
 router.post('/api/links', authMiddleware, linkCreateLimiter, validate(createLinkSchema), async (req, res) => {
   try {
-    const email = req.user.email;
+    const email = (req.user.email || '').toLowerCase().trim();
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
 
     // Plan entitlement check (bypassed for system Admin)
@@ -188,7 +188,7 @@ router.post('/api/links', authMiddleware, linkCreateLimiter, validate(createLink
 // Bulk shorten links
 router.post('/api/links/bulk', authMiddleware, bulkShortenLimiter, validate(bulkShortenSchema), async (req, res) => {
   try {
-    const email = req.user.email;
+    const email = (req.user.email || '').toLowerCase().trim();
     const { urls } = req.body;
     const host = req.get('host') || 'localhost:3000';
     const proto = req.protocol || 'http';
@@ -250,7 +250,7 @@ router.post('/api/links/bulk', authMiddleware, bulkShortenLimiter, validate(bulk
 // Update link with strict ownership verification
 router.put('/api/links/:slug', authMiddleware, validate(updateLinkSchema), async (req, res) => {
   try {
-    const email = req.user.email;
+    const email = (req.user.email || '').toLowerCase().trim();
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
     const slug = req.params.slug.toLowerCase().trim();
     const { dest, title, tag, password, removePassword, expiresAt, maxClicks, utm } = req.body;
@@ -368,7 +368,7 @@ router.put('/api/links/:slug', authMiddleware, validate(updateLinkSchema), async
 // Delete link with strict ownership verification
 router.delete('/api/links/:slug', authMiddleware, async (req, res) => {
   try {
-    const email = req.user.email;
+    const email = (req.user.email || '').toLowerCase().trim();
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
     const slug = req.params.slug.toLowerCase().trim();
 
