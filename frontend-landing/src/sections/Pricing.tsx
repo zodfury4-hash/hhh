@@ -163,6 +163,22 @@ export function PricingSection() {
               <div className="pt-8 mt-6">
                 <a
                   href={plan.ctaLink}
+                  onClick={(e) => {
+                    if (plan.name === 'Pro') {
+                      try {
+                        sessionStorage.setItem('hea_pending_checkout', 'pro');
+                        const hasTok = !!(localStorage.getItem('hea_token') || sessionStorage.getItem('hea_token'));
+                        if (hasTok) {
+                          e.preventDefault();
+                          window.location.href = '/app.html#checkout';
+                        }
+                      } catch {}
+                    } else if (plan.name === 'Free') {
+                      try {
+                        sessionStorage.removeItem('hea_pending_checkout');
+                      } catch {}
+                    }
+                  }}
                   className={`w-full py-3.5 px-6 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all ${
                     plan.popular
                       ? 'bg-[#0070f3] text-white hover:bg-blue-600 shadow-md hover:shadow-lg'

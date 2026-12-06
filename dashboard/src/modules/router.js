@@ -642,6 +642,14 @@ export function init() {
       return;
     }
 
+    if (raw === 'checkout') {
+      location.hash = '#dashboard';
+      if (typeof window.openCheckoutModal === 'function') {
+        setTimeout(() => window.openCheckoutModal('pro'), 150);
+      }
+      return;
+    }
+
     if (appViews.includes(raw)) {
 
       document.body.classList.add('app-mode');
@@ -683,7 +691,13 @@ export function init() {
   refreshAuthTokenIfNeeded().then((ok) => {
     if (ok) syncLinksFromServer().catch(() => {});
   });
-  if (!initialRaw || initialRaw === 'home' || initialRaw === 'app' || initialRaw === 'login' || initialRaw === 'signup') {
+  let pendingCheckout = null;
+  try {
+    pendingCheckout = sessionStorage.getItem('hea_pending_checkout');
+    if (pendingCheckout) sessionStorage.removeItem('hea_pending_checkout');
+  } catch (_e) {}
+
+  if (!initialRaw || initialRaw === 'home' || initialRaw === 'app' || initialRaw === 'login' || initialRaw === 'signup' || initialRaw === 'checkout') {
     location.hash = '#dashboard';
     navigate('home');
   } else if (appViews.includes(initialRaw)) {
@@ -692,6 +706,14 @@ export function init() {
   } else {
     location.hash = '#dashboard';
     navigate('home');
+  }
+
+  if (initialRaw === 'checkout' || pendingCheckout) {
+    setTimeout(() => {
+      if (typeof window.openCheckoutModal === 'function') {
+        window.openCheckoutModal(pendingCheckout || 'pro');
+      }
+    }, 250);
   }
 
 }

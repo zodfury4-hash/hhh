@@ -172,8 +172,15 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
     localStorage.setItem('hea_session', JSON.stringify(userSession));
     sessionStorage.setItem('hea_session', JSON.stringify(userSession));
     setSuccessMsg(msg);
+    let nextTarget = '/app.html#dashboard';
+    try {
+      const pendingPlan = sessionStorage.getItem('hea_pending_checkout');
+      if (pendingPlan) {
+        nextTarget = '/app.html#checkout';
+      }
+    } catch {}
     setTimeout(() => {
-      window.location.href = '/app.html#dashboard';
+      window.location.href = nextTarget;
     }, 300);
   };
 
