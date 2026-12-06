@@ -863,25 +863,53 @@ export function closeWhatModal() {
 }
 
 export function toast(msg) {
-
-  const t = document.querySelector('#toast'); if (t) { t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400); }
-
-  else alert(msg);
-
+  let t = document.querySelector('#toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translate(-50%, 0);background:#0f172a;color:#ffffff;padding:11px 22px;border-radius:9999px;font-size:13.5px;font-weight:600;box-shadow:0 12px 32px rgba(15,23,42,0.28);border:1px solid rgba(56,189,248,0.45);z-index:99999;opacity:1;pointer-events:none;transition:opacity 0.22s ease, transform 0.22s ease;';
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => {
+    t.classList.remove('show');
+    t.style.opacity = '0';
+    t.style.transform = 'translate(-50%, 16px)';
+  }, 2400);
 }
 
-export function copy(t) {
-
-  if (navigator.clipboard) {
-
-    navigator.clipboard.writeText(t).then(() => toast('Copied: ' + t));
-
+export function copy(text) {
+  const done = () => toast('✓ Link copied!');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_e) {}
+      done();
+    });
   } else {
-
-    toast('Copied: ' + t);
-
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (_e) {}
+    done();
   }
-
 }
 
 export async function updateDisplayName() {
