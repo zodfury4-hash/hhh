@@ -383,7 +383,7 @@ export function normalizeLinkItem(l) {
 
   if (!item.dest && item.url) item.dest = item.url;
   const shortCandidate = origin + '/' + item.slug;
-  if (!item.realShort || item.realShort === item.dest || item.realShort.includes('da.gd') || item.realShort.length > 60) {
+  if (!item.realShort || item.realShort === item.dest || item.realShort.includes('da.gd') || item.realShort.includes('tinyurl.com') || item.realShort.includes('is.gd') || item.realShort.length > 60) {
     item.realShort = shortCandidate;
   }
   if (!item.url || item.url === item.dest || item.url.length > 60) {

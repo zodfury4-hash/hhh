@@ -26,7 +26,6 @@ const { generateCryptoSlug } = require('../utils/slugGenerator');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const { createNotification } = require('../services/notificationService');
 const {
-  getRealWorkingShortUrl,
   shortenOnlineHandler,
   shortenLegacyHandler,
   listLinksHandler
@@ -140,15 +139,10 @@ router.post('/api/links', authMiddleware, linkCreateLimiter, validate(createLink
       throw createDbUnavailableError();
     }
 
-    let realShort = req.body.realShort;
-    if (!realShort) {
-      realShort = await getRealWorkingShortUrl(dest);
-    }
-
     const host = req.get('host') || 'localhost:3000';
     const proto = req.protocol || 'http';
     const localShort = `${proto}://${host}/${finalSlug}`;
-    const cleanShortUrl = realShort && realShort !== dest ? realShort : localShort;
+    const cleanShortUrl = localShort;
 
     const linkDoc = newLink._doc ? { ...newLink._doc } : { ...newLink };
     delete linkDoc.password;
@@ -207,8 +201,7 @@ router.post('/api/links/bulk', authMiddleware, bulkShortenLimiter, validate(bulk
       if (!isValidDestinationUrl(u)) continue;
 
       const slug = generateCryptoSlug(6).toLowerCase();
-      const realShort = await getRealWorkingShortUrl(u);
-      const cleanUrl = realShort && realShort !== u ? realShort : `${proto}://${host}/${slug}`;
+      const cleanUrl = `${proto}://${host}/${slug}`;
 
       if (isDbConnected()) {
         const item = new Link({

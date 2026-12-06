@@ -167,7 +167,7 @@ async function shortenOnlineHandler(req, res) {
  */
 async function shortenLegacyHandler(req, res) {
   try {
-    let { url, slug, tag, realShort } = req.body;
+    const { url, slug, tag } = req.body;
     if (!url) return res.status(400).json({ error: 'Destination URL is required' });
 
     let dest = url.trim();
@@ -185,14 +185,10 @@ async function shortenLegacyHandler(req, res) {
 
     const ownerEmail = req.user && req.user.email ? req.user.email : 'guest';
 
-    if (!realShort) {
-      realShort = await getRealWorkingShortUrl(dest);
-    }
-
     const host = req.get('host') || 'localhost:3000';
     const proto = req.protocol || 'http';
     const localShort = `${proto}://${host}/${finalSlug}`;
-    const cleanShortUrl = realShort && realShort !== dest ? realShort : localShort;
+    const cleanShortUrl = localShort;
 
     let link = null;
     if (isDbConnected()) {

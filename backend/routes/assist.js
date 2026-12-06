@@ -15,18 +15,6 @@ const {
   cancelAction
 } = require('../services/assistService');
 
-async function getRealWorkingShortUrl(destUrl) {
-  if (!destUrl) return null;
-  try {
-    const tuRes = await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(destUrl));
-    if (tuRes.ok) {
-      const text = (await tuRes.text()).trim();
-      if (/^https?:\/\//i.test(text) && !text.includes('error') && text !== destUrl) return text;
-    }
-  } catch (_e) {}
-  return null;
-}
-
 /* =========================================================
    CONVERSATIONAL HEA ASSIST AI API (Phase 2)
    ========================================================= */
@@ -233,7 +221,9 @@ router.post('/api/ai/ask', assistLimiter, optionalAuth, async (req, res) => {
         return res.status(400).json({ error: security.reason || 'Blocked destination URL' });
       }
 
-      realShort = await getRealWorkingShortUrl(dest);
+      const host = req.get('host') || 'healink.store';
+      const proto = req.protocol || 'https';
+      realShort = `${proto}://${host}/${fallbackSlug}`;
 
       const ownerEmail = (req.user && req.user.email) ? req.user.email.toLowerCase() : 'guest@healink.store';
       const linkPayload = {
