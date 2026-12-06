@@ -18,6 +18,9 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     chunkSizeWarningLimit: 650,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) => deps.filter((d) => !d.includes('three')),
+    },
     rollupOptions: {
       output: {
         manualChunks: {

@@ -346,7 +346,7 @@ const staticCacheOpts = (dir) =>
           process.env.NODE_ENV === 'production' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'
         );
       } else if (filePath.match(/\.(js|css|webp|png|jpg|svg|woff2)$/)) {
-        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400');
       }
     }
   });

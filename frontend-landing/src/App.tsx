@@ -29,7 +29,7 @@ const AuthModal = lazy(() =>
 );
 
 export function App() {
-  const [loading, setLoading] = useState(true);
+  const [loading] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [authModal, setAuthModal] = useState<{
@@ -56,20 +56,12 @@ export function App() {
     }
   }, []);
 
-  // Fast original brand preloader (750ms)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 750);
-    return () => clearTimeout(timer);
-  }, []);
-
   // Defer WebGL Three.js scene mount until after first paint so LCP/FCP remain instant
   useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       if (!cancelled) setSceneReady(true);
-    }, 80);
+    }, 350);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
