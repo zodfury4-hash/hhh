@@ -4145,8 +4145,6 @@ body.app-mode #appShell {
 .dashboard-ambient-orbs .orb {
   position: absolute;
   border-radius: 50%;
-  mix-blend-mode: multiply;
-  will-change: transform;
 }
 
 .dashboard-ambient-orbs .orb-1 {
@@ -4154,9 +4152,7 @@ body.app-mode #appShell {
   right: 15%;
   width: 540px;
   height: 540px;
-  background: radial-gradient(circle, rgba(0, 200, 255, 0.18) 0%, rgba(0, 112, 243, 0.08) 50%, transparent 70%);
-  filter: blur(65px);
-  animation: orbDrift1 26s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(0, 200, 255, 0.14) 0%, rgba(0, 112, 243, 0.06) 50%, transparent 70%);
 }
 
 .dashboard-ambient-orbs .orb-2 {
@@ -4164,9 +4160,7 @@ body.app-mode #appShell {
   left: 8%;
   width: 580px;
   height: 580px;
-  background: radial-gradient(circle, rgba(121, 40, 202, 0.12) 0%, rgba(0, 112, 243, 0.1) 50%, transparent 70%);
-  filter: blur(75px);
-  animation: orbDrift2 30s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(121, 40, 202, 0.1) 0%, rgba(0, 112, 243, 0.08) 50%, transparent 70%);
 }
 
 .dashboard-ambient-orbs .orb-3 {
@@ -4174,9 +4168,7 @@ body.app-mode #appShell {
   left: 35%;
   width: 460px;
   height: 460px;
-  background: radial-gradient(circle, rgba(0, 112, 243, 0.12) 0%, rgba(14, 165, 233, 0.06) 50%, transparent 70%);
-  filter: blur(60px);
-  animation: orbDrift3 22s ease-in-out infinite alternate;
+  background: radial-gradient(circle, rgba(0, 112, 243, 0.1) 0%, rgba(14, 165, 233, 0.05) 50%, transparent 70%);
 }
 
 @keyframes orbDrift1 {

@@ -7,7 +7,7 @@ import {
   drawQR, lockModalScroll, unlockModalScroll, openCheckoutModal, closeCheckoutModal, setupCheckoutModal
 } from './modules/billing.js';
 import { downloadQrPNG, downloadQrSVG, changeQrColor } from './modules/qr.js';
-import { navigate, route, init } from './modules/router.js';
+import { navigate, init } from './modules/router.js';
 
 window.state = state;
 window.isUserPro = isUserPro;
@@ -42,7 +42,6 @@ window.appShell = {
   exportAnalyticsCSV
 };
 
-window.addEventListener('hashchange', route);
 setupCheckoutModal();
 
 if (document.readyState === 'loading') {

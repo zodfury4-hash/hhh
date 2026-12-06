@@ -731,36 +731,10 @@ export function initDashboard3DMotion() {
     cards.forEach((c) => c.classList.add('is-revealed'));
   }
 
-  // 3. Hover Tilt with Cursor Glare (Desktop only)
+  // 3. Lightweight hover class only (skip heavy per-mousemove 3D tilt/glare repaints)
   if (!isTouchDevice && !prefersReducedMotion) {
     cards.forEach((card) => {
-      if (!card.querySelector('.card-glare')) {
-        const glare = document.createElement('div');
-        glare.className = 'card-glare';
-        card.appendChild(glare);
-      }
-
       card.classList.add('card-3d-tilt');
-
-      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion) return;
-
-      card.onmousemove = (e) => {
-        const rect = card.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const cx = rect.width / 2;
-        const cy = rect.height / 2;
-        const rx = ((y - cy) / cy) * -6;
-        const ry = ((x - cx) / cx) * 6;
-
-        card.style.transform = 'perspective(1000px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateZ(6px)';
-        card.style.setProperty('--mouse-x', ((x / rect.width) * 100).toFixed(1) + '%');
-        card.style.setProperty('--mouse-y', ((y / rect.height) * 100).toFixed(1) + '%');
-      };
-
-      card.onmouseleave = () => {
-        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)';
-      };
     });
   }
 
