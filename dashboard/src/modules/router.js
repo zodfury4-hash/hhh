@@ -479,7 +479,17 @@ export function init() {
 
   });
 
-  // Notifications button\n    const notifBtn = $('#topbarNotifBtn');\n    if (notifBtn) {\n      notifBtn.onclick = (e) => {\n        e.preventDefault();\n        navigate('notifications');\n      };\n    }\n\n    // Assist Drawer
+  // Notifications button
+  const notifBtn = $('#topbarNotifBtn');
+  if (notifBtn) {
+    notifBtn.onclick = (e) => {
+      e.preventDefault();
+      location.hash = '#notifications';
+      navigate('notifications');
+    };
+  }
+
+  // Assist Drawer
 
   const assistToggle = $('#assistToggleBtn');
 

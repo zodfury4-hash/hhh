@@ -148,26 +148,37 @@ mongoose.connection.on('reconnected', () => {
   logger.info('✅ [MongoDB] Reconnected cleanly.');
 });
 
-mongoose
-  .connect(MONGODB_URI, {
-    serverSelectionTimeoutMS: 5000,
-    maxPoolSize: 20,
-    retryWrites: true
-  })
-  .then(() => {
-    _isDbConnected = true;
-    const sanitizedUri = (MONGODB_URI || '').replace(/:([^@]+)@/, ':****@');
-    logger.info(`✅ [MongoDB] Connected successfully to: ${sanitizedUri}`);
-  })
-  .catch((err) => {
-    _isDbConnected = false;
-    logger.warn(`⚠️ [MongoDB] Connection failed (${err.message}).`);
-    if (process.env.NODE_ENV !== 'test') {
-      logger.error('CRITICAL: MongoDB is unavailable. Incoming API queries will return 503.');
-    } else {
-      logger.info('💡 Test environment without active MongoDB URI yet.');
-    }
-  });
+let _mongoRetryTimer = null;
+function connectMongoWithRetry(attempt = 1) {
+  if (_mongoRetryTimer) {
+    clearTimeout(_mongoRetryTimer);
+    _mongoRetryTimer = null;
+  }
+  mongoose
+    .connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+      maxPoolSize: 20,
+      retryWrites: true
+    })
+    .then(() => {
+      _isDbConnected = true;
+      const sanitizedUri = (MONGODB_URI || '').replace(/:([^@]+)@/, ':****@');
+      logger.info(`✅ [MongoDB] Connected successfully to: ${sanitizedUri}`);
+    })
+    .catch((err) => {
+      _isDbConnected = false;
+      logger.warn(`⚠️ [MongoDB] Connection failed (${err.message}).`);
+      if (process.env.NODE_ENV !== 'test') {
+        const delayMs = Math.min(attempt * 5000, 30000);
+        logger.error(`CRITICAL: MongoDB is unavailable. Retrying in ${delayMs / 1000}s...`);
+        _mongoRetryTimer = setTimeout(() => connectMongoWithRetry(attempt + 1), delayMs);
+        if (_mongoRetryTimer.unref) _mongoRetryTimer.unref();
+      } else {
+        logger.info('💡 Test environment without active MongoDB URI yet.');
+      }
+    });
+}
+connectMongoWithRetry(1);
 
 if (process.env.NODE_ENV !== 'test') {
   verifyMailTransport().then((status) => {

@@ -302,22 +302,26 @@ export function setAppUser(u) {
     }
   }
 
-  // Topbar Notifications Badge Sync
+  // Topbar Notifications Badge Sync (throttled to avoid 429 rate-limits)
   try {
-    const s = JSON.parse(localStorage.getItem('hea_session') || '{}');
-    const token = s.token || localStorage.getItem('hea_token') || sessionStorage.getItem('hea_token');
-    if (token) {
-      fetch('/api/notifications/unread-count', {
-        headers: { 'Authorization': 'Bearer ' + token }
-      }).then(r => r.json()).then(d => {
-        if (d && typeof d.unreadCount === 'number') {
-          const badges = document.querySelectorAll('.topbar-notif-badge, #topbarNotifBadge');
-          badges.forEach(b => {
-            b.textContent = d.unreadCount;
-            b.style.display = d.unreadCount > 0 ? '' : 'none';
-          });
-        }
-      }).catch(() => {});
+    const now = Date.now();
+    if (!window.__heaNotifSyncAt || now - window.__heaNotifSyncAt > 30000) {
+      const s = JSON.parse(localStorage.getItem('hea_session') || '{}');
+      const token = s.token || localStorage.getItem('hea_token') || sessionStorage.getItem('hea_token');
+      if (token) {
+        window.__heaNotifSyncAt = now;
+        fetch('/api/notifications/unread-count', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        }).then(r => r.json()).then(d => {
+          if (d && typeof d.unreadCount === 'number') {
+            const badges = document.querySelectorAll('.topbar-notif-badge, #topbarNotifBadge');
+            badges.forEach(b => {
+              b.textContent = d.unreadCount;
+              b.style.display = d.unreadCount > 0 ? '' : 'none';
+            });
+          }
+        }).catch(() => {});
+      }
     }
   } catch (e) {}
 
