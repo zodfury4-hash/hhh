@@ -8,6 +8,7 @@ import {
 } from './modules/billing.js';
 import { downloadQrPNG, downloadQrSVG, changeQrColor } from './modules/qr.js';
 import { navigate, init } from './modules/router.js';
+import { applyLanguagePreference } from './modules/settings.js';
 
 window.state = state;
 window.isUserPro = isUserPro;
@@ -43,6 +44,22 @@ window.appShell = {
 };
 
 setupCheckoutModal();
+
+// Apply the user's saved language (Settings → Profile → Language) on every dashboard load,
+// then re-sync it from the server so a change on another device is picked up.
+try {
+  const sess = JSON.parse(sessionStorage.getItem('hea_session') || localStorage.getItem('hea_session') || '{}');
+  applyLanguagePreference(sess.language || localStorage.getItem('hea_language') || 'auto');
+  const tok = sess.token || localStorage.getItem('hea_token');
+  if (tok) {
+    fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + tok } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.user && d.user.language) applyLanguagePreference(d.user.language);
+      })
+      .catch(() => {});
+  }
+} catch (_e) {}
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => { init(); });

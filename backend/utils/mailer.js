@@ -255,6 +255,72 @@ async function sendWorkspaceInviteEmail(email, workspaceName, role, acceptUrl) {
   return result.success || result.simulated;
 }
 
+function securityEmailShell(title, bodyHtml) {
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"></head>
+    <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#060b18;color:#f8fafc;margin:0;padding:40px 20px;">
+      <div style="max-width:520px;margin:0 auto;background:#090f22;border:1px solid rgba(56,189,248,0.2);border-radius:16px;padding:36px 30px;">
+        <div style="font-size:24px;font-weight:800;color:#fff;margin-bottom:24px;text-align:center;">HEA <span style="color:#D4FF24;">Link</span></div>
+        <h1 style="font-size:22px;font-weight:700;color:#fff;margin-top:0;text-align:center;">${escapeHtml(title)}</h1>
+        ${bodyHtml}
+      </div>
+    </body>
+    </html>`;
+}
+
+/** 6-digit code sent to a NEW address to confirm an email change. */
+async function sendEmailChangeCode(newEmail, name, code) {
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`📧 [EMAIL CHANGE] Target: ${newEmail} Code: [ ${code} ] (10 minutes)`);
+  }
+  const from = process.env.EMAIL_FROM || `"HEA Link Security" <${process.env.SMTP_USER || 'noreply@healink.store'}>`;
+  const html = securityEmailShell(
+    'Confirm your new email address',
+    `<p style="color:#94a3b8;font-size:15px;line-height:1.6;">Hi ${escapeHtml(name || 'there')},</p>
+     <p style="color:#94a3b8;font-size:15px;line-height:1.6;">Enter this code in HEA Link Settings to make this your sign-in email:</p>
+     <div style="background:rgba(56,189,248,0.08);border:2px dashed #38bdf8;border-radius:12px;padding:18px;text-align:center;margin:28px 0;">
+       <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#38bdf8;font-family:monospace;">${escapeHtml(code)}</div>
+     </div>
+     <p style="text-align:center;font-size:13px;color:#94a3b8;">This code expires in <b>10 minutes</b>. If you didn't request this, ignore this email.</p>`
+  );
+  return dispatchEmail({
+    from,
+    to: newEmail,
+    subject: `${code} is your HEA Link email change code`,
+    html,
+    text: `Your HEA Link email change code is: ${code} (expires in 10 minutes).`
+  });
+}
+
+/** Security notification (new sign-in, password changed, 2FA changed, email changed, account deleted). */
+async function sendSecurityAlertEmail(email, name, { title, message, details = [] }) {
+  const from = process.env.EMAIL_FROM || `"HEA Link Security" <${process.env.SMTP_USER || 'noreply@healink.store'}>`;
+  const rows = details
+    .filter((d) => d && d.value)
+    .map(
+      (d) =>
+        `<tr><td style="color:#64748b;padding:4px 12px 4px 0;font-size:13px;">${escapeHtml(d.label)}</td><td style="color:#e2e8f0;font-size:13px;">${escapeHtml(d.value)}</td></tr>`
+    )
+    .join('');
+  const html = securityEmailShell(
+    title,
+    `<p style="color:#94a3b8;font-size:15px;line-height:1.6;">Hi ${escapeHtml(name || 'there')},</p>
+     <p style="color:#94a3b8;font-size:15px;line-height:1.6;">${escapeHtml(message)}</p>
+     ${rows ? `<table style="margin:18px 0;">${rows}</table>` : ''}
+     <p style="font-size:13px;color:#94a3b8;">If this wasn't you, reset your password right away and sign out all sessions from Settings → Active sessions.</p>`
+  );
+  const result = await dispatchEmail({
+    from,
+    to: email,
+    subject: `HEA Link security alert: ${title}`,
+    html,
+    text: `${title}\n\n${message}\n\n${details.map((d) => `${d.label}: ${d.value}`).join('\n')}`
+  });
+  return result;
+}
+
 module.exports = {
   mailTransporter,
   isEmailServiceConfigured,
@@ -264,5 +330,7 @@ module.exports = {
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendSupportTicketConfirmation,
-  sendWorkspaceInviteEmail
+  sendWorkspaceInviteEmail,
+  sendEmailChangeCode,
+  sendSecurityAlertEmail
 };

@@ -3,9 +3,8 @@ const mongoose = require('mongoose');
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
-    required: true,
     trim: true,
-    default: 'John'
+    default: ''
   },
   email: {
     type: String,
@@ -64,16 +63,34 @@ const userSchema = new mongoose.Schema({
   },
   city: {
     type: String,
-    default: 'New York'
+    default: ''
   },
   country: {
     type: String,
-    default: 'United States'
+    default: ''
   },
   isp: {
     type: String,
-    default: 'Global Internet'
+    default: ''
   },
+  // Settings → Profile: 'auto' follows the browser, otherwise an explicit locale code.
+  language: {
+    type: String,
+    enum: ['auto', 'en', 'ur', 'ar'],
+    default: 'auto'
+  },
+  // Settings → Email preferences
+  emailPreferences: {
+    securityAlerts: { type: Boolean, default: true },
+    linkMilestones: { type: Boolean, default: true },
+    productUpdates: { type: Boolean, default: false }
+  },
+  // Settings → Email address change (code is sent to the new address)
+  pendingEmail: { type: String, default: null, lowercase: true, trim: true },
+  pendingEmailCodeHash: { type: String, default: null },
+  pendingEmailExpires: { type: Date, default: null },
+  pendingEmailAttempts: { type: Number, default: 0 },
+  passwordChangedAt: { type: Date, default: null },
   role: {
     type: String,
     enum: ['user', 'admin'],
@@ -105,6 +122,18 @@ const userSchema = new mongoose.Schema({
   },
   twoFactorSecretEncrypted: {
     type: String,
+    default: null
+  },
+  twoFactorPendingSecretEncrypted: {
+    type: String,
+    default: null
+  },
+  twoFactorLastUsedStep: {
+    type: Number,
+    default: 0
+  },
+  twoFactorEnabledAt: {
+    type: Date,
     default: null
   },
   twoFactorRecoveryCodes: {

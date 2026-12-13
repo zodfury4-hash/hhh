@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const config = require('../config');
 const memStore = require('../utils/memStore');
 const { isMemStoreAllowed } = require('./dbCheck');
+const sessionService = require('../services/sessionService');
 
 const JWT_SECRET = config.jwtSecret;
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -67,7 +68,13 @@ function authMiddleware(req, res, next) {
 
   if (authHeader && authHeader.startsWith('Bearer ')) {
     token = authHeader.split(' ')[1];
-  } else if (req.query && req.query.token) {
+  } else if (
+    req.query &&
+    req.query.token &&
+    (req.method || '').toUpperCase() === 'GET' &&
+    /\/stream$/.test(req.path || '')
+  ) {
+    // EventSource cannot send headers, so query tokens are accepted ONLY on GET .../stream endpoints.
     token = req.query.token;
   } else if (cookies.hea_token) {
     token = cookies.hea_token;
@@ -88,40 +95,9 @@ function authMiddleware(req, res, next) {
     }
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    const cleanEmail = (decoded.email || '').toLowerCase().trim();
-
-    if (decoded.tokenVersion !== undefined) {
-      if (mongoose.connection.readyState === 1) {
-        const User = require('../models/User');
-        User.findOne({ email: cleanEmail }, 'tokenVersion status')
-          .lean()
-          .then((dbUser) => {
-            if (dbUser && (dbUser.tokenVersion || 0) > decoded.tokenVersion) {
-              return res.status(401).json({
-                error: 'Unauthorized: Session revoked. Please log in again.',
-                code: 'SESSION_REVOKED'
-              });
-            }
-            req.user = decoded;
-            next();
-          })
-          .catch(next);
-        return;
-      } else if (isMemStoreAllowed()) {
-        const memUser = (memStore.users || []).find((u) => u.email === cleanEmail);
-        if (memUser && (memUser.tokenVersion || 0) > decoded.tokenVersion) {
-          return res.status(401).json({
-            error: 'Unauthorized: Session revoked. Please log in again.',
-            code: 'SESSION_REVOKED'
-          });
-        }
-      }
-    }
-
-    req.user = decoded;
-    next();
+    decoded = jwt.verify(token, JWT_SECRET);
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
       return res
@@ -130,6 +106,41 @@ function authMiddleware(req, res, next) {
     }
     return res.status(401).json({ error: 'Unauthorized: Invalid token', code: 'INVALID_TOKEN' });
   }
+
+  // Short-lived 2FA challenge tokens can never be used as a login session.
+  if (decoded.typ && decoded.typ !== 'session') {
+    return res.status(401).json({ error: 'Unauthorized: Invalid token', code: 'INVALID_TOKEN' });
+  }
+
+  const cleanEmail = (decoded.email || '').toLowerCase().trim();
+  const revoked = (code, message) => res.status(401).json({ error: `Unauthorized: ${message}`, code });
+
+  (async () => {
+    if (decoded.tokenVersion !== undefined) {
+      if (mongoose.connection.readyState === 1) {
+        const User = require('../models/User');
+        const dbUser = await User.findOne({ email: cleanEmail }, 'tokenVersion status').lean();
+        if (!dbUser) return revoked('SESSION_REVOKED', 'Account no longer exists. Please log in again.');
+        if ((dbUser.tokenVersion || 0) > decoded.tokenVersion) {
+          return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
+        }
+      } else if (isMemStoreAllowed()) {
+        const memUser = (memStore.users || []).find((u) => u.email === cleanEmail);
+        if (memUser && (memUser.tokenVersion || 0) > decoded.tokenVersion) {
+          return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
+        }
+      }
+    }
+
+    if (decoded.sid) {
+      const active = await sessionService.isSessionActive(decoded.sid);
+      if (!active) return revoked('SESSION_REVOKED', 'This device was signed out. Please log in again.');
+      sessionService.touchSession(decoded.sid);
+    }
+
+    req.user = decoded;
+    next();
+  })().catch(next);
 }
 
 function optionalAuth(req, res, next) {
@@ -140,7 +151,8 @@ function optionalAuth(req, res, next) {
 
   if (token) {
     try {
-      req.user = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, JWT_SECRET);
+      if (!decoded.typ || decoded.typ === 'session') req.user = decoded;
     } catch (_e) {
       // Optional auth failure is safely ignored
     }

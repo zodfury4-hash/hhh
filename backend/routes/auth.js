@@ -21,38 +21,150 @@ const {
   resetPasswordSchema
 } = require('../middleware/validation');
 
-function generateAuthToken(user) {
+const sessionService = require('../services/sessionService');
+const totp = require('../utils/totp');
+const { decrypt } = require('../utils/cryptoEnc');
+const { sendSecurityAlertEmail } = require('../utils/mailer');
+
+const TWO_FACTOR_CHALLENGE_TTL = '5m';
+
+function generateAuthToken(user, sid = null) {
   const isAdmin = user.role === 'admin';
-  return jwt.sign(
-    {
-      id: user._id || user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role || 'user',
-      isAdmin,
-      isPro: !!user.isPro || isAdmin,
-      plan: user.plan || (isAdmin ? 'Unlimited' : 'Free'),
-      tokenVersion: user.tokenVersion || 0
-    },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  );
+  const payload = {
+    typ: 'session',
+    id: user._id || user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role || 'user',
+    isAdmin,
+    isPro: !!user.isPro || isAdmin,
+    plan: user.plan || (isAdmin ? 'Unlimited' : 'Free'),
+    tokenVersion: user.tokenVersion || 0
+  };
+  if (sid) payload.sid = sid;
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+}
+
+function getEmailPreferences(user) {
+  const p = (user && user.emailPreferences) || {};
+  return {
+    securityAlerts: p.securityAlerts !== false,
+    linkMilestones: p.linkMilestones !== false,
+    productUpdates: p.productUpdates === true
+  };
 }
 
 function formatUserResponse(user) {
   const isAdmin = user.role === 'admin';
+  const providers = Array.isArray(user.authProviders) ? [...user.authProviders] : [];
+  if (user.password && !providers.includes('password')) providers.unshift('password');
   return {
-    name: user.name,
+    id: String(user._id || user.id || ''),
+    name: user.name || '',
     email: user.email,
     role: user.role || 'user',
     isAdmin,
     isPro: !!user.isPro || isAdmin,
     plan: user.plan || (isAdmin ? 'Unlimited' : 'Free'),
     isVerified: !!user.isVerified,
-    city: user.city || 'New York',
-    isp: user.isp || 'Global Internet',
-    avatar: user.avatar || ''
+    city: user.city || '',
+    country: user.country || '',
+    avatar: user.avatar || '',
+    language: user.language || 'auto',
+    emailPreferences: getEmailPreferences(user),
+    twoFactorEnabled: !!user.twoFactorEnabled,
+    hasPassword: !!user.password,
+    authProviders: providers,
+    pendingEmail: user.pendingEmail || null,
+    createdAt: user.createdAt || null,
+    subscriptionDate: user.subscriptionDate || null
   };
+}
+
+/** Fire-and-forget security email, honouring the user's "Security alerts" preference. */
+function notifySecurityEvent(user, { title, message, req }) {
+  if (!user || !getEmailPreferences(user).securityAlerts) return;
+  const info = req ? sessionService.describeRequest(req) : {};
+  const where = [info.city, info.country].filter(Boolean).join(', ');
+  sendSecurityAlertEmail(user.email, user.name, {
+    title,
+    message,
+    details: [
+      { label: 'When', value: new Date().toUTCString() },
+      { label: 'Device', value: info.browser ? `${info.browser} on ${info.os}` : '' },
+      { label: 'Location', value: where }
+    ]
+  }).catch(() => {});
+}
+
+/**
+ * Finish a successful sign-in. If 2FA is on, returns a short-lived challenge instead of a
+ * session; otherwise creates a per-device session, sets cookies, and returns the JWT.
+ */
+async function respondWithLogin(req, res, user, { method = 'password', body = {}, skip2fa = false } = {}) {
+  if (user.twoFactorEnabled && !skip2fa) {
+    const challengeToken = jwt.sign(
+      { typ: '2fa', email: user.email, method, tv: user.tokenVersion || 0 },
+      JWT_SECRET,
+      { expiresIn: TWO_FACTOR_CHALLENGE_TTL }
+    );
+    return res.json({
+      success: true,
+      twoFactorRequired: true,
+      challengeToken,
+      email: user.email,
+      message: 'Enter the 6-digit code from your authenticator app.'
+    });
+  }
+
+  const { sid, isNewDevice } = await sessionService.createSession(user.email, req, method);
+  const token = generateAuthToken(user, sid);
+  setAuthCookies(res, token);
+  if (isNewDevice) {
+    notifySecurityEvent(user, {
+      title: 'New sign-in to your account',
+      message: 'Your HEA Link account was just accessed from a new device or network.',
+      req
+    });
+  }
+  return res.json({ ...body, success: body.success !== false, token, user: formatUserResponse(user) });
+}
+
+async function findUserByEmail(email) {
+  const clean = String(email || '').toLowerCase().trim();
+  if (isDbConnected()) return User.findOne({ email: clean });
+  if (isMemStoreAllowed()) return memStore.users.find((u) => u.email === clean) || null;
+  throw createDbUnavailableError();
+}
+
+async function saveUser(user) {
+  if (isDbConnected() && typeof user.save === 'function') await user.save();
+}
+
+/**
+ * Check a TOTP code or a one-time recovery code for a user with 2FA enabled.
+ * Returns 'totp' | 'recovery' | null. Consumes recovery codes and blocks TOTP replay.
+ */
+async function verifySecondFactor(user, code) {
+  const raw = String(code || '').trim();
+  if (!raw) return null;
+  const secret = decrypt(user.twoFactorSecretEncrypted);
+  if (secret && /^\d{6}$/.test(raw.replace(/\s/g, ''))) {
+    const step = totp.verifyCode(secret, raw);
+    if (step !== null && step > (user.twoFactorLastUsedStep || 0)) {
+      user.twoFactorLastUsedStep = step;
+      await saveUser(user);
+      return 'totp';
+    }
+    return null;
+  }
+  const hash = totp.hashRecoveryCode(raw);
+  const codes = Array.isArray(user.twoFactorRecoveryCodes) ? user.twoFactorRecoveryCodes : [];
+  const idx = codes.indexOf(hash);
+  if (idx === -1) return null;
+  user.twoFactorRecoveryCodes = codes.filter((_, i) => i !== idx);
+  await saveUser(user);
+  return 'recovery';
 }
 
 /* =========================================================
@@ -87,14 +199,14 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
           if (isDbConnected() && typeof existingUser.save === 'function') {
             await existingUser.save();
           }
-          const token = generateAuthToken(existingUser);
-          setAuthCookies(res, token);
-          return res.json({
-            success: true,
-            verified: true,
-            token,
-            user: formatUserResponse(existingUser),
-            message: 'Account updated and verified! You are now logged in.'
+          return respondWithLogin(req, res, existingUser, {
+            method: 'register',
+            skip2fa: true,
+            body: {
+              success: true,
+              verified: true,
+              message: 'Account updated and verified! You are now logged in.'
+            }
           });
         }
         return res.status(503).json({
@@ -162,14 +274,14 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
           };
           memStore.users.push(autoUser);
         }
-        const token = generateAuthToken(autoUser);
-        setAuthCookies(res, token);
-        return res.json({
-          success: true,
-          verified: true,
-          token,
-          user: formatUserResponse(autoUser),
-          message: 'Account created! You are now logged in.'
+        return respondWithLogin(req, res, autoUser, {
+          method: 'register',
+          skip2fa: true,
+          body: {
+            success: true,
+            verified: true,
+            message: 'Account created! You are now logged in.'
+          }
         });
       }
       return res.status(503).json({
@@ -266,14 +378,11 @@ router.post('/api/auth/verify-email', authLimiter, otpLimiter, validate(verifyEm
     }
 
     if (user.isVerified) {
-      clearOtpRateLimit(cleanEmail, req.ip);
-      const token = generateAuthToken(user);
-      setAuthCookies(res, token);
-      return res.json({
-        success: true,
-        message: 'Email is already verified!',
-        token,
-        user: formatUserResponse(user)
+      // SECURITY: never issue a session here. Previously any code for an already-verified
+      // email returned a full login token (account takeover). Verified users must log in.
+      return res.status(400).json({
+        error: 'This email is already verified. Please log in with your password.',
+        code: 'ALREADY_VERIFIED'
       });
     }
 
@@ -299,14 +408,13 @@ router.post('/api/auth/verify-email', authLimiter, otpLimiter, validate(verifyEm
       await user.save();
     }
 
-    const token = generateAuthToken(user);
-    setAuthCookies(res, token);
-
-    return res.json({
-      success: true,
-      message: 'Email verified successfully! You are now logged in.',
-      token,
-      user: formatUserResponse(user)
+    return respondWithLogin(req, res, user, {
+      method: 'email_verification',
+      skip2fa: true,
+      body: {
+        success: true,
+        message: 'Email verified successfully! You are now logged in.'
+      }
     });
   } catch (err) {
     console.error('Verification error:', err);
@@ -521,14 +629,18 @@ router.post('/api/auth/reset-password', authLimiter, otpLimiter, validate(resetP
       await user.save();
     }
 
-    const token = generateAuthToken(user);
-    setAuthCookies(res, token);
-
-    return res.json({
-      success: true,
-      message: 'Password reset successfully! You are now logged in.',
-      token,
-      user: formatUserResponse(user)
+    await sessionService.revokeAllSessions(user.email, null, 'password_reset');
+    notifySecurityEvent(user, {
+      title: 'Your password was reset',
+      message: 'The password for your HEA Link account was reset with an emailed code. All other devices were signed out.',
+      req
+    });
+    return respondWithLogin(req, res, user, {
+      method: 'password_reset',
+      body: {
+        success: true,
+        message: 'Password reset successfully! You are now logged in.'
+      }
     });
   } catch (err) {
     console.error('Reset password error:', err);
@@ -586,14 +698,12 @@ router.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, r
       }
     }
 
-    const token = generateAuthToken(user);
-    setAuthCookies(res, token);
-
-    return res.json({
-      success: true,
-      message: 'Logged in successfully',
-      token,
-      user: formatUserResponse(user)
+    return respondWithLogin(req, res, user, {
+      method: 'password',
+      body: {
+        success: true,
+        message: 'Logged in successfully'
+      }
     });
   } catch (err) {
     console.error('Login error:', err);
@@ -601,12 +711,14 @@ router.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, r
   }
 });
 
-// 6b. Log Out (invalidate server-side tokenVersion & clear HttpOnly cookies)
+// 6b. Log Out (end this device's session; legacy tokens without a session id bump tokenVersion)
 router.post('/api/auth/logout', optionalAuth, async (req, res) => {
   try {
     if (req.user && req.user.email) {
       const cleanEmail = req.user.email.toLowerCase().trim();
-      if (isDbConnected()) {
+      if (req.user.sid) {
+        await sessionService.revokeSession(cleanEmail, req.user.sid, 'signed_out');
+      } else if (isDbConnected()) {
         await User.updateOne({ email: cleanEmail }, { $inc: { tokenVersion: 1 } });
       } else if (isMemStoreAllowed()) {
         const u = memStore.users.find((x) => x.email === cleanEmail);
@@ -618,6 +730,54 @@ router.post('/api/auth/logout', optionalAuth, async (req, res) => {
   } catch (err) {
     clearAuthCookies(res);
     return res.status(500).json({ error: 'Logout failed: ' + err.message });
+  }
+});
+
+// 6c. Second step of sign-in when two-factor authentication is enabled
+router.post('/api/auth/login/2fa', authLimiter, otpLimiter, async (req, res) => {
+  try {
+    const { challengeToken, code } = req.body || {};
+    let challenge;
+    try {
+      challenge = jwt.verify(String(challengeToken || ''), JWT_SECRET);
+    } catch (_e) {
+      return res.status(401).json({ error: 'Your sign-in attempt expired. Please log in again.', code: 'CHALLENGE_EXPIRED' });
+    }
+    if (challenge.typ !== '2fa' || !challenge.email) {
+      return res.status(401).json({ error: 'Invalid sign-in challenge.', code: 'CHALLENGE_INVALID' });
+    }
+
+    const user = await findUserByEmail(challenge.email);
+    if (!user || !user.twoFactorEnabled || (user.tokenVersion || 0) !== (challenge.tv || 0)) {
+      return res.status(401).json({ error: 'Your sign-in attempt expired. Please log in again.', code: 'CHALLENGE_EXPIRED' });
+    }
+
+    const kind = await verifySecondFactor(user, code);
+    if (!kind) {
+      recordOtpFailure(user.email, req.ip);
+      return res.status(400).json({ error: 'Invalid authentication code. Try again or use a recovery code.', code: 'INVALID_2FA_CODE' });
+    }
+    clearOtpRateLimit(user.email, req.ip);
+
+    if (kind === 'recovery') {
+      notifySecurityEvent(user, {
+        title: 'Recovery code used',
+        message: `A 2FA recovery code was used to sign in. You have ${user.twoFactorRecoveryCodes.length} left.`,
+        req
+      });
+    }
+    return respondWithLogin(req, res, user, {
+      method: challenge.method || 'password',
+      skip2fa: true,
+      body: {
+        success: true,
+        message: 'Logged in successfully',
+        usedRecoveryCode: kind === 'recovery',
+        recoveryCodesRemaining: (user.twoFactorRecoveryCodes || []).length
+      }
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: err.message || 'Two-factor sign-in failed' });
   }
 });
 
@@ -636,7 +796,7 @@ router.post('/api/auth/refresh', authMiddleware, async (req, res) => {
       return res.status(404).json({ error: 'User account not found', code: 'USER_NOT_FOUND' });
     }
 
-    const token = generateAuthToken(user);
+    const token = generateAuthToken(user, req.user.sid || null);
     setAuthCookies(res, token);
     return res.json({
       success: true,
@@ -668,26 +828,36 @@ router.get('/api/auth/me', authMiddleware, async (req, res) => {
   }
 });
 
-// 9. Update Profile
+// 9. Update Profile (display name, language)
 router.post('/api/auth/update-profile', authMiddleware, async (req, res) => {
   try {
-    const { name, city } = req.body;
-    const cleanName = (name || '').trim();
-    const cleanCity = (city || '').trim();
-
-    if (isDbConnected()) {
-      await User.updateOne({ email: req.user.email }, { $set: { name: cleanName, city: cleanCity } });
-    } else {
-      const u = memStore.users.find((x) => x.email === req.user.email);
-      if (u) {
-        if (cleanName) u.name = cleanName;
-        if (cleanCity) u.city = cleanCity;
+    const { name, language } = req.body || {};
+    const updates = {};
+    if (name !== undefined) {
+      const cleanName = String(name || '').trim();
+      if (cleanName.length < 1 || cleanName.length > 80) {
+        return res.status(400).json({ error: 'Display name must be 1–80 characters.' });
       }
+      updates.name = cleanName;
+    }
+    if (language !== undefined) {
+      if (!['auto', 'en', 'ur', 'ar'].includes(language)) {
+        return res.status(400).json({ error: 'Unsupported language.' });
+      }
+      updates.language = language;
+    }
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ error: 'Nothing to update.' });
     }
 
-    res.json({ success: true, message: 'Profile updated successfully' });
+    const user = await findUserByEmail(req.user.email);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    Object.assign(user, updates);
+    await saveUser(user);
+
+    res.json({ success: true, message: 'Profile updated successfully', user: formatUserResponse(user) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.statusCode || 500).json({ error: err.message });
   }
 });
 
@@ -716,14 +886,33 @@ router.post('/api/auth/change-password', authMiddleware, async (req, res) => {
     const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) return res.status(400).json({ error: 'Current password is incorrect' });
 
+    if (await bcrypt.compare(newPassword, user.password)) {
+      return res.status(400).json({ error: 'New password must be different from your current password.' });
+    }
+
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(newPassword, salt);
+    user.passwordChangedAt = new Date();
+    // Invalidate every other token, then keep THIS device signed in with a fresh token.
     user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await saveUser(user);
+    const signedOut = await sessionService.revokeAllSessions(user.email, req.user.sid || null, 'password_changed');
 
-    if (isDbConnected()) await user.save();
-    clearAuthCookies(res);
+    const token = generateAuthToken(user, req.user.sid || null);
+    setAuthCookies(res, token);
+    notifySecurityEvent(user, {
+      title: 'Your password was changed',
+      message: 'The password for your HEA Link account was just changed. Other devices were signed out.',
+      req
+    });
 
-    res.json({ success: true, message: 'Password changed successfully. Please log in again.' });
+    res.json({
+      success: true,
+      message: 'Password changed. Other devices were signed out.',
+      otherSessionsSignedOut: signedOut,
+      token,
+      user: formatUserResponse(user)
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -853,14 +1042,12 @@ router.post('/api/auth/google', authLimiter, async (req, res) => {
       throw createDbUnavailableError();
     }
 
-    const token = generateAuthToken(user);
-    setAuthCookies(res, token);
-
-    return res.json({
-      success: true,
-      message: 'Successfully logged in with Google!',
-      token,
-      user: formatUserResponse(user)
+    return respondWithLogin(req, res, user, {
+      method: 'google',
+      body: {
+        success: true,
+        message: 'Successfully logged in with Google!'
+      }
     });
   } catch (err) {
     const status = err.statusCode || (err.message && /invalid|expired|token/i.test(err.message) ? 401 : 500);
@@ -986,14 +1173,12 @@ router.post('/api/auth/apple', authLimiter, async (req, res) => {
       throw createDbUnavailableError();
     }
 
-    const token = generateAuthToken(user);
-    setAuthCookies(res, token);
-
-    return res.json({
-      success: true,
-      message: 'Successfully logged in with Apple!',
-      token,
-      user: formatUserResponse(user)
+    return respondWithLogin(req, res, user, {
+      method: 'apple',
+      body: {
+        success: true,
+        message: 'Successfully logged in with Apple!'
+      }
     });
   } catch (err) {
     const status = err.statusCode || 500;
@@ -1008,3 +1193,12 @@ router.post('/api/auth/apple', authLimiter, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.helpers = {
+  formatUserResponse,
+  generateAuthToken,
+  notifySecurityEvent,
+  verifySecondFactor,
+  findUserByEmail,
+  saveUser,
+  getEmailPreferences
+};

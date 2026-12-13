@@ -10807,3 +10807,46 @@ body.app-mode .assist-send-btn span {
 .assist-view-header {
   display: none !important;
 }
+
+/* ===== Settings page controls (real, interactive) ===== */
+.settings-main-panel .settings-select,
+.settings-main-panel input[type="text"],
+.settings-main-panel input[type="email"],
+.settings-main-panel input[type="password"],
+.settings-main-panel input:not([type]) {
+  display: block;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #0b132b;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+.settings-main-panel .settings-select {
+  appearance: auto;
+  cursor: pointer;
+}
+.settings-main-panel .settings-select:focus,
+.settings-main-panel input:focus {
+  border-color: #0070f3;
+  outline: 2px solid rgba(0, 112, 243, 0.18);
+  outline-offset: 0;
+}
+.settings-main-panel input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  padding: 0;
+}
+.settings-main-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.settings-main-panel div[style*="display:flex"] > input,
+.settings-main-panel div[style*="display:flex"] > .settings-select {
+  display: inline-block;
+  width: auto;
+  flex: 1 1 160px;
+}

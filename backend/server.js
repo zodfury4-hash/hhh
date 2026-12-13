@@ -275,6 +275,7 @@ if (!process.env.VERCEL) {
 
 // ---------------- MOUNT MODULAR API ROUTERS ---------------- //
 app.use('/', require('./routes/auth'));
+app.use('/', require('./routes/account'));
 app.use('/', require('./routes/links'));
 app.use('/', require('./routes/qr'));
 app.use('/', require('./routes/bio'));

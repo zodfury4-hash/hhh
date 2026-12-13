@@ -13,7 +13,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-export type AuthMode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset';
+export type AuthMode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset' | '2fa';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -73,6 +73,8 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [verifyCode, setVerifyCode] = useState('');
+  const [challengeToken, setChallengeToken] = useState('');
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -149,6 +151,16 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  // Two-factor sign-in: the server returns a short-lived challenge instead of a session token
+  const beginTwoFactor = (data: any) => {
+    setChallengeToken(data?.challengeToken || '');
+    setTwoFactorCode('');
+    setError('');
+    setSuccessMsg('');
+    setMode('2fa');
+    setIsLoading(false);
+  };
 
   // Store Mongo + JWT user session and redirect to dashboard
   const completeAuthSession = (data: any, msg: string) => {
@@ -237,6 +249,10 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
         body: JSON.stringify({ identityToken, user: appleResp.user || undefined }),
       });
       const data = await parseJsonSafe(res);
+      if (res.ok && data?.twoFactorRequired) {
+        beginTwoFactor(data);
+        return;
+      }
       if (!res.ok || !data?.success || !data?.token) {
         throw new Error(data?.error || 'Apple Sign-In failed.');
       }
@@ -287,6 +303,10 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                 body: JSON.stringify({ accessToken: tokenResponse.access_token }),
               });
               const data = await res.json();
+              if (res.ok && data?.twoFactorRequired) {
+                beginTwoFactor(data);
+                return;
+              }
               if (!res.ok || !data.success || !data.token) {
                 throw new Error(data.error || 'Google authentication failed.');
               }
@@ -323,6 +343,10 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                 body: JSON.stringify({ credential: response.credential }),
               });
               const data = await res.json();
+              if (res.ok && data?.twoFactorRequired) {
+                beginTwoFactor(data);
+                return;
+              }
               if (!res.ok || !data.success || !data.token) {
                 throw new Error(data.error || 'Google authentication failed.');
               }
@@ -428,7 +452,9 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
           setError('Unable to reach server. Please check your internet connection.');
           return;
         }
-        if (res.ok && data.success && data.token) {
+        if (res.ok && data.twoFactorRequired) {
+          beginTwoFactor(data);
+        } else if (res.ok && data.success && data.token) {
           completeAuthSession(data, 'Login successful! Launching dashboard...');
         } else if (res.status === 403 && data.error === 'email_not_verified') {
           setMode('verify');
@@ -455,6 +481,30 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
           completeAuthSession(data, 'Email verified successfully! Launching dashboard...');
         } else {
           setError(data.error || 'Invalid or expired verification code.');
+        }
+        return;
+      }
+
+      // 3b. TWO-FACTOR CODE FLOW
+      if (mode === '2fa') {
+        const res = await fetch('/api/auth/login/2fa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ challengeToken, code: twoFactorCode.trim() }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data) {
+          setError('Unable to reach server. Please check your internet connection.');
+          return;
+        }
+        if (res.ok && data.success && data.token) {
+          const note = data.usedRecoveryCode ? ` (${data.recoveryCodesRemaining} recovery codes left)` : '';
+          completeAuthSession(data, `Login successful${note}! Launching dashboard...`);
+        } else if (data.code === 'CHALLENGE_EXPIRED' || data.code === 'CHALLENGE_INVALID') {
+          setMode('login');
+          setError(data.error || 'Your sign-in attempt expired. Please log in again.');
+        } else {
+          setError(data.error || 'Invalid authentication code.');
         }
         return;
       }
@@ -496,7 +546,9 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
           setError('Unable to reach server. Please check your internet connection.');
           return;
         }
-        if (res.ok && data.success && data.token) {
+        if (res.ok && data.twoFactorRequired) {
+          beginTwoFactor(data);
+        } else if (res.ok && data.success && data.token) {
           completeAuthSession(data, 'Password reset successful! Launching dashboard...');
         } else {
           setError(data.error || 'Invalid or expired reset code.');
@@ -563,6 +615,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                 {mode === 'verify' && 'Verify Your Email'}
                 {mode === 'forgot' && 'Reset Password'}
                 {mode === 'reset' && 'Set New Password'}
+                {mode === '2fa' && 'Two-Factor Authentication'}
               </h3>
               <p className="text-[11px] text-slate-500 max-w-xs mx-auto leading-relaxed">
                 {mode === 'login' && 'Log in to manage your short links, QR codes, and analytics.'}
@@ -570,6 +623,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                 {mode === 'verify' && `Enter the 6-digit OTP verification code sent to ${email}.`}
                 {mode === 'forgot' && "Enter your registered email and we'll send you a 6-digit code."}
                 {mode === 'reset' && `Enter the 6-digit code sent to ${email} and set your new password.`}
+                {mode === '2fa' && 'Enter the 6-digit code from your authenticator app, or one of your recovery codes.'}
               </p>
             </div>
 
@@ -743,6 +797,28 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                 </div>
               )}
 
+              {/* Two-factor code input */}
+              {mode === '2fa' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Authentication code</label>
+                    <input
+                      type="text"
+                      inputMode="text"
+                      autoComplete="one-time-code"
+                      maxLength={11}
+                      required
+                      autoFocus
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value.replace(/[^0-9a-fA-F-]/g, ''))}
+                      placeholder="123456"
+                      className="w-full py-2.5 px-3 text-center tracking-[0.3em] font-mono text-xl font-bold rounded-xl border border-slate-200/80 bg-white/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0070f3] transition-all shadow-inner"
+                    />
+                    <p className="mt-1.5 text-[10.5px] text-slate-500">Lost your phone? Enter a recovery code like <span className="font-mono">a1b2c-3d4e5</span>.</p>
+                  </div>
+                </div>
+              )}
+
               {/* Verify OTP Code Input & Email Card */}
               {mode === 'verify' && (
                 <div className="space-y-3">
@@ -851,6 +927,8 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                     'Create Free Account'
                   ) : mode === 'verify' ? (
                     'Verify & Launch Dashboard'
+                  ) : mode === '2fa' ? (
+                    'Verify & Log In'
                   ) : mode === 'forgot' ? (
                     'Send Reset Code'
                   ) : (
@@ -861,7 +939,7 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
               </button>
 
               {/* Back to Login link for Forgot / Reset modes */}
-              {(mode === 'forgot' || mode === 'reset') && (
+              {(mode === 'forgot' || mode === 'reset' || mode === '2fa') && (
                 <button
                   type="button"
                   onClick={() => {

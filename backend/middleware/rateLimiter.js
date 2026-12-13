@@ -11,7 +11,7 @@ function createLimiterStore() {
 // Strict rate limit for auth endpoints: 20 attempts per 15 minutes
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 20,
   store: createLimiterStore(),
   standardHeaders: true,
   legacyHeaders: false,
@@ -112,6 +112,30 @@ const apiLimiter = rateLimit({
   message: { error: 'Too many requests. Please wait a moment before trying again.', code: 'RATE_LIMITED' }
 });
 
+const userKey = (req) => `acct:${((req.user && req.user.email) || req.ip || 'unknown').toLowerCase()}`;
+
+// Settings → sensitive account actions (2FA setup, email change, export, delete): 30 per 15 min per user
+const accountActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.ACCOUNT_RATE_LIMIT_MAX) || 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: false,
+  keyGenerator: userKey,
+  message: { error: 'Too many account changes. Please wait a few minutes and try again.', code: 'RATE_LIMITED' }
+});
+
+// Settings → code checks (2FA enable/disable, email-change confirm): 10 wrong-or-right tries per 15 min per user
+const accountCodeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.ACCOUNT_CODE_RATE_LIMIT_MAX) || 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: false,
+  keyGenerator: (req) => `code:${userKey(req)}`,
+  message: { error: 'Too many code attempts. Please wait 15 minutes.', code: 'RATE_LIMITED' }
+});
+
 module.exports = {
   createLimiterStore,
   authLimiter,
@@ -122,5 +146,7 @@ module.exports = {
   assistLimiter,
   abuseReportLimiter,
   passwordAttemptLimiter,
-  apiLimiter
+  apiLimiter,
+  accountActionLimiter,
+  accountCodeLimiter
 };

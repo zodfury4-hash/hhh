@@ -6,6 +6,7 @@ const Link = require('../models/Link');
 const BioPage = require('../models/BioPage');
 const CustomDomain = require('../models/CustomDomain');
 const memStore = require('../utils/memStore');
+const User = require('../models/User');
 const { isDbConnected, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
 const config = require('../config');
 const { authMiddleware, optionalAuth } = require('../middleware/auth');
@@ -523,7 +524,16 @@ const handleRedirect = async (req, res, next) => {
           const clicksNow = (link.humanClicks || link.totalClicks || 0) + 1;
           if ([10, 50, 100, 500, 1000, 5000, 10000].includes(clicksNow)) {
             const email = link.ownerEmail || link.userEmail || link.email;
+            // Respect Settings → Email preferences → "Link milestones".
+            let wantsMilestones = true;
             if (email) {
+              const cleanOwner = String(email).toLowerCase().trim();
+              const owner = isDbConnected()
+                ? await User.findOne({ email: cleanOwner }, 'emailPreferences').lean()
+                : (memStore.users || []).find((u) => u.email === cleanOwner);
+              wantsMilestones = !(owner && owner.emailPreferences && owner.emailPreferences.linkMilestones === false);
+            }
+            if (email && wantsMilestones) {
               createNotification({
                 ownerEmail: email,
                 userId: link.userId,
