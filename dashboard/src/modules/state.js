@@ -851,7 +851,7 @@ export function toast(msg) {
     document.body.appendChild(t);
   }
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translate(-50%, 0);background:#0f172a;color:#ffffff;padding:11px 22px;border-radius:9999px;font-size:13.5px;font-weight:600;box-shadow:0 12px 32px rgba(15,23,42,0.28);border:1px solid rgba(56,189,248,0.45);z-index:99999;opacity:1;pointer-events:none;transition:opacity 0.22s ease, transform 0.22s ease;';
+  t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translate(-50%, 0);background:#0f172a;color:#ffffff;padding:11px 22px;border-radius:9999px;font-size:13.5px;font-weight:600;box-shadow:0 12px 32px rgba(15,23,42,0.28);border:1px solid rgba(56,189,248,0.45);z-index:9999999;opacity:1;pointer-events:none;transition:opacity 0.22s ease, transform 0.22s ease;display:block !important;';
   t.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => {

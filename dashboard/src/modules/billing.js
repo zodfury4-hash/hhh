@@ -319,7 +319,10 @@ export function openCheckoutModal(plan = 'pro') {
 
   modal.removeAttribute('hidden');
   modal.hidden = false;
-  modal.style.display = 'flex';
+  // !important inline beats any stylesheet rule, including an old cached dashboard.css.
+  modal.style.setProperty('display', 'flex', 'important');
+  modal.style.setProperty('opacity', '1', 'important');
+  modal.style.setProperty('pointer-events', 'auto', 'important');
   lockModalScroll();
   loadPlans().then(renderCheckoutPrices);
 }
@@ -329,7 +332,9 @@ export function closeCheckoutModal() {
   if (!modal) return;
   modal.hidden = true;
   modal.setAttribute('hidden', '');
-  modal.style.display = '';
+  modal.style.removeProperty('display');
+  modal.style.removeProperty('opacity');
+  modal.style.removeProperty('pointer-events');
   unlockModalScroll();
 }
 
