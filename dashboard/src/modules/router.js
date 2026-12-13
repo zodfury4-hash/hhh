@@ -8,7 +8,6 @@ import { renderCreateLink, renderLinks } from './links.js';
 import { renderQr, renderQrDetail } from './qr.js';
 import { renderPages } from './bio.js';
 import { renderAnalytics, renderCampaigns } from './analytics.js';
-import { renderDomains } from './domains.js';
 import { renderIntegrations } from './integrations.js';
 import { renderSettings, renderApiKeys, updateDrawerForTab } from './settings.js';
 import { renderNotifications } from './notifications.js';
@@ -20,6 +19,12 @@ export function renderActiveView() {
 }
 
 export function navigate(tab, param) {
+
+  // Custom domains page is hidden everywhere: send any old link to Home.
+  if (tab === 'domains' || tab === 'custom-domains') {
+    tab = 'dashboard';
+    try { history.replaceState(null, '', '#dashboard'); } catch (_e) {}
+  }
 
   if (!isUserAuthenticated()) {
 
@@ -87,8 +92,6 @@ export function navigate(tab, param) {
       pages: 'Bio Pages',
       analytics: 'Analytics',
       campaigns: 'Campaigns',
-      domains: 'Custom Domains',
-      'custom-domains': 'Custom Domains',
       integrations: 'Integrations',
       settings: 'Settings',
       keys: 'API Keys',
@@ -168,20 +171,7 @@ export function navigate(tab, param) {
 
         break;
 
-      case 'domains':
-
-        if (!window.isUserPro || !window.isUserPro()) {
-
-          renderProLockScreen(pane, 'Custom Branded Domains', 'Free plan does not include custom domains. Connect your own brand URL (e.g. brand.link/drop) to increase trust and clicks by 2x. Upgrade to Pro!');
-
-        } else {
-
-          renderDomains(pane);
-
-        }
-
-        break;
-
+      // Custom domains page is hidden: old #domains links fall through to Home.
       case 'integrations':
 
         renderIntegrations(pane);

@@ -108,7 +108,6 @@ const USAGE_ROWS = [
   ['links', 'Short links'],
   ['qrCodes', 'QR codes'],
   ['bioPages', 'Bio pages'],
-  ['customDomains', 'Custom domains'],
   ['apiKeys', 'API keys']
 ];
 

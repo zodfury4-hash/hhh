@@ -1239,15 +1239,7 @@ export function renderPages(container, initialMode) {
 
               </div>
 
-              <!-- Custom Domain Banner -->
 
-              <div class="home-cyan-banner" style="margin-top:14px;">
-
-                <span>👑</span>
-
-                <span>Brand your page with a custom domain. <a href="#" onclick="window.openCheckoutModal('pro'); return false;">View Plans</a></span>
-
-              </div>
 
             </div>
 

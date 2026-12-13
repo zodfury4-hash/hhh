@@ -87,11 +87,6 @@ export function Footer() {
                   Live Analytics
                 </a>
               </li>
-              <li>
-                <a href="#features" className="hover:text-[#0070f3] transition-colors">
-                  Custom Domains
-                </a>
-              </li>
             </ul>
           </div>
 
