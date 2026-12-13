@@ -4923,8 +4923,14 @@ body.app-mode {
 body.app-mode > main {
   display: contents !important;
 }
-body.app-mode > *:not(main),
+/* Hide landing-page leftovers in the dashboard — but never the shared overlays
+   (toast notifications, generic modal, upgrade/checkout modal). */
+body.app-mode > *:not(main):not(#toast):not(#modal):not(#checkoutModal),
 body.app-mode > main > section:not(#appShell) {
+  display: none !important;
+}
+body.app-mode > #modal[hidden],
+body.app-mode > #checkoutModal[hidden] {
   display: none !important;
 }
 

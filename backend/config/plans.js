@@ -196,17 +196,38 @@ const PLANS = {
  * @param {Object} entity - User or Workspace object
  * @returns {Object} Complete plan object with limits and features
  */
+/**
+ * Map any stored plan value to a plan key. Users store the display name ("Pro Creator",
+ * "Business Team"), older rows store keys ("pro") or legacy labels ("Core PRO").
+ */
+function resolvePlanKey(value) {
+  if (!value || typeof value !== 'string') return null;
+  const v = value.trim().toLowerCase();
+  if (PLANS[v]) return v;
+  for (const p of Object.values(PLANS)) {
+    if (p.name.toLowerCase() === v || String(p.badge || '').toLowerCase() === v) return p.planKey;
+  }
+  if (/enterprise/.test(v)) return 'enterprise';
+  if (/agency/.test(v)) return 'agency';
+  if (/business|team/.test(v)) return 'business';
+  if (/pro|growth|creator/.test(v)) return 'pro';
+  return null;
+}
+
+/** True when a time-limited paid plan has run out (rows without planExpiresAt never expire). */
+function isPlanExpired(entity) {
+  return !!(entity && entity.planExpiresAt && new Date(entity.planExpiresAt).getTime() < Date.now());
+}
+
 function getEntitlements(entity) {
   let planKey = 'free';
 
-  if (entity) {
-    if (typeof entity.planKey === 'string' && PLANS[entity.planKey]) {
-      planKey = entity.planKey;
-    } else if (typeof entity.plan === 'string' && PLANS[entity.plan]) {
-      planKey = entity.plan;
-    } else if (entity.isPro === true) {
-      planKey = 'pro';
-    }
+  if (entity && !isPlanExpired(entity)) {
+    planKey =
+      resolvePlanKey(entity.planKey) ||
+      resolvePlanKey(entity.plan) ||
+      (entity.isPro === true ? 'pro' : 'free');
+    if (planKey === 'free' && entity.isPro === true) planKey = 'pro';
   }
 
   const basePlan = PLANS[planKey] || PLANS.free;
@@ -290,6 +311,8 @@ module.exports = {
   PLANS,
   PlanError,
   getEntitlements,
+  resolvePlanKey,
+  isPlanExpired,
   assertWithinLimit,
   getPublicPlans
 };

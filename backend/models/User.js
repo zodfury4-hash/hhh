@@ -108,6 +108,11 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // Paid access ends at this time (one-time Stripe payments buy 1 month or 1 year). null = no expiry.
+  planExpiresAt: {
+    type: Date,
+    default: null
+  },
   stripeCustomerId: {
     type: String,
     default: null

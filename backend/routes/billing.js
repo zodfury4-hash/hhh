@@ -4,8 +4,9 @@ const router = express.Router();
 const User = require('../models/User');
 const ProcessedPayment = require('../models/ProcessedPayment');
 const { isDbConnected } = require('../middleware/dbCheck');
-const { optionalAuth } = require('../middleware/auth');
-const { PLANS } = require('../config/plans');
+const { authMiddleware } = require('../middleware/auth');
+const { PLANS, resolvePlanKey } = require('../config/plans');
+const memStore = require('../utils/memStore');
 const { createNotification } = require('../services/notificationService');
 const { recordAuditLog } = require('../services/auditService');
 
@@ -40,159 +41,195 @@ router.get('/api/stripe/config', (req, res) => {
   });
 });
 
-// 2. Create Stripe Checkout Session (Production Strict / Dev Sandbox)
-router.post('/api/stripe/create-checkout-session', optionalAuth, async (req, res) => {
+// Plans that can be bought online, and how long one payment unlocks them.
+const PURCHASABLE = new Set(['pro', 'business', 'agency', 'enterprise']);
+const CYCLE_DAYS = { monthly: 31, annual: 366 };
+
+function quote(planKey, cycle) {
+  const planObj = PLANS[planKey];
+  const amount = cycle === 'annual' ? planObj.priceAnnual : planObj.priceMonthly; // whole currency units
+  return {
+    planObj,
+    currency: String(planObj.currency || 'PKR').toLowerCase(),
+    unitAmount: Math.round(amount * 100) // Stripe wants the smallest unit (paisa / cents)
+  };
+}
+
+/**
+ * Give a user the paid plan for one billing period. Idempotent per Stripe Checkout session,
+ * so the success-page check and the webhook can both run without double-extending.
+ */
+async function applyPaidPlan({ email, planKey, cycle, paymentId, amount, customerId, source }) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  const planObj = PLANS[planKey];
+  if (!cleanEmail || !planObj) return { applied: false, reason: 'invalid' };
+  const days = CYCLE_DAYS[cycle] || CYCLE_DAYS.monthly;
+
+  const extend = (user) => {
+    const base = user.planExpiresAt && new Date(user.planExpiresAt) > new Date() && resolvePlanKey(user.plan) === planKey
+      ? new Date(user.planExpiresAt)
+      : new Date();
+    user.isPro = true;
+    user.plan = planObj.name;
+    user.subscriptionDate = new Date();
+    user.planExpiresAt = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+    if (customerId) user.stripeCustomerId = customerId;
+  };
+
+  if (isDbConnected()) {
+    if (await ProcessedPayment.findOne({ paymentId })) return { applied: false, reason: 'already_processed' };
+    await ProcessedPayment.create({ paymentId, email: cleanEmail, plan: planObj.name, amount: amount || 0, source });
+    const user = await User.findOne({ email: cleanEmail });
+    if (!user) return { applied: false, reason: 'user_not_found' };
+    extend(user);
+    await user.save();
+    return { applied: true, user };
+  }
+
+  memStore.processedPayments = memStore.processedPayments || [];
+  if (memStore.processedPayments.some((p) => p.paymentId === paymentId)) return { applied: false, reason: 'already_processed' };
+  memStore.processedPayments.push({ paymentId, email: cleanEmail, plan: planObj.name, amount: amount || 0, source });
+  const user = (memStore.users || []).find((u) => u.email === cleanEmail);
+  if (!user) return { applied: false, reason: 'user_not_found' };
+  extend(user);
+  return { applied: true, user };
+}
+
+function notifyUpgrade(email, planName, paymentId) {
   try {
-    const { plan, billingCycle } = req.body;
-    const userEmail = (req.user && req.user.email) || req.body.userEmail || '';
-    const userName = (req.user && req.user.name) || req.body.userName || '';
+    createNotification({
+      ownerEmail: email,
+      type: 'payment_success',
+      title: 'Plan upgraded 👑',
+      body: `Your account is now on ${planName}. Enjoy all premium features!`,
+      link: '#settings',
+      refId: `payment_${paymentId}`
+    }).catch(() => {});
+  } catch (_e) {}
+}
 
-    const planKey = (plan || 'pro').toLowerCase();
-    const cycle = (billingCycle || 'monthly').toLowerCase();
-    const planObj = PLANS[planKey] || PLANS.pro;
-    const seats = Math.max(1, parseInt(req.body.seats || req.body.quantity || 1, 10));
+// 2. Create Stripe Checkout Session (signed-in users only; price always computed on the server)
+router.post('/api/stripe/create-checkout-session', authMiddleware, async (req, res) => {
+  try {
+    const planKey = String((req.body && req.body.plan) || 'pro').toLowerCase();
+    const cycle = String((req.body && req.body.billingCycle) || 'monthly').toLowerCase() === 'annual' ? 'annual' : 'monthly';
+    if (!PURCHASABLE.has(planKey)) {
+      return res.status(400).json({ error: 'Unknown plan.', code: 'INVALID_PLAN' });
+    }
+    const userEmail = req.user.email.toLowerCase().trim();
+    const { planObj, currency, unitAmount } = quote(planKey, cycle);
 
-    // Dynamic price calculation from central plans configuration
-    const basePrice = cycle === 'annual' ? planObj.priceAnnual : planObj.priceMonthly;
-    const amountInCents = Math.round(basePrice * seats * 100);
-    const planName = planObj.name;
-    const origin = req.headers.origin || `${req.protocol}://${req.get('host')}` || 'http://localhost:3000';
-
-    // Sandbox / Demo mode only available in development / test
     if (!isStripeConfigured || !stripeClient) {
       if (process.env.NODE_ENV !== 'production') {
         return res.json({
           ok: true,
           demoMode: true,
-          message: 'Running in development sandbox mode (Stripe API keys not set in .env).',
-          plan: planName,
+          message: 'Stripe keys are not set, so this is a sandbox checkout. Use "Simulate payment" to test the upgrade.',
+          plan: planObj.name,
+          planKey,
           billingCycle: cycle,
-          amount: amountInCents / 100,
-          amountTotal: amountInCents
+          currency,
+          amount: unitAmount / 100,
+          amountTotal: unitAmount
         });
       }
       return res.status(503).json({
-        error: 'Stripe payments are not configured on this server.',
+        error: 'Payments are not configured on this server yet. Please contact support.',
         code: 'STRIPE_NOT_CONFIGURED'
       });
     }
 
+    const origin = req.headers.origin || `${req.protocol}://${req.get('host')}`;
+    const periodLabel = cycle === 'annual' ? '1 year' : '1 month';
     const session = await stripeClient.checkout.sessions.create({
-      payment_method_types: ['card'],
       mode: 'payment',
-      customer_email: userEmail || undefined,
+      customer_email: userEmail,
+      customer_creation: 'always',
+      client_reference_id: userEmail,
       line_items: [
         {
           price_data: {
-            currency: 'usd',
+            currency,
             product_data: {
-              name: `HEA Link - ${planName} (${cycle.toUpperCase()})`,
-              description: 'Unlimited Short Links, 4K Vector QR Codes, Custom Domains & Real-Time Analytics.'
+              name: `HEA Link ${planObj.name} — ${periodLabel}`,
+              description: planObj.description
             },
-            unit_amount: amountInCents
+            unit_amount: unitAmount
           },
           quantity: 1
         }
       ],
-      metadata: {
-        userEmail: userEmail || '',
-        userName: userName || '',
-        plan: planName,
-        billingCycle: cycle
-      },
-      success_url: `${origin}/#checkout-success?session_id={CHECKOUT_SESSION_ID}&plan=${encodeURIComponent(planName)}`,
-      cancel_url: `${origin}/#pricing`
+      metadata: { userEmail, planKey, plan: planObj.name, billingCycle: cycle },
+      payment_intent_data: { metadata: { userEmail, planKey, billingCycle: cycle } },
+      success_url: `${origin}/app.html#checkout-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/app.html#dashboard`
     });
 
-    return res.json({
-      ok: true,
-      demoMode: false,
-      url: session.url,
-      sessionId: session.id
-    });
+    return res.json({ ok: true, demoMode: false, url: session.url, sessionId: session.id });
   } catch (err) {
     console.error('Stripe session creation error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: 'Could not start checkout. Please try again.', code: 'CHECKOUT_FAILED' });
   }
 });
 
-// 3. Verify Stripe Session & Activate PRO Membership with Idempotency
-router.get('/api/stripe/verify-session/:sessionId', async (req, res) => {
+// 3. Confirm a payment when the user returns from Stripe (and sandbox upgrades outside production)
+router.get('/api/stripe/verify-session/:sessionId', authMiddleware, async (req, res) => {
   try {
-    const { sessionId } = req.params;
-    if (!sessionId) {
-      return res.status(400).json({ error: 'Session ID is required' });
-    }
-
-    let userEmail = '';
-    let plan = 'Core PRO';
-    let amountTotal = 0;
+    const sessionId = String(req.params.sessionId || '');
+    const me = req.user.email.toLowerCase().trim();
+    let planKey;
+    let cycle;
+    let amount = 0;
+    let customerId = null;
 
     if (isStripeConfigured && stripeClient) {
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       if (session.payment_status !== 'paid') {
-        return res.status(400).json({ error: 'Payment not completed or pending' });
+        return res.status(402).json({ error: 'Payment is not complete yet.', code: 'PAYMENT_PENDING' });
       }
-
-      userEmail = session.metadata?.userEmail || session.customer_email || '';
-      plan = session.metadata?.plan || 'Core PRO';
-      amountTotal = session.amount_total || 0;
+      const owner = String((session.metadata && session.metadata.userEmail) || session.customer_email || '').toLowerCase().trim();
+      if (owner !== me) {
+        return res.status(403).json({ error: 'This payment belongs to a different account.', code: 'PAYMENT_ACCOUNT_MISMATCH' });
+      }
+      planKey = resolvePlanKey(session.metadata && (session.metadata.planKey || session.metadata.plan));
+      cycle = (session.metadata && session.metadata.billingCycle) === 'annual' ? 'annual' : 'monthly';
+      amount = session.amount_total || 0;
+      customerId = session.customer || null;
     } else {
-      // In production, refuse unauthenticated verify-session without Stripe
       if (process.env.NODE_ENV === 'production') {
-        return res.status(503).json({ error: 'Stripe payments not configured in production.' });
+        return res.status(503).json({ error: 'Payments are not configured on this server.', code: 'STRIPE_NOT_CONFIGURED' });
       }
-      userEmail = req.query.email || '';
-      plan = req.query.plan || 'Core PRO';
+      // Sandbox: only ever upgrades the signed-in user, never an arbitrary email.
+      if (!/^sandbox_/.test(sessionId)) return res.status(400).json({ error: 'Invalid sandbox session.' });
+      planKey = resolvePlanKey(String(req.query.plan || 'pro'));
+      cycle = req.query.cycle === 'annual' ? 'annual' : 'monthly';
     }
 
-    if (!userEmail) {
-      return res.status(400).json({ error: 'No associated customer email found for this payment session.' });
-    }
+    if (!planKey || !PURCHASABLE.has(planKey)) return res.status(400).json({ error: 'Unknown plan on this payment.' });
 
-    const cleanEmail = userEmail.toLowerCase().trim();
+    const result = await applyPaidPlan({
+      email: me,
+      planKey,
+      cycle,
+      paymentId: sessionId,
+      amount,
+      customerId,
+      source: isStripeConfigured ? 'verify_session' : 'sandbox'
+    });
+    if (result.applied) notifyUpgrade(me, PLANS[planKey].name, sessionId);
 
-    // Idempotency check: Ensure payment session is never applied twice
-    if (isDbConnected()) {
-      const alreadyProcessed = await ProcessedPayment.findOne({ paymentId: sessionId });
-      if (alreadyProcessed) {
-        return res.json({
-          ok: true,
-          verified: true,
-          alreadyProcessed: true,
-          userEmail: cleanEmail,
-          plan: alreadyProcessed.plan
-        });
-      }
-
-      // Record this processed payment
-      await ProcessedPayment.create({
-        paymentId: sessionId,
-        email: cleanEmail,
-        plan,
-        amount: amountTotal,
-        source: isStripeConfigured ? 'verify_session' : 'sandbox'
-      });
-
-      // Update User in MongoDB
-      const u = await User.findOne({ email: cleanEmail });
-      if (u) {
-        u.isPro = true;
-        u.plan = plan;
-        u.subscriptionDate = new Date();
-        await u.save();
-      }
-    }
-
+    const fresh = result.user || (isDbConnected() ? await User.findOne({ email: me }).lean() : (memStore.users || []).find((u) => u.email === me));
     return res.json({
       ok: true,
       verified: true,
-      userEmail: cleanEmail,
-      plan
+      alreadyProcessed: result.reason === 'already_processed',
+      plan: fresh ? fresh.plan : PLANS[planKey].name,
+      planKey,
+      planExpiresAt: fresh ? fresh.planExpiresAt : null
     });
   } catch (err) {
     console.error('Stripe verification error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: 'Could not confirm the payment. If you were charged, contact support.' });
   }
 });
 
@@ -219,51 +256,23 @@ router.post('/api/stripe/webhook', async (req, res) => {
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  // Handle checkout.session.completed
+  // Handle checkout.session.completed (same idempotency key as the success-page check)
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
-    const email = session.metadata?.userEmail || session.customer_email;
-    const plan = session.metadata?.plan || 'Core PRO';
-    const eventId = event.id;
-
-    if (email) {
-      const cleanEmail = email.toLowerCase().trim();
+    const email = (session.metadata && session.metadata.userEmail) || session.customer_email;
+    const planKey = resolvePlanKey(session.metadata && (session.metadata.planKey || session.metadata.plan));
+    if (email && planKey && session.payment_status === 'paid') {
       try {
-        if (isDbConnected()) {
-          // Idempotency check: Ignore duplicate webhook deliveries
-          const alreadyProcessed = await ProcessedPayment.findOne({ paymentId: eventId });
-          if (alreadyProcessed) {
-            return res.json({ received: true, alreadyProcessed: true });
-          }
-
-          await ProcessedPayment.create({
-            paymentId: eventId,
-            email: cleanEmail,
-            plan,
-            amount: session.amount_total || 0,
-            source: 'webhook'
-          });
-
-          await User.findOneAndUpdate(
-            { email: cleanEmail },
-            {
-              isPro: true,
-              plan: plan,
-              subscriptionDate: new Date()
-            }
-          );
-        }
-
-        try {
-          createNotification({
-            ownerEmail: cleanEmail,
-            type: 'payment_success',
-            title: 'Subscription Upgraded! 👑',
-            body: `Your account has been upgraded to ${plan}. Enjoy all premium features!`,
-            link: '#settings',
-            refId: `payment_${eventId}`
-          }).catch(() => {});
-        } catch (_nErr) {}
+        const result = await applyPaidPlan({
+          email,
+          planKey,
+          cycle: session.metadata && session.metadata.billingCycle === 'annual' ? 'annual' : 'monthly',
+          paymentId: session.id,
+          amount: session.amount_total || 0,
+          customerId: session.customer || null,
+          source: 'webhook'
+        });
+        if (result.applied) notifyUpgrade(email.toLowerCase().trim(), PLANS[planKey].name, session.id);
       } catch (e) {
         console.error('Error applying webhook payment:', e);
       }
@@ -293,7 +302,7 @@ router.post('/api/stripe/webhook', async (req, res) => {
 
       const filter = email ? { email: email.toLowerCase().trim() } : customerId ? { stripeCustomerId: customerId } : null;
       if (filter) {
-        await User.findOneAndUpdate(filter, { isPro: false, plan: 'Free' });
+        await User.findOneAndUpdate(filter, { isPro: false, plan: 'Free', planExpiresAt: null });
         recordAuditLog({
           workspaceId: email || customerId,
           actorEmail: email || 'stripe_webhook',

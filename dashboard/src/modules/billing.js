@@ -238,41 +238,90 @@ window.unlockModalScroll = unlockModalScroll;
 
 let checkoutBillingCycle = 'monthly';
 let selectedCheckoutPlan = 'pro';
-const PLAN_PRICES = {
-  monthly: { growth: 'Rs 1,499', pro: 'Rs 1,499', business: 'Rs 4,999', enterprise: 'Rs 29,999' },
-  annual: { growth: 'Rs 1,199', pro: 'Rs 1,199', business: 'Rs 3,999', enterprise: 'Rs 23,999' }
+let plansCache = null;
+
+const fmtMoney = (amount, currency) => {
+  const sym = String(currency || 'PKR').toUpperCase() === 'PKR' ? 'Rs ' : `${String(currency).toUpperCase()} `;
+  return sym + Number(amount || 0).toLocaleString('en-US');
 };
+
+function authHeaders(extra = {}) {
+  const s = getVerifiedSession();
+  const token = (s && s.token) || localStorage.getItem('hea_token') || sessionStorage.getItem('hea_token') || '';
+  return token ? { ...extra, Authorization: 'Bearer ' + token } : extra;
+}
+
+async function loadPlans() {
+  if (plansCache) return plansCache;
+  try {
+    const r = await fetch('/api/plans');
+    const d = await r.json();
+    plansCache = {};
+    (d.plans || []).forEach((p) => { plansCache[p.planKey] = p; });
+  } catch (_e) {
+    plansCache = null;
+  }
+  return plansCache;
+}
+
+function describePlan(p) {
+  const L = p.limits || {};
+  const n = (v, word) => (v < 0 ? `Unlimited ${word}` : `${Number(v).toLocaleString('en-US')} ${word}`);
+  const parts = [n(L.links, 'links'), n(L.qrCodes, 'QR codes'), n(L.bioPages, 'bio pages'), `${L.analyticsRetentionDays}-day analytics`];
+  if (L.seats > 1) parts.push(`${L.seats} team seats`);
+  if (L.auditLogs) parts.push('audit logs');
+  if (L.sso) parts.push('SSO');
+  return parts.join(' · ');
+}
+
+function renderCheckoutPrices() {
+  const modal = $('#checkoutModal');
+  if (!modal || !plansCache) return;
+  const annual = checkoutBillingCycle === 'annual';
+  let bestSave = 0;
+  ['pro', 'business', 'enterprise'].forEach((key) => {
+    const p = plansCache[key];
+    if (!p) return;
+    const priceEl = $(`#price${key[0].toUpperCase()}${key.slice(1)}`);
+    if (priceEl) {
+      priceEl.innerHTML = annual
+        ? `${fmtMoney(p.priceAnnual, p.currency)}<small>/year</small>`
+        : `${fmtMoney(p.priceMonthly, p.currency)}<small>/month</small>`;
+    }
+    const nameEl = modal.querySelector(`[data-plan-name="${key}"]`);
+    if (nameEl) nameEl.textContent = p.name;
+    const descEl = modal.querySelector(`[data-plan-desc="${key}"]`);
+    if (descEl) descEl.textContent = describePlan(p);
+    if (p.priceMonthly > 0) bestSave = Math.max(bestSave, Math.round((1 - p.priceAnnual / (p.priceMonthly * 12)) * 100));
+  });
+  const badge = $('#annualSaveBadge');
+  if (badge) badge.textContent = bestSave > 0 ? `Save ${bestSave}%` : '';
+  const chosen = plansCache[selectedCheckoutPlan];
+  const summary = $('#checkoutSummary');
+  if (summary && chosen) {
+    const amount = annual ? chosen.priceAnnual : chosen.priceMonthly;
+    summary.textContent = `${chosen.name}: you pay ${fmtMoney(amount, chosen.currency)} once for ${annual ? '1 year' : '1 month'} of access.`;
+  }
+}
 
 export function openCheckoutModal(plan = 'pro') {
   selectedCheckoutPlan = (plan || 'pro').toLowerCase();
   const modal = $('#checkoutModal');
   if (!modal) return;
 
-  const radios = $$('input[name="checkoutPlan"]', modal);
-  radios.forEach((r) => {
+  $$('input[name="checkoutPlan"]', modal).forEach((r) => {
     const card = r.closest('.checkout-plan-card');
-    if (r.value === selectedCheckoutPlan) {
-      r.checked = true;
-      card?.classList.add('active');
-    } else {
-      r.checked = false;
-      card?.classList.remove('active');
-    }
+    r.checked = r.value === selectedCheckoutPlan;
+    card?.classList.toggle('active', r.checked);
   });
-
-  const sess = getVerifiedSession();
-  if (sess) {
-    if (sess.name && $('#payName')) $('#payName').value = sess.name;
-    if (sess.email && $('#payEmail')) $('#payEmail').value = sess.email;
-  } else {
-    if ($('#payName')) $('#payName').value = '';
-    if ($('#payEmail')) $('#payEmail').value = '';
-  }
+  const sandboxBtn = $('#btnSandboxPay');
+  if (sandboxBtn) sandboxBtn.hidden = true;
 
   modal.removeAttribute('hidden');
   modal.hidden = false;
   modal.style.display = 'flex';
   lockModalScroll();
+  loadPlans().then(renderCheckoutPrices);
 }
 
 export function closeCheckoutModal() {
@@ -287,11 +336,35 @@ export function closeCheckoutModal() {
 window.openCheckoutModal = openCheckoutModal;
 window.closeCheckoutModal = closeCheckoutModal;
 
+/** Store the upgraded plan locally, refresh the token so the server sees it, update the UI. */
+async function finishUpgrade(d) {
+  try {
+    const r = await fetch('/api/auth/refresh', { method: 'POST', headers: authHeaders() });
+    const fresh = r.ok ? await r.json() : null;
+    const s = getVerifiedSession() || {};
+    const next = { ...s, ...(fresh && fresh.user ? fresh.user : {}), isPro: true, plan: d.plan, isVerified: true };
+    if (fresh && fresh.token) {
+      next.token = fresh.token;
+      localStorage.setItem('hea_token', fresh.token);
+      sessionStorage.setItem('hea_token', fresh.token);
+    }
+    store.set('hea_session', next);
+    sessionStore.set('hea_session', next);
+  } catch (_e) {}
+  try {
+    window.state && window.state.appUser && Object.assign(window.state.appUser, { isPro: true, plan: d.plan });
+  } catch (_e) {}
+  setProStatus(d.plan);
+  const until = d.planExpiresAt ? ` until ${new Date(d.planExpiresAt).toLocaleDateString()}` : '';
+  toast(`🎉 Payment confirmed — ${d.plan} is active${until}.`);
+}
 
 export function setupCheckoutModal() {
   document.addEventListener('click', (e) => {
-    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-pro-badge, .core-pro-badge, .topbar-upgrade-btn');
+    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-upgrade-btn');
     if (trigger) {
+      const s = getVerifiedSession();
+      if (s && s.isPro) return; // paid users: the badge just shows their plan
       e.preventDefault();
       openCheckoutModal('pro');
     }
@@ -299,7 +372,7 @@ export function setupCheckoutModal() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-pro-badge, .core-pro-badge, .topbar-upgrade-btn');
+    const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-upgrade-btn');
     if (trigger) {
       e.preventDefault();
       openCheckoutModal('pro');
@@ -316,36 +389,22 @@ export function setupCheckoutModal() {
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.hidden) closeCheckoutModal();
   });
-
   modal.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   modal.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
 
-  $$('.checkout-modal-overlay, .create-modal-overlay').forEach((ov) => {
-    ov.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
-    ov.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
-  });
-
   const btnMonthly = $('#cycleMonthly');
   const btnAnnual = $('#cycleAnnual');
-  const updatePrices = () => {
-    const prices = PLAN_PRICES[checkoutBillingCycle];
-    if ($('#pricePro')) $('#pricePro').innerHTML = `${prices.pro}<small>/mo</small>`;
-    if ($('#priceBusiness')) $('#priceBusiness').innerHTML = `${prices.business}<small>/mo</small>`;
-    if ($('#priceEnterprise')) $('#priceEnterprise').innerHTML = `${prices.enterprise}<small>/mo</small>`;
-  };
-
   btnMonthly?.addEventListener('click', () => {
     checkoutBillingCycle = 'monthly';
     btnMonthly.classList.add('active');
     btnAnnual?.classList.remove('active');
-    updatePrices();
+    renderCheckoutPrices();
   });
-
   btnAnnual?.addEventListener('click', () => {
     checkoutBillingCycle = 'annual';
     btnAnnual.classList.add('active');
     btnMonthly?.classList.remove('active');
-    updatePrices();
+    renderCheckoutPrices();
   });
 
   $$('.checkout-plan-card', modal).forEach((card) => {
@@ -357,110 +416,73 @@ export function setupCheckoutModal() {
         radio.checked = true;
         selectedCheckoutPlan = radio.value;
       }
+      renderCheckoutPrices();
     });
   });
 
-  const cardInput = $('#payCardNum');
-  if (cardInput) {
-    cardInput.addEventListener('input', (e) => {
-      let v = e.target.value.replace(/\D/g, '').slice(0, 16);
-      v = v.replace(/(\d{4})(?=\d)/g, '$1 ');
-      e.target.value = v;
-      const brandBadge = $('#payCardBrand');
-      if (brandBadge) {
-        if (/^4/.test(v)) brandBadge.textContent = 'VISA';
-        else if (/^5[1-5]/.test(v)) brandBadge.textContent = 'MC';
-        else if (/^3[47]/.test(v)) brandBadge.textContent = 'AMEX';
-        else brandBadge.textContent = 'CARD';
-      }
-    });
-  }
-
-  const expInput = $('#payExp');
-  if (expInput) {
-    expInput.addEventListener('input', (e) => {
-      let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-      if (v.length > 2) v = v.slice(0, 2) + ' / ' + v.slice(2);
-      e.target.value = v;
-    });
-  }
-
-
-  const form = $('#checkoutPaymentForm');
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const stripeBtn = $('#btnStripeCheckout');
-      if (stripeBtn) {
-        stripeBtn.click();
-      } else {
-        toast('Checkout requires Stripe gateway configuration.');
-      }
-    });
-  }
-
   const btnStripe = $('#btnStripeCheckout');
-  if (btnStripe) {
-    btnStripe.addEventListener('click', async () => {
-      const origText = btnStripe.innerHTML;
-      btnStripe.disabled = true;
-      btnStripe.innerHTML = '<span>⏳ Connecting to Stripe Secure Gateway...</span>';
-
-      const sess = getVerifiedSession();
-      const userEmail = $('#payEmail')?.value.trim() || (sess && sess.email) || '';
-      const userName = $('#payName')?.value.trim() || (sess && sess.name) || '';
-
-      try {
-        const res = await fetch('/api/stripe/create-checkout-session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            plan: selectedCheckoutPlan,
-            billingCycle: checkoutBillingCycle,
-            userEmail,
-            userName
-          })
-        });
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-          return;
-        }
-        toast(data.message || data.error || 'Unable to connect to Stripe. Please try again.');
-      } catch (_err) {
-        toast('Connection error. Please try again.');
-      } finally {
-        btnStripe.disabled = false;
-        btnStripe.innerHTML = origText;
+  btnStripe?.addEventListener('click', async () => {
+    const origText = btnStripe.innerHTML;
+    btnStripe.disabled = true;
+    btnStripe.innerHTML = '<span style="color:#fff">⏳ Opening secure payment…</span>';
+    try {
+      const res = await fetch('/api/stripe/create-checkout-session', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ plan: selectedCheckoutPlan, billingCycle: checkoutBillingCycle })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        toast('Please log in again to upgrade.');
+        return;
       }
-    });
-  }
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      if (data.demoMode) {
+        const sb = $('#btnSandboxPay');
+        if (sb) sb.hidden = false;
+      }
+      toast(data.message || data.error || 'Unable to open payment. Please try again.');
+    } catch (_err) {
+      toast('Connection error. Please try again.');
+    } finally {
+      btnStripe.disabled = false;
+      btnStripe.innerHTML = origText;
+    }
+  });
+
+  // Test servers without Stripe keys: complete the upgrade without a real charge.
+  $('#btnSandboxPay')?.addEventListener('click', async () => {
+    const id = `sandbox_${Date.now().toString(36)}`;
+    const r = await fetch(`/api/stripe/verify-session/${id}?plan=${encodeURIComponent(selectedCheckoutPlan)}&cycle=${checkoutBillingCycle}`, { headers: authHeaders() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.verified) {
+      toast(d.error || 'Sandbox upgrade failed');
+      return;
+    }
+    closeCheckoutModal();
+    await finishUpgrade(d);
+  });
 
   const checkStripeSuccessCallback = async () => {
     const hash = window.location.hash || '';
     if (!hash.includes('checkout-success')) return;
-    const urlParams = new URLSearchParams(hash.split('?')[1] || '');
-    const sessionId = urlParams.get('session_id');
-    const planName = urlParams.get('plan') || 'Core PRO';
+    const sessionId = new URLSearchParams(hash.split('?')[1] || '').get('session_id');
     if (!sessionId) return;
-
     try {
-      const res = await fetch(`/api/stripe/verify-session/${encodeURIComponent(sessionId)}`);
-      const d = await res.json();
-      if (d.ok && d.verified) {
-        const s = getVerifiedSession() || { email: d.userEmail, isVerified: true };
-        s.isPro = true;
-        s.plan = d.plan || planName;
-        s.subscribedAt = new Date().toISOString();
-        store.set('hea_session', s);
-        sessionStore.set('hea_session', s);
-        if (window.appShell && typeof setProStatus === 'function') {
-          setProStatus(s.plan);
-        }
-        toast(`🎉 Payment Confirmed by Stripe! Your ${s.plan} subscription is active!`);
-        window.location.hash = '#dashboard';
+      const res = await fetch(`/api/stripe/verify-session/${encodeURIComponent(sessionId)}`, { headers: authHeaders() });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.verified) {
+        await finishUpgrade(d);
+      } else {
+        toast(d.error || 'We could not confirm the payment yet. Refresh in a minute or contact support.');
       }
-    } catch (_e) {}
+    } catch (_e) {
+      toast('Could not confirm the payment. Refresh the page to try again.');
+    }
+    window.location.hash = '#dashboard';
   };
 
   setTimeout(checkStripeSuccessCallback, 400);

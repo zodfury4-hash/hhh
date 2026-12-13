@@ -56,6 +56,7 @@ function getEmailPreferences(user) {
 
 function formatUserResponse(user) {
   const isAdmin = user.role === 'admin';
+  const expired = require('../config/plans').isPlanExpired(user);
   const providers = Array.isArray(user.authProviders) ? [...user.authProviders] : [];
   if (user.password && !providers.includes('password')) providers.unshift('password');
   return {
@@ -64,8 +65,9 @@ function formatUserResponse(user) {
     email: user.email,
     role: user.role || 'user',
     isAdmin,
-    isPro: !!user.isPro || isAdmin,
-    plan: user.plan || (isAdmin ? 'Unlimited' : 'Free'),
+    isPro: (!!user.isPro && !expired) || isAdmin,
+    plan: expired ? 'Free' : user.plan || (isAdmin ? 'Unlimited' : 'Free'),
+    planExpiresAt: user.planExpiresAt || null,
     isVerified: !!user.isVerified,
     city: user.city || '',
     country: user.country || '',

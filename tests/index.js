@@ -33,7 +33,8 @@ const testSuites = [
   'phase3-security.test.js',
   'phase5-ux-seo.test.js',
   'phase7-observability.test.js',
-  'settings.test.js'
+  'settings.test.js',
+  'billing-checkout.test.js'
 ];
 
 const results = [];

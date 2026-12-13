@@ -289,6 +289,8 @@ export function setAppUser(u) {
   if (topbarBadge) {
     if (state.appUser.isPro) {
       topbarBadge.innerHTML = `<span>👑</span> ${state.appUser.plan || 'Pro Active'}`;
+      topbarBadge.onclick = null;
+      topbarBadge.style.cursor = 'default';
       topbarBadge.style.background = '';
       topbarBadge.style.color = '';
       topbarBadge.style.borderColor = '';
@@ -1049,6 +1051,16 @@ export function setProStatus(planName = 'Core PRO') {
 
     orgEl.innerHTML = `${(state.appUser.name || 'User').split(' ')[0]}'s Workspace <span style="background:linear-gradient(135deg,#eab308,#f59e0b);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:4px;">PRO 👑</span>`;
 
+  }
+
+  const topbarBadge = $('#topbarProBadge');
+  if (topbarBadge) {
+    topbarBadge.innerHTML = `<span>👑</span> ${escapeHtml(planName)}`;
+    topbarBadge.onclick = null;
+    topbarBadge.style.background = '';
+    topbarBadge.style.color = '';
+    topbarBadge.style.borderColor = '';
+    topbarBadge.style.cursor = 'default';
   }
 
   $$('.topbar-upgrade-btn').forEach(b => {

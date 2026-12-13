@@ -60,6 +60,22 @@ function clearAuthCookies(res) {
   res.clearCookie('hea_csrf', { path: '/', httpOnly: false, sameSite: 'lax', secure: config.isProd });
 }
 
+/**
+ * Plans change after login (Stripe upgrade, refund, expiry), but the JWT keeps the plan it
+ * was issued with. Overlay the stored plan so every limit check sees the current one.
+ */
+function applyLivePlan(decoded, user) {
+  const { isPlanExpired } = require('../config/plans');
+  const expired = isPlanExpired(user);
+  decoded.plan = expired ? 'Free' : user.plan || 'Free';
+  decoded.isPro = !expired && (!!user.isPro || user.role === 'admin');
+  decoded.planExpiresAt = user.planExpiresAt || null;
+  if (user.role) {
+    decoded.role = user.role;
+    decoded.isAdmin = user.role === 'admin';
+  }
+}
+
 function authMiddleware(req, res, next) {
   let token = null;
   let viaCookie = false;
@@ -119,16 +135,18 @@ function authMiddleware(req, res, next) {
     if (decoded.tokenVersion !== undefined) {
       if (mongoose.connection.readyState === 1) {
         const User = require('../models/User');
-        const dbUser = await User.findOne({ email: cleanEmail }, 'tokenVersion status').lean();
+        const dbUser = await User.findOne({ email: cleanEmail }, 'tokenVersion status plan isPro role planExpiresAt').lean();
         if (!dbUser) return revoked('SESSION_REVOKED', 'Account no longer exists. Please log in again.');
         if ((dbUser.tokenVersion || 0) > decoded.tokenVersion) {
           return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
         }
+        applyLivePlan(decoded, dbUser);
       } else if (isMemStoreAllowed()) {
         const memUser = (memStore.users || []).find((u) => u.email === cleanEmail);
         if (memUser && (memUser.tokenVersion || 0) > decoded.tokenVersion) {
           return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
         }
+        if (memUser) applyLivePlan(decoded, memUser);
       }
     }
 

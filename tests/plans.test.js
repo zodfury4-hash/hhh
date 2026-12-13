@@ -297,9 +297,17 @@ async function run() {
 
     // 10. Centralized Stripe Price Mapping
     try {
-      const res = await request('/api/stripe/create-checkout-session', {
+      const unauth = await request('/api/stripe/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: { plan: 'business', billingCycle: 'monthly' }
+      });
+      assert.strictEqual(unauth.status, 401, 'checkout requires a signed-in user');
+
+      const buyerToken = makeToken('buyer@example.com', { planKey: 'free' });
+      const res = await request('/api/stripe/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${buyerToken}` },
         body: {
           plan: 'business',
           billingCycle: 'monthly',
