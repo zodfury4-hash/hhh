@@ -4,7 +4,7 @@ export function Footer() {
   return (
     <footer className="relative border-t border-blue-500/10 bg-white/40 backdrop-blur-xl pt-16 pb-12 mt-20 z-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-10 pb-12 border-b border-slate-200/60">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200/60">
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-4">
             <div className="flex items-center gap-2">
@@ -87,39 +87,15 @@ export function Footer() {
                   Live Analytics
                 </a>
               </li>
-            </ul>
-          </div>
-
-          {/* Column 2: Solutions */}
-          <div>
-            <h2 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-4">
-              Solutions
-            </h2>
-            <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <a href="#solutions" className="hover:text-[#0070f3] transition-colors">
-                  Social Media Growth
-                </a>
-              </li>
-              <li>
-                <a href="/pricing" className="hover:text-[#0070f3] transition-colors">
-                  Pricing Plans
-                </a>
-              </li>
-              <li>
-                <a href="/integrations" className="hover:text-[#0070f3] transition-colors">
-                  Integrations Hub
-                </a>
-              </li>
-              <li>
-                <a href="/developers" className="hover:text-[#0070f3] transition-colors">
-                  REST API &amp; SDKs
+                <a href="/ai/assist" className="hover:text-[#0070f3] transition-colors">
+                  HEA Assist AI
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Company */}
+          {/* Column 2: Platform */}
           <div>
             <h2 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-4">
               Platform
@@ -133,6 +109,11 @@ export function Footer() {
               <li>
                 <a href="#signup" className="hover:text-[#0070f3] transition-colors">
                   Create Account
+                </a>
+              </li>
+              <li>
+                <a href="/pricing" className="hover:text-[#0070f3] transition-colors">
+                  Pricing Plans
                 </a>
               </li>
               <li>

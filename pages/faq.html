@@ -23,7 +23,7 @@
       "name": "What is HEA Link and what does it include?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "HEA Link is an all-in-one link infrastructure platform combining ultra-fast branded URL shortening, customizable vector QR codes, mobile-optimized link-in-bio pages, real-time analytics telemetry, and developer REST APIs."
+        "text": "HEA Link is an all-in-one link infrastructure platform combining ultra-fast URL shortening, customizable vector QR codes, mobile-optimized link-in-bio pages, real-time analytics telemetry, and HEA Assist AI."
       }
     },
     {
@@ -39,31 +39,15 @@
       "name": "Is HEA Link free to use?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. HEA Link provides a generous Free plan including up to 1,000 links per month, custom back-halves, vector QR codes, basic bio pages, and standard analytics. Advanced features like custom CNAME domains, webhooks, and REST API access are available on Pro and Enterprise tiers."
+        "text": "Yes. HEA Link provides a generous Free plan including short links, custom back-halves, vector QR codes, basic bio pages, and standard analytics. Pro and Enterprise tiers unlock unlimited links, extended analytics, more bio pages, and HEA Assist AI."
       }
     },
     {
       "@type": "Question",
-      "name": "How do I attach my own custom branded domain?",
+      "name": "Can I customize the back-half of my short link?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "In the Custom Domains studio, add your apex domain or subdomain (e.g., go.mybrand.com). Configure a DNS CNAME record pointing to healink.store, and verify domain ownership using our automated TXT challenge record."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Can I password-protect sensitive short links?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. You can assign a password when creating or editing a link. Visitors must enter the correct password before being redirected. Passwords are securely hashed with PBKDF2 with SHA-512, and brute-force attempts are strictly rate-limited."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What happens when a link reaches its expiration date or maximum clicks?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Once a link passes its set expiration date or reaches its configured max click limit, HEA Link automatically ceases redirection and returns an HTTP 410 Gone status with an informative expiration notice."
+        "text": "Yes. When creating a link in the dashboard, enter your preferred custom back-half (e.g., healink.store/summer-sale) or click Random Slug to generate a compact 6-character slug automatically."
       }
     },
     {
@@ -71,7 +55,7 @@
       "name": "Can I bulk-shorten multiple URLs simultaneously?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Use the Bulk Shorten tab on the homepage or in the dashboard to submit up to 20 URLs at once. Each link receives an instant short URL and can be exported as a batch."
+        "text": "Yes. Use the Bulk Shorten tab on the homepage or in the dashboard to submit up to 20 URLs at once. Each link receives an instant short URL and can be copied right away."
       }
     },
     {
@@ -95,7 +79,7 @@
       "name": "What is a Link-in-Bio page and how do I build one?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A Bio Page is a mobile-responsive landing page housing all your social channels, featured products, newsletters, and announcements under a single memorable short link (e.g., hea.link/bio/yourname)."
+        "text": "A Bio Page is a mobile-responsive landing page housing all your social channels, featured products, newsletters, and announcements under a single memorable short link."
       }
     },
     {
@@ -111,7 +95,7 @@
       "name": "Does HEA Link filter out search engine crawlers and web bots?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Automatic user-agent inspection flags crawlers, scrapers, and bot previews (e.g., Googlebot, Twitterbot, Discordbot), filtering them from your legitimate engagement metrics and click limits."
+        "text": "Yes. Automatic user-agent inspection flags crawlers, scrapers, and bot previews (e.g., Googlebot, Twitterbot, Discordbot), filtering them from your legitimate engagement metrics."
       }
     },
     {
@@ -127,31 +111,7 @@
       "name": "Can I export my analytics and link click history?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. You can stream full CSV or JSON data exports for links and individual click logs anytime via the dashboard or directly through our /api/export endpoints."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do I authenticate with the Developer REST API?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Generate an API key in the Developer Portal (/developers) with either live (hea_live_...) or test (hea_test_...) scope. Include it in requests using the Authorization: Bearer <key> or X-API-Key: <key> header."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do outbound webhooks work and how are they signed?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Outbound webhooks deliver real-time notifications for link.created, link.clicked, and domain.verified. Each payload includes an X-HEA-Signature header containing an HMAC-SHA256 signature calculated with your secret key for verification."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is the Model Context Protocol (MCP) server?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "HEA Link provides an official MCP server enabling AI coding assistants like Claude Desktop, Cursor, and VS Code to shorten links, generate QR codes, and query analytics directly from your IDE."
+        "text": "Yes. You can stream full CSV or JSON data exports for links and individual click logs anytime via the dashboard."
       }
     },
     {
@@ -258,8 +218,8 @@
       </a>
       <nav class="nav-links">
         <a class="nav-link" href="/help">Help Center</a>
-        <a class="nav-link" href="/developers">Developers</a>
-        <a class="nav-link" href="/integrations">Integrations</a>
+        <a class="nav-link" href="/ai/assist">HEA Assist</a>
+        <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link active" href="/faq">FAQ</a>
         <a class="nav-link" href="/#dashboard" style="background:#0070f3;color:#fff;padding:6px 14px;border-radius:6px;">Dashboard →</a>
       </nav>
@@ -275,12 +235,12 @@
     
       <section class="faq-section" id="general">
         <h2>General & Platform Overview</h2>
-        <p class="faq-cat-desc">Core features, platform capabilities, and getting started.</p>
+        <p class="faq-cat-desc">Platform capabilities, products, and getting started.</p>
         <div class="faq-list">
           
         <div class="faq-item">
           <div class="faq-q">What is HEA Link and what does it include? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">HEA Link is an all-in-one link infrastructure platform combining ultra-fast branded URL shortening, customizable vector QR codes, mobile-optimized link-in-bio pages, real-time analytics telemetry, and developer REST APIs.</div>
+          <div class="faq-a">HEA Link is an all-in-one link infrastructure platform combining ultra-fast URL shortening, customizable vector QR codes, mobile-optimized link-in-bio pages, real-time analytics telemetry, and HEA Assist AI.</div>
         </div>
       
         <div class="faq-item">
@@ -290,35 +250,25 @@
       
         <div class="faq-item">
           <div class="faq-q">Is HEA Link free to use? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Yes. HEA Link provides a generous Free plan including up to 1,000 links per month, custom back-halves, vector QR codes, basic bio pages, and standard analytics. Advanced features like custom CNAME domains, webhooks, and REST API access are available on Pro and Enterprise tiers.</div>
+          <div class="faq-a">Yes. HEA Link provides a generous Free plan including short links, custom back-halves, vector QR codes, basic bio pages, and standard analytics. Pro and Enterprise tiers unlock unlimited links, extended analytics, more bio pages, and HEA Assist AI.</div>
         </div>
       
         </div>
       </section>
     
-      <section class="faq-section" id="links-domains">
-        <h2>Links & Custom Domains</h2>
-        <p class="faq-cat-desc">Shortening, custom back-halves, password protection, and domain mapping.</p>
+      <section class="faq-section" id="links-management">
+        <h2>Short Links & Management</h2>
+        <p class="faq-cat-desc">Shortening, custom back-halves, tags, and bulk link creation.</p>
         <div class="faq-list">
           
         <div class="faq-item">
-          <div class="faq-q">How do I attach my own custom branded domain? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">In the Custom Domains studio, add your apex domain or subdomain (e.g., go.mybrand.com). Configure a DNS CNAME record pointing to healink.store, and verify domain ownership using our automated TXT challenge record.</div>
-        </div>
-      
-        <div class="faq-item">
-          <div class="faq-q">Can I password-protect sensitive short links? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Yes. You can assign a password when creating or editing a link. Visitors must enter the correct password before being redirected. Passwords are securely hashed with PBKDF2 with SHA-512, and brute-force attempts are strictly rate-limited.</div>
-        </div>
-      
-        <div class="faq-item">
-          <div class="faq-q">What happens when a link reaches its expiration date or maximum clicks? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Once a link passes its set expiration date or reaches its configured max click limit, HEA Link automatically ceases redirection and returns an HTTP 410 Gone status with an informative expiration notice.</div>
+          <div class="faq-q">Can I customize the back-half of my short link? <span class="faq-arrow">▼</span></div>
+          <div class="faq-a">Yes. When creating a link in the dashboard, enter your preferred custom back-half (e.g., healink.store/summer-sale) or click Random Slug to generate a compact 6-character slug automatically.</div>
         </div>
       
         <div class="faq-item">
           <div class="faq-q">Can I bulk-shorten multiple URLs simultaneously? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Yes. Use the Bulk Shorten tab on the homepage or in the dashboard to submit up to 20 URLs at once. Each link receives an instant short URL and can be exported as a batch.</div>
+          <div class="faq-a">Yes. Use the Bulk Shorten tab on the homepage or in the dashboard to submit up to 20 URLs at once. Each link receives an instant short URL and can be copied right away.</div>
         </div>
       
         </div>
@@ -341,7 +291,7 @@
       
         <div class="faq-item">
           <div class="faq-q">What is a Link-in-Bio page and how do I build one? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">A Bio Page is a mobile-responsive landing page housing all your social channels, featured products, newsletters, and announcements under a single memorable short link (e.g., hea.link/bio/yourname).</div>
+          <div class="faq-a">A Bio Page is a mobile-responsive landing page housing all your social channels, featured products, newsletters, and announcements under a single memorable short link.</div>
         </div>
       
         </div>
@@ -359,7 +309,7 @@
       
         <div class="faq-item">
           <div class="faq-q">Does HEA Link filter out search engine crawlers and web bots? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Yes. Automatic user-agent inspection flags crawlers, scrapers, and bot previews (e.g., Googlebot, Twitterbot, Discordbot), filtering them from your legitimate engagement metrics and click limits.</div>
+          <div class="faq-a">Yes. Automatic user-agent inspection flags crawlers, scrapers, and bot previews (e.g., Googlebot, Twitterbot, Discordbot), filtering them from your legitimate engagement metrics.</div>
         </div>
       
         <div class="faq-item">
@@ -369,30 +319,7 @@
       
         <div class="faq-item">
           <div class="faq-q">Can I export my analytics and link click history? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Yes. You can stream full CSV or JSON data exports for links and individual click logs anytime via the dashboard or directly through our /api/export endpoints.</div>
-        </div>
-      
-        </div>
-      </section>
-    
-      <section class="faq-section" id="developers-api">
-        <h2>Developer REST API & Integrations</h2>
-        <p class="faq-cat-desc">API keys, webhooks, HMAC verification, and MCP server tooling.</p>
-        <div class="faq-list">
-          
-        <div class="faq-item">
-          <div class="faq-q">How do I authenticate with the Developer REST API? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Generate an API key in the Developer Portal (/developers) with either live (hea_live_...) or test (hea_test_...) scope. Include it in requests using the Authorization: Bearer <key> or X-API-Key: <key> header.</div>
-        </div>
-      
-        <div class="faq-item">
-          <div class="faq-q">How do outbound webhooks work and how are they signed? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">Outbound webhooks deliver real-time notifications for link.created, link.clicked, and domain.verified. Each payload includes an X-HEA-Signature header containing an HMAC-SHA256 signature calculated with your secret key for verification.</div>
-        </div>
-      
-        <div class="faq-item">
-          <div class="faq-q">What is the Model Context Protocol (MCP) server? <span class="faq-arrow">▼</span></div>
-          <div class="faq-a">HEA Link provides an official MCP server enabling AI coding assistants like Claude Desktop, Cursor, and VS Code to shorten links, generate QR codes, and query analytics directly from your IDE.</div>
+          <div class="faq-a">Yes. You can stream full CSV or JSON data exports for links and individual click logs anytime via the dashboard.</div>
         </div>
       
         </div>

@@ -6,7 +6,7 @@ const CORE_FEATURES = [
   {
     icon: '/images/link-3d.png',
     title: 'Short Links',
-    desc: 'Custom back-halves, branded domains, tags, and editable destinations.',
+    desc: 'Custom back-halves, organized tags, and editable destinations.',
     href: '#dashboard',
     accent: '#0070f3',
   },

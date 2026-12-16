@@ -17,12 +17,12 @@ const FAQS = [
     a: 'When a visitor clicks your HEA Link, they are greeted by a safe gateway showing the destination URL before redirecting, keeping your audience safe from phishing.',
   },
   {
-    q: 'Can I track UTM parameters and marketing campaigns?',
-    a: 'Absolutely. Use our built-in UTM Campaign Builder to tag sources, mediums, and campaigns, then monitor performance in the Analytics tab.',
+    q: 'How does HEA Assist AI help manage my links?',
+    a: 'HEA Assist AI lets you ask conversational questions about your click performance, shorten links directly in chat, and uncover your top-performing traffic channels.',
   },
   {
     q: 'How does HEA Link compare to Bitly and Rebrandly?',
-    a: 'Unlike legacy link shorteners that charge high subscription fees for basic custom domains and lock your analytics behind paywalls, HEA Link includes custom domains, dynamic QR codes, mobile bio pages, and unlimited link generation with no surprise fees.',
+    a: 'Unlike legacy link shorteners that lock your analytics behind high-cost paywalls, HEA Link includes dynamic QR codes, mobile bio pages, HEA Assist AI, and fast link generation with transparent pricing.',
   },
   {
     q: 'Are visitor clicks tracked in real time?',

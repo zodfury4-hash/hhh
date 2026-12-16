@@ -81,10 +81,9 @@ function buildSearchIndex(articles) {
 // 2. Build /pages/help-home.html
 function buildHelpHome(articles) {
   const categoryMeta = {
-    'getting-started': { title: 'Getting Started', icon: '🚀', desc: 'Core shortening, custom domains, QR codes, and bio pages.' },
-    'link-management': { title: 'Link Management', icon: '🔗', desc: 'Password protection, expiration dates, limits, and safety.' },
+    'getting-started': { title: 'Getting Started', icon: '🚀', desc: 'Core shortening, QR codes, and mobile bio pages.' },
+    'link-management': { title: 'Link Management', icon: '🔗', desc: 'Bulk shortening, organizing tags, and destination safety.' },
     'analytics-telemetry': { title: 'Analytics & Telemetry', icon: '📊', desc: 'Unique visitors, real-time SSE stream, and geo attribution.' },
-    'developer-api': { title: 'Developer REST API', icon: '💻', desc: 'API keys, rate limits, outbound webhooks, and MCP servers.' },
     'account-billing': { title: 'Account & Billing', icon: '💳', desc: 'Tier comparisons, Stripe billing, GDPR, and data retention.' }
   };
 
@@ -241,9 +240,8 @@ function buildHelpHome(articles) {
         <span>HEA Link Help</span>
       </a>
       <nav class="nav-links">
-        <a class="nav-link" href="/developers">Developers</a>
-        <a class="nav-link" href="/integrations">Integrations</a>
-        <a class="nav-link" href="/resources/utm-guide">UTM Guide</a>
+        <a class="nav-link" href="/ai/assist">HEA Assist</a>
+        <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link active" href="/help">Help Center</a>
         <a class="nav-link" href="/faq">FAQ</a>
         <a class="nav-link nav-cta" href="/#dashboard">Dashboard →</a>
@@ -253,10 +251,10 @@ function buildHelpHome(articles) {
 
   <section class="h-hero">
     <h1>How can we help you today?</h1>
-    <p>Search guides, API docs, and answers from our engineering team.</p>
+    <p>Search guides, tutorials, and answers from our support team.</p>
     <div class="search-box">
       <span class="search-icon">🔍</span>
-      <input type="text" id="searchInput" class="search-input" placeholder="Search topics (e.g., custom domains, webhooks, 410 gone)...">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search topics (e.g., short links, QR codes, bio pages, billing)...">
       <div id="searchResults" class="search-results"></div>
     </div>
   </section>
@@ -464,8 +462,8 @@ function buildArticlePages(articles) {
       </a>
       <nav class="nav-links">
         <a class="nav-link" href="/help">Help Hub</a>
-        <a class="nav-link" href="/developers">Developers</a>
-        <a class="nav-link" href="/integrations">Integrations</a>
+        <a class="nav-link" href="/ai/assist">HEA Assist</a>
+        <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link" href="/faq">FAQ</a>
         <a class="nav-link" href="/help/contact" style="background:#0070f3;color:#fff;padding:6px 14px;border-radius:6px;">Contact Support</a>
       </nav>
@@ -698,8 +696,8 @@ function buildFaqPage(faqData) {
       </a>
       <nav class="nav-links">
         <a class="nav-link" href="/help">Help Center</a>
-        <a class="nav-link" href="/developers">Developers</a>
-        <a class="nav-link" href="/integrations">Integrations</a>
+        <a class="nav-link" href="/ai/assist">HEA Assist</a>
+        <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link active" href="/faq">FAQ</a>
         <a class="nav-link" href="/#dashboard" style="background:#0070f3;color:#fff;padding:6px 14px;border-radius:6px;">Dashboard →</a>
       </nav>

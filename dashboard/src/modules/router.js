@@ -7,9 +7,8 @@ import { renderHome } from './home.js';
 import { renderCreateLink, renderLinks } from './links.js';
 import { renderQr, renderQrDetail } from './qr.js';
 import { renderPages } from './bio.js';
-import { renderAnalytics, renderCampaigns } from './analytics.js';
-import { renderIntegrations } from './integrations.js';
-import { renderSettings, renderApiKeys, updateDrawerForTab } from './settings.js';
+import { renderAnalytics } from './analytics.js';
+import { renderSettings, updateDrawerForTab } from './settings.js';
 import { renderNotifications } from './notifications.js';
 import { renderAssist, setupAssistChat } from './assist.js';
 import { getVerifiedSession, setActiveSession } from './billing.js';
@@ -20,8 +19,14 @@ export function renderActiveView() {
 
 export function navigate(tab, param) {
 
-  // Custom domains page is hidden everywhere: send any old link to Home.
-  if (tab === 'domains' || tab === 'custom-domains') {
+  // Redirect removed views cleanly to Home
+  if (
+    tab === 'domains' ||
+    tab === 'custom-domains' ||
+    tab === 'campaigns' ||
+    tab === 'integrations' ||
+    tab === 'keys'
+  ) {
     tab = 'dashboard';
     try { history.replaceState(null, '', '#dashboard'); } catch (_e) {}
   }
@@ -91,10 +96,7 @@ export function navigate(tab, param) {
       'qr-detail': 'QR Code Details',
       pages: 'Bio Pages',
       analytics: 'Analytics',
-      campaigns: 'Campaigns',
-      integrations: 'Integrations',
       settings: 'Settings',
-      keys: 'API Keys',
       assist: 'HEA Assist AI',
       notifications: 'Notifications',
       resources: 'Help & Resources'
@@ -165,28 +167,9 @@ export function navigate(tab, param) {
 
         break;
 
-      case 'campaigns':
-
-        renderCampaigns(pane);
-
-        break;
-
-      // Custom domains page is hidden: old #domains links fall through to Home.
-      case 'integrations':
-
-        renderIntegrations(pane);
-
-        break;
-
       case 'settings':
 
         renderSettings(pane);
-
-        break;
-
-      case 'keys':
-
-        renderApiKeys(pane);
 
         break;
 
@@ -275,19 +258,11 @@ export function route() {
   setActiveSession(sess);
   const rawHash = (location.hash.slice(1) || '').split('?')[0].toLowerCase();
 
-  if (rawHash === 'utm' || rawHash === 'utm-guide' || rawHash === 'campaigns-guide') {
-    window.location.href = '/resources/utm-guide';
-    return;
-  }
   if (rawHash === 'faq') {
     window.location.href = '/faq';
     return;
   }
-  if (rawHash === 'developers' || rawHash === 'api-docs') {
-    window.location.href = '/developers';
-    return;
-  }
-  if (rawHash === 'help' || rawHash === 'help-center') {
+  if (rawHash === 'help' || rawHash === 'help-center' || rawHash === 'resources') {
     window.location.href = '/help';
     return;
   }
@@ -314,7 +289,7 @@ export function route() {
 
   const appViews = [
     'dashboard', 'create-link', 'links', 'qr', 'qr-detail', 'pages', 'analytics',
-    'campaigns', 'domains', 'integrations', 'settings', 'keys', 'assist', 'notifications', 'app'
+    'settings', 'assist', 'notifications', 'app'
   ];
 
   if (appViews.includes(rawHash)) {
@@ -635,7 +610,7 @@ export function init() {
       return;
     }
 
-    const appViews = ['dashboard', 'create-link', 'links', 'qr', 'qr-detail', 'pages', 'analytics', 'campaigns', 'domains', 'integrations', 'settings', 'keys', 'assist', 'notifications', 'app'];
+    const appViews = ['dashboard', 'create-link', 'links', 'qr', 'qr-detail', 'pages', 'analytics', 'settings', 'assist', 'notifications', 'app'];
 
     if (!raw || raw === 'home' || raw === 'app' || raw === 'login' || raw === 'signup') {
       location.hash = '#dashboard';

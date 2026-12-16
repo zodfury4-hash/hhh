@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronDown, ArrowRight, Menu, X, Users } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { MagneticButton } from './MagneticButton';
 import { getVerifiedSession } from '../lib/auth';
 
@@ -19,7 +19,6 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  const [activeSolTab, setActiveSolTab] = useState<'industry' | 'team' | 'business'>('industry');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -82,86 +81,49 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
             {activeDropdown === 'platform' && (
               <div
                 style={{ backgroundColor: '#ffffff', opacity: 1, backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
-                className="absolute top-full left-0 mt-2 w-[540px] bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-6 grid grid-cols-2 gap-6 z-50"
+                className="absolute top-full left-0 mt-2 w-80 bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-5 z-50"
               >
-                <div>
-                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Products</div>
-                  <div className="space-y-3">
-                    <a href="#shortlinks" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/link-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">URL Shortener</div>
-                        <div className="text-[11px] text-slate-500">Customize, share and track links</div>
-                      </div>
-                    </a>
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Products</div>
+                <div className="space-y-3">
+                  <a href="#shortlinks" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
+                    <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                      <img src="/images/link-3d.png" alt="" className="w-6 h-6 object-contain" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[#0b132b]">URL Shortener</div>
+                      <div className="text-[11px] text-slate-500">Customize, share and track links</div>
+                    </div>
+                  </a>
 
-                    <a href="#qrcodes" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/qr-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">QR Code Studio</div>
-                        <div className="text-[11px] text-slate-500">Dynamic high-density vector codes</div>
-                      </div>
-                    </a>
+                  <a href="#qrcodes" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
+                    <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                      <img src="/images/qr-3d.png" alt="" className="w-6 h-6 object-contain" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[#0b132b]">QR Code Studio</div>
+                      <div className="text-[11px] text-slate-500">Dynamic high-density vector codes</div>
+                    </div>
+                  </a>
 
-                    <a href="#biopages" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/bio-page-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">Pages &amp; Bio</div>
-                        <div className="text-[11px] text-slate-500">Mobile link profiles for creators</div>
-                      </div>
-                    </a>
+                  <a href="#biopages" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
+                    <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                      <img src="/images/bio-page-3d.png" alt="" className="w-6 h-6 object-contain" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[#0b132b]">Pages &amp; Bio</div>
+                      <div className="text-[11px] text-slate-500">Mobile link profiles for creators</div>
+                    </div>
+                  </a>
 
-                    <a href="#analytics" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/velocity-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">Detailed Analytics</div>
-                        <div className="text-[11px] text-slate-500">Real-time visitor intelligence</div>
-                      </div>
-                    </a>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Core Features</div>
-                  <div className="space-y-3">
-                    <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/globe-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">Branded Domains</div>
-                        <div className="text-[11px] text-slate-500">Attach custom CNAME domains</div>
-                      </div>
-                    </a>
-
-                    <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/shield-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">Password &amp; Expiry</div>
-                        <div className="text-[11px] text-slate-500">Protect confidential links</div>
-                      </div>
-                    </a>
-
-                    <a href="#features" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                      <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                        <img src="/images/utm-tag-3d.png" alt="" className="w-6 h-6 object-contain" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#0b132b]">UTM Campaign Builder</div>
-                        <div className="text-[11px] text-slate-500">Automatic marketing attribution</div>
-                      </div>
-                    </a>
-                  </div>
+                  <a href="#analytics" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
+                    <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
+                      <img src="/images/velocity-3d.png" alt="" className="w-6 h-6 object-contain" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-[#0b132b]">Detailed Analytics</div>
+                      <div className="text-[11px] text-slate-500">Real-time visitor intelligence</div>
+                    </div>
+                  </a>
                 </div>
               </div>
             )}
@@ -186,16 +148,6 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 style={{ backgroundColor: '#ffffff', opacity: 1, backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
                 className="absolute top-full left-0 mt-2 w-80 bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-3 z-50"
               >
-                <a href="/ai/slug-generator" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                  <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                    <img src="/images/sparkles-3d.png" alt="" className="w-6 h-6 object-contain" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#0b132b]">AI Slug Generator</div>
-                    <div className="text-[11px] text-slate-500">Recommends high-converting back-halves</div>
-                  </div>
-                </a>
-
                 <a href="/ai/assist" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
                   <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
                     <img src="/images/ai-robot-3d.png" alt="" className="w-6 h-6 object-contain" />
@@ -205,132 +157,11 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                     <div className="text-[11px] text-slate-500">Ask conversational questions about clicks</div>
                   </div>
                 </a>
-
-                <a href="/ai/mcp" className="flex items-start gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors group">
-                  <div className="p-1.5 rounded-lg bg-transparent shrink-0 flex items-center justify-center">
-                    <img src="/images/api-chip-3d.png" alt="" className="w-6 h-6 object-contain" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#0b132b]">Model Context Protocol (MCP)</div>
-                    <div className="text-[11px] text-slate-500">Native integration with AI agents</div>
-                  </div>
-                </a>
               </div>
             )}
           </div>
 
-          {/* 3. Solutions Mega Menu */}
-          <div className="relative">
-            <button
-              type="button"
-              onMouseEnter={() => setActiveDropdown('solutions')}
-              onClick={() => setActiveDropdown(activeDropdown === 'solutions' ? null : 'solutions')}
-              className={`flex items-center gap-1 py-1.5 text-[15px] font-medium transition-colors ${
-                activeDropdown === 'solutions' ? 'text-[#0070f3]' : 'text-slate-600 hover:text-[#0070f3]'
-              }`}
-            >
-              <span>Solutions</span>
-              <span className="text-xs opacity-60 ml-0.5">▾</span>
-            </button>
-
-            {activeDropdown === 'solutions' && (
-              <div
-                style={{ backgroundColor: '#ffffff', opacity: 1, backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
-                className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[560px] bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-6 z-50"
-              >
-                <div className="flex gap-2 p-1 bg-slate-100 rounded-xl mb-4 text-xs font-semibold">
-                  <button
-                    onClick={() => setActiveSolTab('industry')}
-                    type="button"
-                    className={`flex-1 py-1.5 rounded-lg transition-colors ${activeSolTab === 'industry' ? 'bg-white text-[#0070f3] shadow-sm' : 'text-slate-600'}`}
-                  >
-                    BY INDUSTRY
-                  </button>
-                  <button
-                    onClick={() => setActiveSolTab('team')}
-                    type="button"
-                    className={`flex-1 py-1.5 rounded-lg transition-colors ${activeSolTab === 'team' ? 'bg-white text-[#0070f3] shadow-sm' : 'text-slate-600'}`}
-                  >
-                    BY TEAM
-                  </button>
-                  <button
-                    onClick={() => setActiveSolTab('business')}
-                    type="button"
-                    className={`flex-1 py-1.5 rounded-lg transition-colors ${activeSolTab === 'business' ? 'bg-white text-[#0070f3] shadow-sm' : 'text-slate-600'}`}
-                  >
-                    BY BUSINESS
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  {activeSolTab === 'industry' && (
-                    <>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/retail-3d.png" alt="" className="w-5 h-5 object-contain" /> Retail &amp; E-Commerce</div>
-                        <div className="text-slate-500">Product launch tracking and SMS discounts.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/media-3d.png" alt="" className="w-5 h-5 object-contain" /> Media &amp; Creators</div>
-                        <div className="text-slate-500">Trailer links, ticket sales &amp; bio pages.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/laptop-3d.png" alt="" className="w-5 h-5 object-contain" /> Technology &amp; SaaS</div>
-                        <div className="text-slate-500">Route beta downloads &amp; track ROI.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/health-3d.png" alt="" className="w-5 h-5 object-contain" /> Healthcare &amp; Services</div>
-                        <div className="text-slate-500">Secure patient portal &amp; brochure routing.</div>
-                      </a>
-                    </>
-                  )}
-
-                  {activeSolTab === 'team' && (
-                    <>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/bolt-3d.png" alt="" className="w-5 h-5 object-contain" /> Developers &amp; Engineers</div>
-                        <div className="text-slate-500">Automate link creation with REST API.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/velocity-3d.png" alt="" className="w-5 h-5 object-contain" /> Marketing &amp; Growth</div>
-                        <div className="text-slate-500">Optimize UTM campaigns across social and email.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/support-3d.png" alt="" className="w-5 h-5 object-contain" /> Customer Support</div>
-                        <div className="text-slate-500">Shorten troubleshooting docs for clean delivery.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/team-3d.png" alt="" className="w-5 h-5 object-contain" /> Operations &amp; HR</div>
-                        <div className="text-slate-500">Internal company notices and event QR codes.</div>
-                      </a>
-                    </>
-                  )}
-
-                  {activeSolTab === 'business' && (
-                    <>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/sprout-3d.png" alt="" className="w-5 h-5 object-contain" /> Small Business</div>
-                        <div className="text-slate-500">Free and accessible tools to establish presence.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/growth-3d.png" alt="" className="w-5 h-5 object-contain" /> Midmarket Growth</div>
-                        <div className="text-slate-500">Custom domains, team seats &amp; history.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/enterprise-3d.png" alt="" className="w-5 h-5 object-contain" /> Enterprise Scale</div>
-                        <div className="text-slate-500">Dedicated SLA, 99.99% uptime &amp; SOC2.</div>
-                      </a>
-                      <a href="#solutions" className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100">
-                        <div className="font-bold text-[#0b132b] mb-1 flex items-center gap-2"><img src="/images/globe-3d.png" alt="" className="w-5 h-5 object-contain" /> Global Agencies</div>
-                        <div className="text-slate-500">Multi-client workspace architecture.</div>
-                      </a>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 4. Resources Dropdown */}
+          {/* 3. Resources Dropdown */}
           <div className="relative">
             <button
               type="button"
@@ -349,17 +180,8 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
                 style={{ backgroundColor: '#ffffff', opacity: 1, backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
                 className="absolute top-full left-0 mt-2 w-72 bg-white solid-card-dropdown rounded-2xl shadow-2xl border border-slate-200 p-5 space-y-2 z-50"
               >
-                <a href="/integrations" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <img src="/images/layers-3d.png" alt="" className="w-5 h-5 object-contain" /> Integrations Hub
-                </a>
-                <a href="/resources/utm-guide" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <img src="/images/utm-tag-3d.png" alt="" className="w-5 h-5 object-contain" /> UTM Campaign Guide
-                </a>
                 <a href="/help" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
                   <img src="/images/help-3d.png" alt="" className="w-5 h-5 object-contain" /> Help Center &amp; FAQ
-                </a>
-                <a href="/developers" className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors text-xs font-semibold text-[#0b132b]">
-                  <img src="/images/api-chip-3d.png" alt="" className="w-5 h-5 object-contain" /> Developer REST API
                 </a>
               </div>
             )}
@@ -425,14 +247,14 @@ export function Navbar({ onOpenAuth }: NavbarProps) {
             <a href="#analytics" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
               Live Analytics
             </a>
-            <a href="#ai" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
-              AI Tools
+            <a href="/ai/assist" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
+              HEA Assist AI
             </a>
             <a href="/pricing" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
               Pricing
             </a>
-            <a href="/faq" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
-              FAQ
+            <a href="/help" onClick={() => setMobileMenuOpen(false)} className="py-3 min-h-[44px] flex items-center hover:text-[#0070f3]">
+              Help Center &amp; FAQ
             </a>
           </div>
 

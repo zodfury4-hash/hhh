@@ -42,10 +42,9 @@ const PLANS: Plan[] = [
     features: [
       'Unlimited short links',
       'Dynamic QR with logo & colours',
-      'Password, expiry & UTM builder',
-      '1-year analytics + AI summaries',
+      '1-year analytics + HEA Assist AI',
       '5 Link-in-Bio pages',
-      'Custom branded domains',
+      'Priority support',
     ],
     ctaText: 'Start Pro Free',
     ctaLink: '#signup',
@@ -59,9 +58,8 @@ const PLANS: Plan[] = [
     desc: 'Dedicated high-throughput infrastructure with custom SLAs and single sign-on.',
     features: [
       'Everything in Pro',
-      'Custom branded domains',
-      'Dynamic routing & REST API',
       'Team workspaces & SSO',
+      'Workspace audit logs',
       'Dedicated SLA support',
       'Custom invoice billing',
     ],

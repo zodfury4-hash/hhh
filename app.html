@@ -88,13 +88,7 @@
           </span>
           <span class="sidebar-nav-label">Analytics</span>
         </a>
-        <a class="sidebar-nav-item" data-tab="campaigns" href="#campaigns" data-tooltip="Campaigns">
-          <span class="sidebar-nav-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          </span>
-          <span class="sidebar-nav-label">Campaigns</span>
-        </a>
-                <a class="sidebar-nav-item" data-tab="assist" href="#assist" data-tooltip="HEA Assist" id="sidebarAssistItem">
+        <a class="sidebar-nav-item" data-tab="assist" href="#assist" data-tooltip="HEA Assist" id="sidebarAssistItem">
           <span class="sidebar-nav-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"></path>
@@ -168,7 +162,7 @@
             <button class="topbar-circle-icon-btn" id="topbarNotifBtn" title="Notifications" aria-label="View notifications" onclick="if(window.appShell){window.appShell.navigate('notifications');}else{location.hash='#notifications';}">🔔</button>
             <span class="topbar-notif-badge" id="topbarNotifBadge" style="display:none;">0</span>
           </div>
-          <button class="topbar-circle-icon-btn topbar-help-btn" id="topbarHelpBtn" title="Help &amp; Guides" aria-label="Help and resources" onclick="location.hash='#resources'">❓</button>
+          <button class="topbar-circle-icon-btn topbar-help-btn" id="topbarHelpBtn" title="Help Center &amp; FAQ" aria-label="Help Center and FAQ" onclick="window.location.href='/help'">❓</button>
           <a href="#settings" class="topbar-avatar" id="topbarAvatar" title="Account" aria-label="Account settings">FZ</a>
         </div>
       </header>
@@ -529,7 +523,7 @@
 </div>
               <div class="mascot-info-col">
                 <b class="mascot-title">Your AI Link Assistant</b>
-                <p class="mascot-desc">Optimize your titles, generate UTM campaigns, and write high-converting bio descriptions in seconds.</p>
+                <p class="mascot-desc">Optimize your titles, analyze click engagement, and write high-converting bio descriptions in seconds.</p>
               </div>
             </div>
 
@@ -539,12 +533,12 @@
                 <span class="pill-text">💡 Suggest catchy title</span>
                 <span class="pill-chev">›</span>
               </button>
-              <button class="assist-prompt-pill" data-prompt="Generate UTM parameters for a Facebook ad" type="button">
-                <span class="pill-text">🎯 UTM parameters for FB ad</span>
+              <button class="assist-prompt-pill" data-prompt="Analyze my recent click analytics" type="button">
+                <span class="pill-text">📊 Analyze my click analytics</span>
                 <span class="pill-chev">›</span>
               </button>
               <button class="assist-prompt-pill" data-prompt="How do I get more QR code scans?" type="button">
-                <span class="pill-text">📊 How to get more QR scans</span>
+                <span class="pill-text">▦ How to get more QR scans</span>
                 <span class="pill-chev">›</span>
               </button>
               <button class="assist-prompt-pill" data-prompt="What should I put on my link-in-bio page?" type="button">
@@ -566,7 +560,6 @@
               <div class="settings-subsidebar-group">
                 <h5>PERSONAL SETTINGS</h5>
                 <a class="settings-subsidebar-link active" data-nav="profile">Profile</a>
-                <a class="settings-subsidebar-link" data-nav="integrations" onclick="window.appShell.navigate('integrations')">Integrations</a>
               </div>
               <div class="settings-subsidebar-group">
                 <h5 class="settings-group-header-collapsible">
@@ -746,7 +739,7 @@
 
 <script src="js/shared/qrcode.js"></script>
 <script src="js/shared/utm.js?v=1"></script>
-<script src="/dashboard/app.7eb5d065.js"></script>
+<script src="/dashboard/app.b058d5de.js"></script>
 
 </body>
 </html>

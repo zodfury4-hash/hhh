@@ -13,12 +13,8 @@ const pagesDir = path.join(rootDir, 'pages');
 const footerPartialPath = path.join(rootDir, 'partials', 'pages', 'footer.html');
 
 const TARGET_PAGES = [
-  'developers.html',
-  'integrations.html',
   'ai-assist.html',
-  'ai-mcp.html',
-  'ai-slug-generator.html',
-  'resources-utm-guide.html'
+  'pricing.html'
 ];
 
 function syncPages() {

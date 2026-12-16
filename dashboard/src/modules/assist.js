@@ -17,18 +17,6 @@ export function getLocalAiReply(promptText) {
 <small style="color:#94a3b8;">✨ <b>Pro Tip:</b> Shorter titles with brackets like <i>[Free Resource]</i> achieve 31% higher click-through rates.</small>`;
   }
 
-  if (/utm|parameter|fb|facebook|ad|campaign|meta/i.test(text)) {
-    return `🎯 <b>Recommended UTM Setup for Meta &amp; Facebook Ads:</b><br><br>
-<div style="background:rgba(0,0,0,0.35);padding:10px 14px;border-radius:10px;font-family:monospace;font-size:12px;line-height:1.7;border:1px solid rgba(56,189,248,0.3);color:#38bdf8;">
-?utm_source=facebook<br>
-&amp;utm_medium=paid_social<br>
-&amp;utm_campaign=summer_promo_2026<br>
-&amp;utm_content=feed_carousel_v1<br>
-&amp;utm_term=ecommerce_buyers
-</div><br>
-<small style="color:#94a3b8;">✅ <b>Best Practice:</b> Always use lowercase snake_case for UTM tags to prevent duplicated campaign dimensions in Google Analytics 4 &amp; MongoDB.</small>`;
-  }
-
   if (/qr|scan|camera|code|print/i.test(text)) {
     return `📱 <b>How to Maximize Your QR Code Scans:</b><br><br>
 1. <b>Clear Call to Action:</b> Never show a naked QR code. Always add an enticing prompt frame like <i>"Scan for 20% Off Menu"</i> or <i>"Scan to Connect WiFi"</i>.<br>
@@ -65,7 +53,7 @@ Here are recommended optimizations for your links and campaigns:<br>
 1. <b>Shorten &amp; Brand:</b> Use custom slugs (e.g. <code>/vip-access</code>) to boost click trust.<br>
 2. <b>Export Vector QR:</b> Generate high-resolution QR codes with custom styling for marketing materials.<br>
 3. <b>Track Conversions:</b> Monitor real-time audience analytics from your dashboard anytime.<br><br>
-<small style="color:#94a3b8;">Ask me for catchy titles, UTM templates, bio page tips, or click breakdowns!</small>`;
+<small style="color:#94a3b8;">Ask me for catchy titles, QR scan tips, bio page tips, or click breakdowns!</small>`;
 }
 
 
@@ -125,9 +113,6 @@ export function renderAssist(container) {
             <button type="button" class="assist-chip" data-prompt="Suggest 5 high-converting headlines for my links">
               <span>💡</span> Catchy Titles
             </button>
-            <button type="button" class="assist-chip" data-prompt="Build Meta &amp; Facebook Ads UTM tracking parameters">
-              <span>🎯</span> Meta UTMs
-            </button>
             <button type="button" class="assist-chip" data-prompt="How do I maximize QR code scans on physical print?">
               <span>▦</span> QR Tips
             </button>
@@ -136,9 +121,6 @@ export function renderAssist(container) {
             </button>
             <button type="button" class="assist-chip" data-prompt="Analyze my workspace performance and click velocity">
               <span>📊</span> Click Insights
-            </button>
-            <button type="button" class="assist-chip" data-prompt="Generate 3 branded custom slug ideas for my campaign">
-              <span>⚡</span> Custom Slugs
             </button>
           </div>
 
@@ -153,8 +135,8 @@ export function renderAssist(container) {
                   <br><br>
                   I can assist you with:
                   <ul style="margin:8px 0 8px 18px;padding:0;line-height:1.6;">
-                    <li><b>Short Links:</b> Generate brandable, high-trust slugs with 1 click</li>
-                    <li><b>Campaigns:</b> Architect bulletproof UTM parameters for Meta, Google &amp; TikTok</li>
+                    <li><b>Short Links:</b> Shorten and manage high-trust links with 1 click</li>
+                    <li><b>Bio Pages:</b> Design high-converting mobile Link-in-Bio layouts</li>
                     <li><b>QR Codes:</b> Optimize vector QR styling for physical packaging and flyers</li>
                     <li><b>Analytics:</b> Analyze your live link telemetry and visitor conversions</li>
                   </ul>
@@ -168,7 +150,7 @@ export function renderAssist(container) {
           <!-- Floating Command Input Bar -->
           <form id="assistPageForm" class="assist-input-bar">
             <div class="input-glow-icon">✨</div>
-            <input type="text" id="assistPageInput" class="assist-text-input" placeholder="Ask HEA Assist to optimize links, generate UTMs, or analyze clicks... (Enter to send)" autocomplete="off" required style="border:none !important;background:transparent !important;box-shadow:none !important;outline:none !important;border-radius:0 !important;padding:8px 6px !important;font-size:14px !important;color:#0b132b !important;height:auto !important;min-height:unset !important;margin:0 !important;flex:1 1 auto !important;">
+            <input type="text" id="assistPageInput" class="assist-text-input" placeholder="Ask HEA Assist to optimize links, QR codes, or analyze clicks... (Enter to send)" autocomplete="off" required style="border:none !important;background:transparent !important;box-shadow:none !important;outline:none !important;border-radius:0 !important;padding:8px 6px !important;font-size:14px !important;color:#0b132b !important;height:auto !important;min-height:unset !important;margin:0 !important;flex:1 1 auto !important;">
             <div class="input-actions-grp">
               <span class="input-kbd-hint" style="background:#0A6CFF !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;font-weight:700 !important;border:none !important;border-radius:8px !important;padding:4px 8px !important;font-size:11.5px !important;display:inline-flex !important;align-items:center !important;user-select:none !important;">↵ Enter</span>
               <button type="submit" class="assist-send-btn header-primary-btn" id="assistPageSubmit" title="Send message" style="background:#0A6CFF !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border-radius:99px !important;padding:8px 18px !important;border:none !important;font-weight:700 !important;font-size:13px !important;cursor:pointer !important;display:inline-flex !important;align-items:center !important;gap:4px !important;">
@@ -178,27 +160,9 @@ export function renderAssist(container) {
           </form>
         </div>
 
-        <!-- RIGHT: AI Accelerators & Utilities Sidebar Bento -->
+        <!-- RIGHT: AI Utilities Sidebar Bento -->
         <div class="assist-tools-col">
-          <!-- Tool 1: AI Instant Slug Architect -->
-          <div class="bento-card assist-tool-card">
-            <div class="tool-card-header">
-              <div class="tool-icon-bubble" style="background:rgba(10,108,255,0.1);color:#0A6CFF;">⚡</div>
-              <div>
-                <h4 class="tool-title">AI Slug Architect</h4>
-                <div class="tool-sub">Instant branded back-halves</div>
-              </div>
-            </div>
-            <div class="tool-body">
-              <div class="tool-input-row" style="display:flex !important;align-items:center !important;gap:10px !important;margin-top:12px !important;width:100% !important;box-sizing:border-box !important;">
-                <input type="text" id="quickSlugTopic" class="tool-text-input" placeholder="e.g. Summer Drop 40% Off" autocomplete="off" style="flex:1 1 auto !important;width:100% !important;height:42px !important;min-height:42px !important;padding:0 14px !important;background:#ffffff !important;border:1.5px solid #cbd5e1 !important;border-radius:12px !important;font-size:13.5px !important;font-family:inherit !important;color:#0b132b !important;outline:none !important;box-shadow:none !important;box-sizing:border-box !important;margin:0 !important;">
-                <button type="button" class="header-primary-btn" id="btnGenSlugs" style="height:42px !important;min-height:42px !important;padding:0 18px !important;border-radius:12px !important;font-size:13px !important;font-weight:700 !important;white-space:nowrap !important;flex-shrink:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;background:#0A6CFF !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:none !important;cursor:pointer !important;margin:0 !important;box-sizing:border-box !important;">Generate</button>
-              </div>
-              <div id="quickSlugResults" class="slug-results-list" style="margin-top:12px;display:none;"></div>
-            </div>
-          </div>
-
-          <!-- Tool 2: Workspace AI Telemetry -->
+          <!-- Tool 1: Workspace AI Telemetry -->
           <div class="bento-card assist-tool-card">
             <div class="tool-card-header">
               <div class="tool-icon-bubble" style="background:rgba(16,185,129,0.1);color:#10b981;">📊</div>
@@ -227,7 +191,7 @@ export function renderAssist(container) {
             </div>
           </div>
 
-          <!-- Tool 3: AI Preset Prompts Library -->
+          <!-- Tool 2: AI Preset Prompts Library -->
           <div class="bento-card assist-tool-card">
             <div class="tool-card-header">
               <div class="tool-icon-bubble" style="background:rgba(121,40,202,0.1);color:#7928ca;">📚</div>
@@ -240,8 +204,8 @@ export function renderAssist(container) {
               <button type="button" class="preset-prompt-btn" data-preset="Suggest 3 psychological hooks to increase short link CTR by 2x">
                 <span>🧠</span> 3 Psychological Hooks for 2x CTR
               </button>
-              <button type="button" class="preset-prompt-btn" data-preset="What UTM tags should I use for an influencer Instagram Story campaign?">
-                <span>📸</span> Influencer Story UTM Blueprint
+              <button type="button" class="preset-prompt-btn" data-preset="What is the best structure for a creator Link-in-Bio page?">
+                <span>📱</span> Creator Bio Page Blueprint
               </button>
               <button type="button" class="preset-prompt-btn" data-preset="How can I design a QR code that scans instantly in dim lighting?">
                 <span>🌙</span> High-Contrast Dim-Light QR Setup
@@ -355,74 +319,6 @@ export function renderAssist(container) {
         </div>
       `;
       toast('Chat session cleared');
-    };
-  }
-
-  // Slug Generator Tool
-  const btnGen = $('#btnGenSlugs');
-  const slugTopic = $('#quickSlugTopic');
-  const slugRes = $('#quickSlugResults');
-
-  if (btnGen && slugTopic && slugRes) {
-    btnGen.onclick = async () => {
-      const val = slugTopic.value.trim();
-      if (!val) {
-        toast('Please enter a topic, URL, or campaign keyword');
-        return;
-      }
-      btnGen.disabled = true;
-      btnGen.textContent = 'Generating...';
-      slugRes.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px 0;">✨ Generating smart slugs with AI...</div>';
-      slugRes.style.display = 'block';
-
-      try {
-        const isUrl = /^https?:\/\//i.test(val);
-        const targetUrl = isUrl ? val : `https://example.com/${encodeURIComponent(val.toLowerCase().replace(/\s+/g, '-'))}`;
-        const token = getAuthToken();
-        const resp = await fetch('/api/ai/slugs', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': 'Bearer ' + token } : {})
-          },
-          body: JSON.stringify({
-            url: targetUrl,
-            title: isUrl ? undefined : val,
-            tone: 'catchy'
-          })
-        });
-
-        const data = await resp.json();
-        if (!resp.ok) {
-          toast(data.error || 'Failed to generate slugs');
-          slugRes.innerHTML = `<div style="font-size:12px;color:#ef4444;padding:8px 0;">⚠️ ${data.error || 'Failed to generate'}</div>`;
-          return;
-        }
-
-        const candidates = data.candidates || [];
-        if (!candidates.length) {
-          slugRes.innerHTML = '<div style="font-size:12px;color:#64748b;">No slugs could be generated.</div>';
-          return;
-        }
-
-        slugRes.innerHTML = candidates.map(c => `
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:12.5px;">
-            <div>
-              <code style="color:#0A6CFF;font-weight:700;">healink.store/${c.slug}</code>
-              <div style="font-size:11px;color:#64748b;">${c.rationale || 'High CTR slug'}</div>
-            </div>
-            <button type="button" class="header-primary-btn" style="height:28px;padding:0 10px;font-size:11px;" onclick="window.appShell.openCreateModal('link'); setTimeout(() => { const inp = document.querySelector('#customSlug'); if (inp) inp.value = '${c.slug}'; }, 100);">
-              Use ⚡
-            </button>
-          </div>
-        `).join('');
-      } catch (err) {
-        toast('Network error while generating slugs');
-        slugRes.innerHTML = '<div style="font-size:12px;color:#ef4444;">Network error</div>';
-      } finally {
-        btnGen.disabled = false;
-        btnGen.textContent = 'Generate Slugs ⚡';
-      }
     };
   }
 }

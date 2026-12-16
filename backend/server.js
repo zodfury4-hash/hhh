@@ -280,32 +280,24 @@ app.use('/', require('./routes/links'));
 app.use('/', require('./routes/qr'));
 app.use('/', require('./routes/bio'));
 app.use('/', require('./routes/analytics'));
-app.use('/', require('./routes/domains'));
 app.use('/', require('./routes/billing'));
 app.use('/', require('./routes/assist'));
-app.use('/', require('./routes/slugs'));
-app.use('/', require('./routes/tokens'));
-app.use('/', require('./routes/keys'));
-app.use('/', require('./routes/mcp'));
-app.use('/', require('./routes/integrations'));
 app.use('/', require('./routes/export'));
 app.use('/', require('./routes/help'));
 app.use('/', require('./routes/plans'));
 app.use('/', require('./routes/workspaces'));
 app.use('/', require('./routes/dashboard'));
 app.use('/api/notifications', require('./routes/notifications'));
-app.use('/api/v1', require('./routes/v1'));
 
 // ---------------- STATIC ASSETS & CLIENT SPA ROUTES ---------------- //
 app.get('/login', (req, res) => res.redirect('/#login'));
 app.get('/signup', (req, res) => res.redirect('/#signup'));
 app.get('/dashboard', (req, res) => res.redirect('/app.html#dashboard'));
 app.get('/app', (req, res) => res.redirect('/app.html#dashboard'));
-app.get('/solutions', (req, res) => res.redirect('/#solutions'));
 app.get('/qr-code', (req, res) => res.redirect('/#qr-codes'));
 app.get('/bio-pages', (req, res) => res.redirect('/#bio-pages'));
 app.get('/analytics', (req, res) => res.redirect('/#analytics'));
-app.get('/ai', (req, res) => res.redirect('/#ai'));
+app.get('/ai', (req, res) => res.redirect('/ai/assist'));
 
 const { sendHtmlWithNonce } = require('./utils/cspNonce');
 const publicDir = path.join(projectRoot, 'public');
@@ -324,17 +316,12 @@ app.get(['/app.html', '/app', '/dashboard'], (req, res) => {
   return res.sendFile(path.join(projectRoot, 'app.html'));
 });
 
-// Explicit clean URL route table for all public marketing, docs, AI, and legal pages
+// Explicit clean URL route table for all public marketing, AI, and legal pages
 const PUBLIC_PAGE_ROUTES = [
   [['/pricing'], 'pages/pricing.html'],
-  [['/integrations'], 'pages/integrations.html'],
-  [['/developers'], 'pages/developers.html'],
   [['/faq'], 'pages/faq.html'],
   [['/help-contact'], 'pages/help-contact.html'],
-  [['/ai/slug-generator', '/ai/slugs'], 'pages/ai-slug-generator.html'],
   [['/ai/assist'], 'pages/ai-assist.html'],
-  [['/ai/mcp'], 'pages/ai-mcp.html'],
-  [['/resources/utm-guide', '/utm-guide'], 'pages/resources-utm-guide.html'],
   [['/privacy'], 'public/privacy.html'],
   [['/terms'], 'public/terms.html'],
   [['/report-abuse'], 'public/report-abuse.html']

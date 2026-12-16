@@ -107,8 +107,7 @@ const PLAN_ORDER = ['free', 'pro', 'business', 'agency', 'enterprise'];
 const USAGE_ROWS = [
   ['links', 'Short links'],
   ['qrCodes', 'QR codes'],
-  ['bioPages', 'Bio pages'],
-  ['apiKeys', 'API keys']
+  ['bioPages', 'Bio pages']
 ];
 
 const S = {
@@ -249,7 +248,6 @@ function sectionShell() {
           <button type="button" class="settings-nav-btn" data-target="setSectionSecurity"><span>Security &amp; 2FA</span></button>
           <button type="button" class="settings-nav-btn" data-target="setSectionSessions"><span>Active sessions</span></button>
           <button type="button" class="settings-nav-btn" data-target="setSectionEmails"><span>Email &amp; notifications</span></button>
-          <button type="button" class="settings-nav-btn" data-nav-tab="integrations"><span>Integrations</span></button>
         </div>
         <div class="settings-nav-group">
           <div class="settings-nav-group-title">WORKSPACE &amp; ACCOUNT</div>
@@ -366,12 +364,12 @@ function sectionShell() {
 
           <div id="setSectionPrivacy" class="settings-content-section">
             <h3 style="${H3}">Download your data (SAR)</h3>
-            <p style="${SUB}">Get a JSON copy of all personal data HEA Link holds about you: profile, links, QR codes, bio pages, domains, analytics, sessions, API key metadata and notifications. Secrets such as password hashes are never included.</p>
+            <p style="${SUB}">Get a JSON copy of all personal data HEA Link holds about you: profile, links, QR codes, bio pages, analytics, sessions and notifications. Secrets such as password hashes are never included.</p>
             <button type="button" class="auth-submit-btn" id="btnExportData" style="width:max-content;padding:10px 24px;margin-bottom:28px;">Download my data</button>
 
             <div class="settings-section-divider"></div>
             <h3 style="${H3}color:#b91c1c;">Delete account</h3>
-            <p style="${SUB}">Permanently deletes your account and every link, QR code, bio page, domain, API key and analytics record. Active subscriptions are cancelled. This cannot be undone.</p>
+            <p style="${SUB}">Permanently deletes your account and every link, QR code, bio page and analytics record. Active subscriptions are cancelled. This cannot be undone.</p>
             <div id="setDeleteBlock">
               <button type="button" class="auth-submit-btn" id="btnStartDelete" style="background:#dc2626 !important;width:max-content;padding:10px 24px;">Delete account…</button>
             </div>
@@ -1185,114 +1183,4 @@ export function renderSettings(container) {
   S.wsDetail = null;
   refreshAll();
   startSettingsRefresh();
-}
-
-export async function renderApiKeys(container) {
-  container.innerHTML = `
-    <div class="view-header">
-      <div class="header-title-col">
-        <h2>API Keys</h2>
-        <p class="view-subtitle">Create and revoke developer keys scoped to your signed-in account (${escapeHtml(state.appUser.email || '')}).</p>
-      </div>
-    </div>
-    <div class="dash-white-card" style="padding:24px;margin-bottom:20px;max-width:720px;">
-      <h3 style="margin:0 0 12px;font-size:16px;font-weight:700;color:#0b132b;">Create New API Key</h3>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <input id="apiKeyNameInput" type="text" class="home-shorten-input" style="flex:1;min-width:220px;" placeholder="e.g. Production Backend Key" maxlength="80">
-        <button type="button" id="btnGenerateApiKey" class="auth-submit-btn" style="width:auto;margin:0;padding:10px 20px;">Generate Key</button>
-      </div>
-      <div id="apiKeyRawReveal" style="display:none;margin-top:14px;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:13px;color:#065f46;word-break:break-all;"></div>
-    </div>
-    <div class="dash-white-card" style="padding:24px;max-width:720px;">
-      <h3 style="margin:0 0 12px;font-size:16px;font-weight:700;color:#0b132b;">Active Keys</h3>
-      <div id="apiKeysList" style="color:#64748b;font-size:13px;">Loading API keys...</div>
-    </div>
-  `;
-
-  async function loadKeys() {
-    const listEl = $('#apiKeysList');
-    const token = getAuthToken();
-    if (!listEl || !token) return;
-    try {
-      const res = await fetch('/api/keys', { headers: { Authorization: 'Bearer ' + token } });
-      if (res.status === 401) { handleUnauthorizedSession(); return; }
-      const data = await res.json();
-      const keys = Array.isArray(data.keys) ? data.keys : [];
-      if (keys.length === 0) {
-        listEl.innerHTML = '<div style="padding:12px 0;color:#64748b;">No API keys created yet.</div>';
-        return;
-      }
-      listEl.innerHTML = keys.map((k) => {
-        const kid = k.keyId || k._id || k.id;
-        return `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f1f5f9;">
-            <div>
-              <div style="font-weight:700;color:#0b132b;">${escapeHtml(k.name || 'API Key')}</div>
-              <div style="font-size:12px;color:#64748b;">Prefix: <code>${escapeHtml(k.prefix || 'hea_live_')}...</code></div>
-            </div>
-            <button type="button" class="btn-revoke-key" data-id="${escapeHtml(kid)}" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Revoke</button>
-          </div>
-        `;
-      }).join('');
-      listEl.querySelectorAll('.btn-revoke-key').forEach((btn) => {
-        btn.onclick = async () => {
-          const id = btn.dataset.id;
-          const dRes = await fetch('/api/keys/' + encodeURIComponent(id), {
-            method: 'DELETE',
-            headers: { Authorization: 'Bearer ' + getAuthToken() }
-          });
-          if (dRes.ok) {
-            toast('API key revoked');
-            loadKeys();
-          } else {
-            toast('Failed to revoke API key');
-          }
-        };
-      });
-    } catch (_e) {
-      listEl.innerHTML = '<div style="color:#ef4444;">Unable to load API keys.</div>';
-    }
-  }
-
-  const genBtn = $('#btnGenerateApiKey');
-  if (genBtn) {
-    genBtn.onclick = async () => {
-      const name = ($('#apiKeyNameInput')?.value || '').trim();
-      if (!name) { toast('Enter a key name'); return; }
-      const res = await fetch('/api/keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getAuthToken() },
-        body: JSON.stringify({ name })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const msg = (data.error && data.error.message) || data.error || 'Failed to generate API key';
-        toast(msg);
-        if (res.status === 403) {
-          const reveal = $('#apiKeyRawReveal');
-          if (reveal) {
-            reveal.style.display = 'block';
-            reveal.style.background = '#fffbeb';
-            reveal.style.borderColor = '#fde68a';
-            reveal.style.color = '#92400e';
-            reveal.innerHTML = `${escapeHtml(msg)} <button type="button" onclick="if(typeof window.openCheckoutModal==='function') window.openCheckoutModal('pro');" style="margin-left:8px;padding:4px 10px;border:none;border-radius:6px;background:#0070f3;color:#fff;font-weight:700;cursor:pointer;">Upgrade</button>`;
-          }
-        }
-        return;
-      }
-      const reveal = $('#apiKeyRawReveal');
-      if (reveal && data.rawKey) {
-        reveal.style.display = 'block';
-        reveal.style.background = '#ecfdf5';
-        reveal.style.borderColor = '#a7f3d0';
-        reveal.style.color = '#065f46';
-        reveal.innerHTML = `<strong>Copy now (shown once):</strong> <code>${escapeHtml(data.rawKey)}</code>`;
-      }
-      if ($('#apiKeyNameInput')) $('#apiKeyNameInput').value = '';
-      toast('API Key generated');
-      loadKeys();
-    };
-  }
-
-  loadKeys();
 }
