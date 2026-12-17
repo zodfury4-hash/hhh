@@ -12013,16 +12013,21 @@ body.app-mode .configure-card label {
   }
 }
 
-/* 2. QR Codes Toolbar — Crisp Tactile Elevated Buttons */
+/* 2. QR Codes Toolbar — Crisp Tactile Elevated Pill Buttons (1:1 Reference Match) */
+.qr-filter-bar .dash-search-box {
+  border-radius: 9999px !important;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 5px rgba(10, 108, 255, 0.05) !important;
+}
+
 .qr-subtoolbar {
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
   flex-wrap: wrap !important;
   gap: 12px !important;
-  padding: 12px 0 14px !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  margin-bottom: 18px !important;
+  padding: 6px 0 12px !important;
+  border-bottom: none !important;
+  margin-bottom: 14px !important;
 }
 
 .qr-subtoolbar-actions {
@@ -12036,14 +12041,14 @@ body.app-mode .configure-card label {
   display: inline-flex !important;
   align-items: center !important;
   height: 38px !important;
-  padding: 0 14px !important;
-  border-radius: 11px !important;
-  background: #eff6ff !important;
-  border: 1px solid #bfdbfe !important;
-  color: #0070f3 !important;
+  padding: 0 16px !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
   font-size: 12.5px !important;
-  font-weight: 800 !important;
-  box-shadow: 0 3px 8px rgba(10, 108, 255, 0.08) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.1), 0 2px 4px rgba(10, 108, 255, 0.06) !important;
   white-space: nowrap !important;
 }
 
@@ -12057,15 +12062,14 @@ body.app-mode .configure-card label {
   height: 38px !important;
   min-height: 38px !important;
   padding: 0 16px !important;
-  border-radius: 11px !important;
+  border-radius: 9999px !important;
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
   color: #0f172a !important;
   -webkit-text-fill-color: #0f172a !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  border: 1px solid #cbd5e1 !important;
-  border-bottom: 2.5px solid #b4c4d8 !important;
-  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.13), 0 2px 5px rgba(10, 108, 255, 0.08), inset 0 1px 0 #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.11), 0 2px 5px rgba(10, 108, 255, 0.07), inset 0 1px 0 #ffffff !important;
   cursor: pointer !important;
   white-space: nowrap !important;
   transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, color 0.16s ease !important;
@@ -12083,10 +12087,9 @@ body.app-mode .configure-card label {
   transform: translateY(-2px) !important;
   background: #ffffff !important;
   border-color: #0A6CFF !important;
-  border-bottom-color: #0056cc !important;
   color: #0A6CFF !important;
   -webkit-text-fill-color: #0A6CFF !important;
-  box-shadow: 0 10px 22px -4px rgba(10, 108, 255, 0.24), 0 4px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;
+  box-shadow: 0 10px 22px -4px rgba(10, 108, 255, 0.22), 0 4px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;
 }
 
 .qr-elevated-btn:active,
@@ -12094,7 +12097,6 @@ body.app-mode .configure-card label {
   transform: translateY(0) !important;
   background: #eff6ff !important;
   border-color: #0A6CFF !important;
-  border-bottom-color: #0A6CFF !important;
   color: #0A6CFF !important;
   -webkit-text-fill-color: #0A6CFF !important;
   box-shadow: 0 3px 8px rgba(10, 108, 255, 0.18), inset 0 1px 2px rgba(10, 108, 255, 0.08) !important;
@@ -12103,14 +12105,24 @@ body.app-mode .configure-card label {
 .qr-status-select {
   height: 38px !important;
   min-width: 132px !important;
-  padding: 0 12px !important;
+  padding: 0 14px !important;
   font-size: 12.5px !important;
   font-weight: 700 !important;
-  border-radius: 11px !important;
+  border-radius: 9999px !important;
   background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  border-bottom: 2.5px solid #b4c4d8 !important;
-  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.11), 0 2px 4px rgba(10, 108, 255, 0.06) !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.1), 0 2px 4px rgba(10, 108, 255, 0.06) !important;
+}
+
+#qrCardsContainer .qr-card-item {
+  border-radius: 22px !important;
+  padding: 20px 24px !important;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(10, 108, 255, 0.04) !important;
+}
+
+#qrCardsContainer .qr-framed-thumbnail {
+  padding-right: 20px !important;
+  border-right: 1px solid #e2e8f0 !important;
 }
 
 @media (max-width: 600px) {
