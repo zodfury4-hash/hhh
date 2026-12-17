@@ -12,6 +12,8 @@ import { drawQR } from './billing.js';
 // ---------------------------------------------------------------------------
 const KPI_LOADING_STYLE_ID = 'hea-kpi-loading-style';
 
+
+
 function ensureKpiLoadingStyles() {
   if (document.getElementById(KPI_LOADING_STYLE_ID)) return;
   const style = document.createElement('style');
