@@ -10,7 +10,7 @@ export function renderCreateLink(container) {
 
     <div class="create-link-wrap">
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px;">
 
         <h2 style="font-size:24px;font-weight:800;color:#0070f3;margin:0;">Create a new link</h2>
 
@@ -46,7 +46,7 @@ export function renderCreateLink(container) {
 
         <!-- Custom Back-Half -->
         <div class="create-link-field">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <label>Custom back-half (optional)</label>
             <button type="button" class="sso-btn" style="width:auto;padding:2px 8px;font-size:11px;color:#38bdf8;" id="btnGenerateSlug">
               ✨ Random Slug
@@ -67,7 +67,7 @@ export function renderCreateLink(container) {
 
           <label>Tags</label>
 
-          <select id="newTagsSelect" class="home-domain-select" style="width:100%;">
+          <select id="newTagsSelect" class="dash-filter-select" style="width:100% !important;max-width:100% !important;padding:0 12px;">
 
             <option value="">Select tags</option>
 

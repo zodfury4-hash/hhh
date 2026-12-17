@@ -10856,3 +10856,1069 @@ body.app-mode .assist-send-btn span {
   width: auto;
   flex: 1 1 160px;
 }
+
+/* ==========================================================================
+   DEFINITIVE FULL-DASHBOARD MOBILE & TABLET RESPONSIVE SYSTEM (ALL PAGES)
+   Covers: App Shell, Topbar, Off-Canvas Sidebar, Bottom Tabs, Home, Links,
+   Create Link, QR Codes, QR Studio, Bio Pages, Analytics, HEA Assist,
+   Notifications, Settings, and Modals across 320px–1100px viewports.
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  .mobile-only-nav-item {
+    display: none !important;
+  }
+}
+
+/* 1. Tablet & Small Laptop Grids (<= 1100px) */
+@media (max-width: 1100px) {
+  .dash-hero-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  .dash-bottom-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1100px) {
+  .dash-right-stack {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+}
+
+/* 2. Tablet / Mobile Settings Subnav & Bio Templates (<= 900px) */
+@media (max-width: 900px) {
+  .settings-layout-wrap {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .settings-subnav-aside {
+    display: none !important;
+  }
+
+  .settings-mobile-tabs {
+    display: flex !important;
+    position: sticky !important;
+    top: 56px !important;
+    z-index: 35 !important;
+    background: #f0f5fa !important;
+    padding: 8px 2px 10px !important;
+    margin: 0 0 10px 0 !important;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85) !important;
+  }
+
+  .template-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+}
+
+/* 3. Core Mobile Shell, Topbar, Sidebar Drawer & All Views (<= 767px) */
+@media (max-width: 767px) {
+  /* Unlock fixed desktop viewport lock, frame padding, and perspective so fixed elements lock to viewport */
+  html,
+  html:has(body.app-mode),
+  body,
+  body.app-mode {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    perspective: none !important;
+    transform: none !important;
+    filter: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  body.app-mode #appShell,
+  #appShell {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.app-mode .app-body-wrap,
+  .app-body-wrap {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 100dvh !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+
+  body.app-mode .app-content-row,
+  .app-content-row {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  body.app-mode #appMainPane,
+  body.app-mode .app-main-pane,
+  #appMainPane,
+  .app-main-pane {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: calc(100dvh - 56px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    padding: 14px 14px calc(94px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    box-sizing: border-box !important;
+    contain: none !important;
+  }
+
+  /* Mobile Topbar — single crisp full-bleed row, zero offscreen clipping */
+  body.app-mode .app-topbar,
+  #appTopbar,
+  .app-topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 150 !important;
+    height: auto !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-top: none !important;
+    padding: 8px 14px !important;
+    gap: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .topbar-left-col {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #sidebarToggleBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+    font-size: 18px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-heading-wrap {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+
+  .topbar-title,
+  #topbarTitle {
+    font-size: 19px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .topbar-subtitle,
+  #topbarSubtitle,
+  #workspaceSwitcherWrap,
+  .workspace-switcher-wrap,
+  .topbar-divider,
+  .topbar-help-btn,
+  #topbarHelpBtn {
+    display: none !important;
+  }
+
+  .topbar-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-pro-badge,
+  #topbarProBadge {
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    max-width: 136px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-circle-icon-btn,
+  .topbar-avatar,
+  #topbarAvatar {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    font-size: 12.5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Off-Canvas Mobile Drawer — always full 280px with brand header + workspace footer */
+  body.app-mode .app-sidebar,
+  body.app-mode .app-sidebar.collapsed,
+  .app-sidebar,
+  .app-sidebar.collapsed {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 85vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 18px 14px calc(22px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    align-items: stretch !important;
+    transform: translateX(-105%) !important;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    z-index: 1100 !important;
+    border-radius: 0 22px 22px 0 !important;
+    overflow-y: auto !important;
+    flex-direction: column !important;
+  }
+
+  body.app-mode .app-sidebar.mobile-open,
+  body.app-mode .app-sidebar.open,
+  body.app-mode .app-sidebar.collapsed.mobile-open,
+  body.app-mode .app-sidebar.collapsed.open,
+  .app-sidebar.mobile-open,
+  .app-sidebar.open {
+    transform: translateX(0) !important;
+  }
+
+  #sidebarCollapseBtn,
+  .sidebar-edge-toggle {
+    display: none !important;
+  }
+
+  .app-sidebar .sidebar-header-box,
+  .app-sidebar.collapsed .sidebar-header-box {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    margin-bottom: 16px !important;
+    padding: 0 4px !important;
+  }
+
+  .app-sidebar .sidebar-logo,
+  .app-sidebar:not(.expanded) .sidebar-logo,
+  .app-sidebar.collapsed .sidebar-logo {
+    display: flex !important;
+    justify-content: flex-start !important;
+    width: auto !important;
+  }
+
+  .app-sidebar .sidebar-logo-text,
+  .app-sidebar:not(.expanded) .sidebar-logo-text,
+  .app-sidebar:not(.expanded) .sidebar-logo .sidebar-logo-text,
+  .app-sidebar.collapsed .sidebar-logo-text {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    position: static !important;
+  }
+
+  .app-sidebar .action-btn-text,
+  .app-sidebar.collapsed .action-btn-text,
+  .app-sidebar .sidebar-nav-label,
+  .app-sidebar.collapsed .sidebar-nav-label,
+  .app-sidebar .sidebar-user-name,
+  .app-sidebar.collapsed .sidebar-user-name {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    position: static !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .app-sidebar .nav-pro-badge,
+  .app-sidebar.collapsed .nav-pro-badge,
+  .app-sidebar .nav-ai-badge,
+  .app-sidebar.collapsed .nav-ai-badge,
+  .app-sidebar .sidebar-logout-btn,
+  .app-sidebar.collapsed .sidebar-logout-btn {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: auto !important;
+    height: auto !important;
+    position: static !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .app-sidebar .sidebar-workspace-card,
+  .app-sidebar.collapsed .sidebar-workspace-card {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    height: auto !important;
+    position: static !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .app-sidebar .sidebar-action-btn,
+  .app-sidebar.collapsed .sidebar-action-btn {
+    display: flex !important;
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    border-radius: 9999px !important;
+    padding: 0 16px !important;
+    margin: 0 0 14px 0 !important;
+    justify-content: center !important;
+  }
+
+  .app-sidebar .sidebar-nav,
+  .app-sidebar.collapsed .sidebar-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+  }
+
+  .app-sidebar .sidebar-nav-item,
+  .app-sidebar.collapsed .sidebar-nav-item,
+  .app-sidebar .sidebar-help-link {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    gap: 12px !important;
+    border-radius: 10px !important;
+    text-decoration: none !important;
+    color: #334155 !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    box-sizing: border-box !important;
+  }
+
+  .app-sidebar .sidebar-help-link .sidebar-nav-icon {
+    width: 20px !important;
+    height: 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #64748b !important;
+    flex-shrink: 0 !important;
+  }
+
+  .app-sidebar .sidebar-bottom,
+  .app-sidebar.collapsed .sidebar-bottom {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    border-top: 1px solid #f1f5f9 !important;
+    padding-top: 14px !important;
+    margin-top: auto !important;
+  }
+
+  .app-sidebar .sidebar-user-link,
+  .app-sidebar.collapsed .sidebar-user-link {
+    justify-content: flex-start !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  /* Home / Dashboard View Mobile Layout */
+  .dashboard-v2-container {
+    gap: 14px !important;
+  }
+
+  .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .kpi-card {
+    padding: 12px 11px !important;
+    border-radius: 14px !important;
+  }
+
+  .kpi-sparkline {
+    display: none !important;
+  }
+
+  .kpi-icon-box {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .kpi-icon-box img {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .kpi-value {
+    font-size: 18px !important;
+  }
+
+  .hero-shorten-card {
+    padding: 16px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .hero-top-badges {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .live-activity-pill {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 4px 10px !important;
+  }
+
+  .live-text {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+  }
+
+  .core-pro-badge {
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .hero-main-row {
+    min-height: 0 !important;
+  }
+
+  .hero-3d-graphic-wrap {
+    display: none !important;
+  }
+
+  .hero-text-block {
+    max-width: 100% !important;
+  }
+
+  .hero-greeting-title {
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+  }
+
+  .hero-greeting-sub {
+    font-size: 12.5px !important;
+    margin: 5px 0 14px 0 !important;
+  }
+
+  .hero-type-pills {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-bottom: 12px !important;
+  }
+
+  .hero-type-pill {
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    border: 1px solid #dbeafe !important;
+  }
+
+  .hero-type-pill.active {
+    background: linear-gradient(135deg, #0A6CFF, #0050d0) !important;
+    border-color: transparent !important;
+  }
+
+  .calendar-widget-card,
+  .velocity-widget-card,
+  .bottom-widget-card {
+    padding: 15px 14px !important;
+    border-radius: 16px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .widget-header-row {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .cal-week-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+  }
+
+  .cal-day-col {
+    padding: 6px 2px !important;
+    min-width: 0 !important;
+    border-radius: 8px !important;
+  }
+
+  .cal-day-name {
+    font-size: 9.5px !important;
+  }
+
+  .cal-day-number {
+    font-size: 13px !important;
+  }
+
+  .recent-dest-title {
+    max-width: 100% !important;
+  }
+
+  /* Links & Create Link Views */
+  .links-filter-bar {
+    padding: 14px !important;
+    border-radius: 16px !important;
+    gap: 12px !important;
+  }
+
+  .links-filter-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .links-filter-row .dash-search-box,
+  #linksTagSelect,
+  .links-filter-row .dash-filter-select {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .links-create-row .header-primary-btn {
+    width: 100% !important;
+  }
+
+  .create-link-card {
+    padding: 18px 15px !important;
+    border-radius: 16px !important;
+  }
+
+  .sticky-bottom-actions {
+    position: sticky !important;
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 60 !important;
+    padding: 10px 12px !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  .sticky-bottom-actions button {
+    flex: 1 1 120px !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  /* QR Codes List, Create & QR Detail Studio */
+  .qr-filter-bar {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .qr-filter-bar .dash-search-box {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #btnQrDateFilter,
+  #btnQrExtraFilter {
+    flex: 1 1 calc(50% - 6px) !important;
+    justify-content: center !important;
+    padding: 9px 10px !important;
+    font-size: 12px !important;
+  }
+
+  #btnNewQrHero {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .qr-detail-topbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .qr-detail-title-grp {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .qr-detail-title-grp > button.sso-btn {
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    flex: 0 0 38px !important;
+    padding: 0 !important;
+  }
+
+  .qr-detail-title-grp > .topbar-icon-btn {
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+    padding: 0 !important;
+  }
+
+  .qr-detail-title-grp > h2 {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    font-size: 19px !important;
+  }
+
+  .color-dot,
+  .color-dot-swatch {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    flex: 0 0 28px !important;
+  }
+
+  .qr-card-item a {
+    display: inline !important;
+    word-break: break-all !important;
+  }
+
+  .qr-detail-dl-grp {
+    width: 100% !important;
+  }
+
+  .qr-detail-dl-grp button {
+    flex: 1 1 calc(50% - 6px) !important;
+    justify-content: center !important;
+    font-size: 13px !important;
+  }
+
+  .qr-create-actions button {
+    flex: 1 1 140px !important;
+    justify-content: center !important;
+  }
+
+  .qr-analytics-controls {
+    width: 100% !important;
+  }
+
+  .qr-analytics-controls button.sso-btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+  }
+
+  /* Bio Pages Catalog, Configure & List Views */
+  .bio-cat-pills-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .configure-mobile-toggle-bar {
+    display: flex !important;
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .cfg-tab-btn {
+    color: #475569 !important;
+    font-size: 12.5px !important;
+    padding: 9px 10px !important;
+    border-radius: 10px !important;
+  }
+
+  .cfg-tab-btn.active {
+    background: linear-gradient(135deg, #0A6CFF, #0050d0) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  .configure-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    color: #0b132b !important;
+  }
+
+  .page-search-bar-row .dash-search-box {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Analytics View */
+  .analytics-kpi-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .analytics-kpi-grid .dash-white-card {
+    padding: 16px !important;
+  }
+
+  .analytics-steps-grid,
+  .analytics-channels-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  /* HEA Assist AI View */
+  .assist-chat-card {
+    min-height: 430px !important;
+    height: calc(100dvh - 175px) !important;
+    max-height: 580px !important;
+    padding: 14px 12px !important;
+    border-radius: 18px !important;
+  }
+
+  .assist-agent-banner {
+    flex-wrap: wrap !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  .agent-name {
+    flex-wrap: wrap !important;
+    font-size: 13.5px !important;
+  }
+
+  .assist-msg {
+    max-width: 96% !important;
+    gap: 8px !important;
+  }
+
+  .msg-text {
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+  }
+
+  .assist-input-bar {
+    padding: 5px 8px 5px 12px !important;
+    gap: 8px !important;
+  }
+
+  #assistPageInput,
+  .assist-text-input {
+    min-width: 0 !important;
+    width: 0 !important;
+    flex: 1 1 0% !important;
+  }
+
+  .input-actions-grp {
+    flex-shrink: 0 !important;
+  }
+
+  #assistPageSubmit,
+  .assist-send-btn {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 14px !important;
+  }
+
+  .input-kbd-hint {
+    display: none !important;
+  }
+
+  .assist-tool-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Notifications Center View */
+  .notif-header-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .notif-page-title {
+    font-size: 19px !important;
+  }
+
+  .notif-header-actions {
+    width: 100% !important;
+  }
+
+  .notif-action-btn {
+    flex: 1 1 0% !important;
+    justify-content: center !important;
+    padding: 8px 12px !important;
+  }
+
+  .notif-item-card {
+    padding: 14px !important;
+    gap: 12px !important;
+  }
+
+  .notif-item-header {
+    flex-wrap: wrap !important;
+    gap: 4px 8px !important;
+  }
+
+  /* Settings View */
+  .settings-main-panel,
+  .settings-center-card {
+    padding: 18px 14px 28px !important;
+    border-radius: 16px !important;
+  }
+
+  .settings-main-panel h2 {
+    font-size: 22px !important;
+  }
+
+  .settings-main-panel input,
+  .settings-main-panel select,
+  .settings-main-panel .settings-select {
+    max-width: 100% !important;
+  }
+
+  .settings-main-panel .auth-submit-btn,
+  .settings-main-panel .sso-btn {
+    max-width: 100% !important;
+    white-space: normal !important;
+    height: auto !important;
+  }
+
+  table.settings-email-table td {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    word-break: break-word !important;
+  }
+
+  /* Modals: Create Modal & Checkout Modal on Mobile */
+  #whatModal.create-modal-overlay {
+    padding: 16px 12px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #whatModal .create-modal-card {
+    width: 100% !important;
+    max-width: 440px !important;
+    height: auto !important;
+    max-height: 88dvh !important;
+    border-radius: 20px !important;
+    padding: 20px 16px !important;
+    margin: auto !important;
+  }
+
+  #whatModal .create-modal-header {
+    margin-bottom: 16px !important;
+  }
+
+  #whatModal .create-modal-header h3 {
+    font-size: 19px !important;
+  }
+
+  #whatModal .create-modal-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .checkout-modal-overlay {
+    padding: 12px !important;
+  }
+
+  .checkout-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90dvh !important;
+    border-radius: 20px !important;
+  }
+
+  .checkout-header {
+    padding: 16px !important;
+  }
+
+  .checkout-title {
+    font-size: 17px !important;
+  }
+
+  .checkout-body {
+    padding: 16px !important;
+  }
+
+  .checkout-plans-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+}
+
+/* 4. Compact Smartphone Breakpoint (<= 600px) */
+@media (max-width: 600px) {
+  .topbar-pro-badge,
+  #topbarProBadge {
+    display: none !important;
+  }
+
+  .hero-shorten-form-wrap {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    border-radius: 16px !important;
+    padding: 10px 12px !important;
+    gap: 10px !important;
+  }
+
+  .hero-input-icon {
+    margin-right: 8px !important;
+  }
+
+  .hero-shorten-input {
+    flex: 1 1 calc(100% - 40px) !important;
+    min-height: 36px !important;
+    font-size: 14px !important;
+  }
+
+  .hero-submit-btn,
+  #homeSubmitBtn {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    justify-content: center !important;
+    height: 42px !important;
+  }
+
+  .overview-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px 12px !important;
+  }
+
+  .recent-right-telemetry svg {
+    display: none !important;
+  }
+
+  .referrers-body {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+  }
+
+  .referrers-legend-list {
+    min-width: 160px !important;
+    width: 100% !important;
+  }
+
+  .qr-card-left {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  .qr-card-left .qr-details {
+    width: 100% !important;
+  }
+
+  .bio-btn-config-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .template-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .template-phone-preview {
+    height: 360px !important;
+  }
+}
+
+/* 5. Extra-Small Phones (<= 340px) */
+@media (max-width: 340px) {
+  .dash-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .hero-type-pills {
+    grid-template-columns: 1fr !important;
+  }
+
+  #btnQrDateFilter,
+  #btnQrExtraFilter {
+    flex: 1 1 100% !important;
+  }
+}

@@ -165,7 +165,7 @@ export function renderQr(container, mode) {
 
             </div>
 
-            <div style="display:flex;gap:12px;margin-top:24px;">
+            <div class="qr-create-actions" style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;">
 
               <button class="auth-submit-btn" id="btnDesignYourCode" style="width:auto;padding:10px 24px;">Design your code →</button>
 
@@ -357,9 +357,9 @@ export function renderQr(container, mode) {
 
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:13px;color:#94a3b8;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:16px;">
+      <div class="qr-subtoolbar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;margin-bottom:16px;">
 
-        <div style="display:flex;gap:16px;align-items:center;">
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
 
           <span>${links.length} total codes</span>
 
@@ -371,7 +371,7 @@ export function renderQr(container, mode) {
 
         </div>
 
-        <select class="home-domain-select" style="padding:4px 8px;font-size:12px;">
+        <select class="dash-filter-select" style="height:34px !important;min-width:120px !important;padding:0 10px;font-size:12px;">
 
           <option>Show: Active</option>
 
@@ -535,29 +535,29 @@ export function renderQrDetail(container, linkId) {
 
     <!-- Header row matching Screenshot 12.02.39 AM 2 -->
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <div class="qr-detail-topbar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
 
-      <div style="display:flex;align-items:center;gap:12px;">
+      <div class="qr-detail-title-grp" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;">
 
-        <button class="sso-btn" style="width:auto;padding:6px 12px;font-size:14px;" onclick="window.appShell.navigate('qr')">←</button>
+        <button class="sso-btn" style="width:auto;padding:6px 12px;font-size:14px;flex-shrink:0;" onclick="window.appShell.navigate('qr')">←</button>
 
-        <h2 style="font-size:24px;font-weight:800;color:#0070f3;margin:0;">${item.title}</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#0070f3;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.title}</h2>
 
-        <button class="topbar-icon-btn" title="Edit title" onclick="alert('Editing QR code title')">✏️</button>
+        <button class="topbar-icon-btn" style="flex-shrink:0;" title="Edit title" onclick="alert('Editing QR code title')">✏️</button>
 
-        <button class="topbar-icon-btn" title="More">···</button>
+        <button class="topbar-icon-btn" style="flex-shrink:0;" title="More">···</button>
 
       </div>
 
-      <div style="display:flex;gap:12px;">
+      <div class="qr-detail-dl-grp" style="display:flex;gap:10px;flex-wrap:wrap;">
 
-        <button class="auth-submit-btn" style="width:auto;margin:0;padding:10px 18px;display:flex;align-items:center;gap:8px;" onclick="window.appShell.downloadQrPNG('${item.slug}')">
+        <button class="auth-submit-btn" style="width:auto;margin:0;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="window.appShell.downloadQrPNG('${item.slug}')">
 
           <span>📥</span> Download PNG
 
         </button>
 
-        <button class="sso-btn" style="width:auto;margin:0;padding:10px 18px;display:flex;align-items:center;gap:8px;" onclick="window.appShell.downloadQrSVG('${item.slug}')">
+        <button class="sso-btn" style="width:auto;margin:0;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="window.appShell.downloadQrSVG('${item.slug}')">
 
           <span>📐</span> Download SVG
 
@@ -671,9 +671,9 @@ export function renderQrDetail(container, linkId) {
 
     <div class="dash-white-card" style="margin-bottom:24px;">
 
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div class="qr-routing-row" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
 
-        <div>
+        <div style="flex:1 1 220px;min-width:0;">
 
           <h3 style="font-size:18px;font-weight:700;color:#0070f3;margin:0 0 6px;">Dynamic routing</h3>
 
@@ -697,15 +697,15 @@ export function renderQrDetail(container, linkId) {
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px;">
 
-        <div>
+        <div style="min-width:0;flex:1 1 220px;">
 
-          <h3 style="font-size:18px;font-weight:700;color:#0070f3;margin:0 0 4px;">Code analytics — ${item.dest.slice(0, 45)}...</h3>
+          <h3 style="font-size:18px;font-weight:700;color:#0070f3;margin:0 0 4px;word-break:break-word;">Code analytics — ${item.dest.slice(0, 45)}...</h3>
 
           <a href="#analytics" style="color:#0070f3;font-size:13px;font-weight:600;text-decoration:none;">⇄ Switch to all links</a>
 
         </div>
 
-        <div style="display:flex;gap:10px;align-items:center;">
+        <div class="qr-analytics-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
 
           <button class="sso-btn" style="width:auto;padding:6px 14px;font-size:13px;">📅 Time Period: Last 7 days</button>
 

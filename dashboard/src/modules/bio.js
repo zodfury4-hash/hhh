@@ -1064,7 +1064,7 @@ export function renderPages(container, initialMode) {
 
         <!-- Template Filter Pills (Matching Bitly category filters) -->
 
-        <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;margin:0 0 20px;align-items:center;">
+        <div class="bio-cat-pills-bar" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;margin:0 0 20px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
           ${pages.length > 0 ? `<button class="sso-btn" style="width:auto;padding:7px 16px;white-space:nowrap;font-size:13px;margin-right:8px;border-radius:99px;" id="btnReturnToPageList">← Back to My Pages</button>` : ''}
 
           ${categories.map(cat => `
@@ -1269,11 +1269,11 @@ export function renderPages(container, initialMode) {
 
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+              <div class="bio-btn-config-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
 
                 <div class="create-link-field">
 
-                  <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Primary Button Text</label>
+                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Primary Button Text</label>
 
                   <input type="text" id="configBtn1Text" value="${initialBtn1}">
 
@@ -1281,7 +1281,7 @@ export function renderPages(container, initialMode) {
 
                 <div class="create-link-field">
 
-                  <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
+                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
 
                   <input type="url" id="configBtn1Url" value="${selectedTemplate.btn1Url}">
 
@@ -1289,11 +1289,11 @@ export function renderPages(container, initialMode) {
 
               </div>
 
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="bio-btn-config-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
 
                 <div class="create-link-field">
 
-                  <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Secondary Button Text</label>
+                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Secondary Button Text</label>
 
                   <input type="text" id="configBtn2Text" value="${initialBtn2}">
 
@@ -1301,7 +1301,7 @@ export function renderPages(container, initialMode) {
 
                 <div class="create-link-field">
 
-                  <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
+                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
 
                   <input type="url" id="configBtn2Url" value="${selectedTemplate.btn2Url}">
 
@@ -1381,7 +1381,7 @@ export function renderPages(container, initialMode) {
 
               <!-- QR Code Preview Box -->
 
-              <div style="display:flex;gap:18px;align-items:center;padding:16px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;">
+              <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;">
 
                 <canvas id="configQrCanvas" width="105" height="105" style="border-radius:10px;background:#ffffff;padding:5px;flex-shrink:0;box-shadow:0 4px 14px rgba(0,70,200,0.08);border:1px solid #e2e8f0;"></canvas>
 

@@ -121,7 +121,7 @@ export async function renderAnalytics(container) {
     </div>
 
     <!-- 3 Metrics Top Cards -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:16px;margin-bottom:24px;">
+    <div class="analytics-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:16px;margin-bottom:24px;">
       <div class="dash-white-card">
         <div style="font-size:13px;color:#64748b;margin-bottom:6px;">TOTAL SHORTENED LINKS</div>
         <div style="font-size:32px;font-weight:800;color:#0070f3;">${links.length}</div>

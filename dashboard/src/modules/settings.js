@@ -476,11 +476,11 @@ function renderSessions() {
       : s.current
         ? '<span style="font-size:11px;font-weight:700;color:#047857;background:#dcfce7;padding:3px 8px;border-radius:99px;">This device</span>'
         : `<button type="button" class="btn-revoke-session" data-sid="${escapeHtml(s.sid)}" style="${DANGER_BTN}">Sign out</button>`;
-    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9;${s.revokedAt ? 'opacity:.6;' : ''}">
-      <div style="display:flex;gap:10px;align-items:center;">
-        <div style="font-size:20px;">${icon(s.deviceType)}</div>
-        <div><div style="font-weight:700;color:#0b132b;font-size:14px;">${escapeHtml(s.browser || 'Browser')} on ${escapeHtml(s.os || 'Unknown OS')}</div>
-          <div style="font-size:12px;color:#64748b;">${escapeHtml(where)} · signed in ${fmtDate(s.createdAt, true)} via ${escapeHtml((s.method || 'password').replace('_', ' '))}${s.revokedAt ? '' : ` · active ${timeAgo(s.lastSeenAt)}`}</div></div>
+    return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9;${s.revokedAt ? 'opacity:.6;' : ''}">
+      <div style="display:flex;gap:10px;align-items:center;min-width:0;flex:1 1 200px;">
+        <div style="font-size:20px;flex-shrink:0;">${icon(s.deviceType)}</div>
+        <div style="min-width:0;"><div style="font-weight:700;color:#0b132b;font-size:14px;word-break:break-word;">${escapeHtml(s.browser || 'Browser')} on ${escapeHtml(s.os || 'Unknown OS')}</div>
+          <div style="font-size:12px;color:#64748b;word-break:break-word;">${escapeHtml(where)} · signed in ${fmtDate(s.createdAt, true)} via ${escapeHtml((s.method || 'password').replace('_', ' '))}${s.revokedAt ? '' : ` · active ${timeAgo(s.lastSeenAt)}`}</div></div>
       </div>${right}</div>`;
   };
   el.innerHTML =
@@ -501,7 +501,7 @@ function renderEmailBlock() {
   const needsCode = ov.security.twoFactorEnabled;
   let html = `
     <table class="settings-email-table"><thead><tr><th>Email address</th><th>Status</th><th>Use</th></tr></thead>
-      <tbody><tr><td><b>${escapeHtml(u.email)}</b></td><td><span style="color:#10b981;font-size:13px;font-weight:700;">${u.isVerified ? '✓ Verified' : 'Unverified'}</span></td><td style="font-size:13px;color:#475569;">Sign-in &amp; notifications</td></tr></tbody></table>`;
+      <tbody><tr><td data-label="Email"><b style="word-break:break-all;">${escapeHtml(u.email)}</b></td><td data-label="Status"><span style="color:#10b981;font-size:13px;font-weight:700;">${u.isVerified ? '✓ Verified' : 'Unverified'}</span></td><td data-label="Use" style="font-size:13px;color:#475569;">Sign-in &amp; notifications</td></tr></tbody></table>`;
   if (u.pendingEmail) {
     html += `<div style="${CARD}margin:14px 0;background:#eff6ff;border-color:#bfdbfe;">
       <div style="font-size:13px;color:#1e3a8a;">We sent a 6-digit code to <b>${escapeHtml(u.pendingEmail)}</b>. Enter it to switch your sign-in email.</div>
@@ -661,8 +661,8 @@ function renderTeam() {
     </div>
     ${canManage ? `
       ${d.pendingInvites.length ? `<h4 style="font-size:13px;font-weight:700;color:#475569;text-transform:uppercase;margin:0 0 8px;">Pending invitations</h4>
-        ${d.pendingInvites.map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
-          <span><b>${escapeHtml(i.email)}</b> · ${escapeHtml(i.role)} · expires ${fmtDate(i.expiresAt)}</span>
+        ${d.pendingInvites.map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">
+          <span style="word-break:break-word;"><b style="word-break:break-all;">${escapeHtml(i.email)}</b> · ${escapeHtml(i.role)} · expires ${fmtDate(i.expiresAt)}</span>
           <button type="button" class="set-revoke-invite" data-id="${escapeHtml(String(i._id || i.id))}" style="${DANGER_BTN}">Revoke</button></div>`).join('')}` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
         <input id="setInviteEmail" type="email" placeholder="teammate@company.com" style="max-width:260px;">
@@ -1163,14 +1163,28 @@ export function renderSettings(container) {
   const pane = document.getElementById('appMainPane');
   if (pane) {
     const ids = $$('.settings-content-section[id]');
-    pane.onscroll = () => {
-      const pos = pane.scrollTop + 140;
+    const updateActiveSpy = () => {
       let current = null;
-      ids.forEach((el) => { if (el.offsetTop <= pos) current = el.id; });
+      if (window.innerWidth <= 767) {
+        ids.forEach((el) => {
+          if (el.getBoundingClientRect().top <= 160) current = el.id;
+        });
+      } else {
+        const pos = pane.scrollTop + 140;
+        ids.forEach((el) => { if (el.offsetTop <= pos) current = el.id; });
+      }
+      if (!current && ids.length) current = ids[0].id;
       if (!current) return;
       $$('.settings-subnav-aside .settings-nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.target === current));
       $$('#settingsMobileTabs .settings-m-tab').forEach((t) => t.classList.toggle('active', t.dataset.target === current));
     };
+    pane.onscroll = updateActiveSpy;
+    if (window.__heaSettingsWinScroll) window.removeEventListener('scroll', window.__heaSettingsWinScroll);
+    window.__heaSettingsWinScroll = () => {
+      if (!document.getElementById('setSectionProfile')) return;
+      updateActiveSpy();
+    };
+    window.addEventListener('scroll', window.__heaSettingsWinScroll, { passive: true });
   }
 
   $('#btnSaveName').onclick = saveName;
