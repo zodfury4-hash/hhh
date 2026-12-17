@@ -12,7 +12,7 @@ const mongoose = require('mongoose');
 const router = express.Router();
 
 const memStore = require('../utils/memStore');
-const { isDbConnected } = require('../middleware/dbCheck');
+const { isDbConnected, dbOrMemory } = require('../middleware/dbCheck');
 const { authMiddleware, clearAuthCookies, setAuthCookies } = require('../middleware/auth');
 const { accountActionLimiter, accountCodeLimiter } = require('../middleware/rateLimiter');
 const { getEntitlements } = require('../config/plans');
@@ -95,7 +95,7 @@ async function confirmIdentity(user, { password, code }) {
 }
 
 async function countOwned(email, modelName, field, memKey, extra = {}) {
-  if (isDbConnected()) {
+  if (dbOrMemory()) {
     const M = model(modelName);
     return M ? M.countDocuments({ [field]: email, ...extra }) : 0;
   }
@@ -119,7 +119,7 @@ router.get('/api/account/overview', authMiddleware, async (req, res, next) => {
     let clicksThisMonth = 0;
     let apiKeys = 0;
     let workspaces = 0;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       clicksThisMonth = model('Click') ? await model('Click').countDocuments({ ownerEmail: email, timestamp: { $gte: monthStart } }) : 0;
       apiKeys = model('ApiKey') ? await model('ApiKey').countDocuments({ userEmail: email, revokedAt: null }) : 0;
       workspaces = model('Membership') ? await model('Membership').countDocuments({ userEmail: email, status: 'active' }) : 0;
@@ -388,7 +388,7 @@ router.delete('/api/account/email/change-request', authMiddleware, async (req, r
 
 /** Move every record owned by oldEmail to newEmail (DB + in-memory store). */
 async function renameOwnedData(oldEmail, newEmail) {
-  if (isDbConnected()) {
+  if (dbOrMemory()) {
     for (const [name, field] of OWNED_COLLECTIONS) {
       const M = model(name);
       if (M) await M.updateMany({ [field]: oldEmail }, { $set: { [field]: newEmail } });
@@ -491,7 +491,7 @@ router.get('/api/account/export', authMiddleware, accountActionLimiter, async (r
     const MAX_ROWS = 100000;
 
     for (const [name, field, memKey] of OWNED_COLLECTIONS) {
-      if (isDbConnected()) {
+      if (dbOrMemory()) {
         const M = model(name);
         data[memKey] = M ? await M.find({ [field]: email }).limit(MAX_ROWS).lean() : [];
       } else {
@@ -569,7 +569,7 @@ router.delete('/api/account', authMiddleware, accountActionLimiter, async (req, 
     }
 
     const ownedIds = owned.map((w) => w._id || w.id);
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       for (const [name, field] of OWNED_COLLECTIONS) {
         const M = model(name);
         if (M) await M.deleteMany({ [field]: email });

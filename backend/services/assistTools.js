@@ -1,5 +1,4 @@
 const crypto = require('crypto');
-const mongoose = require('mongoose');
 const Link = require('../models/Link');
 const Click = require('../models/Click');
 const { generateUniqueSlug } = require('../utils/slugGenerator');
@@ -7,8 +6,9 @@ const { isValidDestinationUrl } = require('../middleware/validation');
 const { generateAiSlugs } = require('./slugAiService');
 const memStore = require('../utils/memStore');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 // System prompt defining persona, safety guards, and tool usage rules

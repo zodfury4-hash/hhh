@@ -50,7 +50,7 @@ async function recordAuditLog({
         meta: cleanMeta,
         ipHash
       });
-    } else {
+    } else if (require('../middleware/dbCheck').isMemStoreAllowed()) {
       memStore.auditLogs.unshift({
         id: 'log_' + Date.now(),
         workspaceId,

@@ -1,6 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
 
 const Link = require('../models/Link');
 const Click = require('../models/Click');
@@ -9,8 +8,9 @@ const { authMiddleware } = require('../middleware/auth');
 const { analyticsEmitter } = require('../services/telemetry-service');
 const { getEntitlements } = require('../config/plans');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 /* =========================================================
@@ -51,20 +51,38 @@ router.get('/api/analytics/overview', authMiddleware, async (req, res) => {
     }
 
     // 2. Fetch total links owned by user
-    let userLinks = [];
+    // Count + sum in MongoDB instead of loading every link document into memory.
+    let totalLinks = 0;
+    let totalScans = 0;
+    let owned = false;
     if (isDbConnected()) {
       const linkQuery = isAdmin ? {} : { ownerEmail: email };
-      userLinks = await Link.find(linkQuery).select('slug dest totalClicks totalScans title createdAt');
+      const [agg] = await Link.aggregate([
+        { $match: linkQuery },
+        {
+          $group: {
+            _id: null,
+            links: { $sum: 1 },
+            scans: {
+              $sum: { $cond: [{ $gt: ['$totalScans', 0] }, '$totalScans', { $ifNull: ['$scans', 0] }] }
+            }
+          }
+        }
+      ]);
+      totalLinks = agg ? agg.links : 0;
+      totalScans = agg ? agg.scans : 0;
+      if (slug) {
+        owned = !!(await Link.exists({ ...linkQuery, slug }).collation({ locale: 'en', strength: 2 }));
+      }
     } else {
-      userLinks = isAdmin ? memStore.links : memStore.links.filter((l) => l.ownerEmail === email);
+      const userLinks = isAdmin ? memStore.links : memStore.links.filter((l) => l.ownerEmail === email);
+      totalLinks = userLinks.length;
+      totalScans = userLinks.reduce((sum, l) => sum + (l.totalScans || l.scans || 0), 0);
+      owned = !!slug && userLinks.some((l) => l.slug.toLowerCase() === slug);
     }
-
-    const totalLinks = userLinks.length;
-    let totalScans = userLinks.reduce((sum, l) => sum + (l.totalScans || l.scans || 0), 0);
 
     // If slug requested, verify ownership
     if (slug) {
-      const owned = userLinks.find((l) => l.slug.toLowerCase() === slug);
       if (!owned && !isAdmin) {
         return res.status(404).json({ error: 'Short link not found or unauthorized' });
       }

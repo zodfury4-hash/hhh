@@ -1,4 +1,10 @@
 const mongoose = require('mongoose');
+const config = require('../config');
+const logger = require('../utils/logger');
+
+const IS_TEST = process.env.NODE_ENV === 'test';
+const IS_SERVERLESS = !!process.env.VERCEL;
+const MONGODB_URI = (config.mongoUri || '').trim().replace(/^['"]|['"]$/g, '');
 
 function isDbConnected() {
   return mongoose.connection.readyState === 1;
@@ -7,20 +13,80 @@ function isDbConnected() {
 let everConnected = false;
 mongoose.connection.on('connected', () => { everConnected = true; });
 
-/** Wait for a cold-start handshake or a reconnect. Resolves true once Mongo is usable. */
-async function waitForDb(timeoutMs = 4500) {
-  if (isDbConnected()) return true;
-  const state = mongoose.connection.readyState;
-  const reconnecting = state === 0 && everConnected;
-  if (state !== 2 && !reconnecting) return false;
-  await new Promise((resolve) => {
-    const done = () => { clearTimeout(t); mongoose.connection.off('connected', done); resolve(); };
-    const t = setTimeout(done, timeoutMs);
-    mongoose.connection.once('connected', done);
-  });
-  return isDbConnected();
+/**
+ * Single cached connect attempt shared by every caller.
+ * - Serverless (Vercel): timers don't run while the function is frozen, so instead of a
+ *   background retry loop, the next request simply calls connectDb() again.
+ * - Long-running server (Render/local): also schedules a background retry so /health recovers.
+ */
+let connectPromise = null;
+let retryTimer = null;
+let attempt = 0;
+
+function connectDb() {
+  if (isDbConnected()) return Promise.resolve(true);
+  if (connectPromise) return connectPromise;
+  if (!MONGODB_URI) return Promise.resolve(false);
+
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  attempt += 1;
+
+  connectPromise = mongoose
+    .connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 8000,
+      maxPoolSize: IS_SERVERLESS ? 5 : 20,
+      retryWrites: true
+    })
+    .then(() => {
+      attempt = 0;
+      const sanitizedUri = MONGODB_URI.replace(/:([^@]+)@/, ':****@');
+      logger.info(`✅ [MongoDB] Connected successfully to: ${sanitizedUri}`);
+      return true;
+    })
+    .catch((err) => {
+      logger.warn(`⚠️ [MongoDB] Connection failed (${err.message}).`);
+      connectPromise = null; // allow the next caller to try again
+      if (!IS_TEST && !IS_SERVERLESS) {
+        const delayMs = Math.min(attempt * 5000, 30000);
+        logger.error(`CRITICAL: MongoDB is unavailable. Retrying in ${delayMs / 1000}s...`);
+        retryTimer = setTimeout(() => { connectDb(); }, delayMs);
+        if (retryTimer.unref) retryTimer.unref();
+      }
+      return false;
+    });
+
+  return connectPromise;
 }
 
+/** Wait until Mongo is usable (cold start, failed first attempt, or driver reconnect). */
+async function waitForDb(timeoutMs = 9000) {
+  if (isDbConnected()) return true;
+
+  // Tests: never start a real connection; only wait if one is already in progress.
+  if (IS_TEST && mongoose.connection.readyState !== 2) return false;
+
+  let timer;
+  let onConnected;
+  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); });
+
+  let ready;
+  if (everConnected && !connectPromise) {
+    // Was connected before: the driver reconnects on its own, just wait for it.
+    ready = new Promise((resolve) => {
+      onConnected = resolve;
+      mongoose.connection.once('connected', onConnected);
+    });
+  } else if (IS_TEST) {
+    ready = mongoose.connection.asPromise().catch(() => {});
+  } else {
+    ready = connectDb();
+  }
+
+  await Promise.race([ready, timeout]);
+  clearTimeout(timer);
+  if (onConnected) mongoose.connection.off('connected', onConnected);
+  return isDbConnected();
+}
 
 function isMemStoreAllowed() {
   return (
@@ -29,6 +95,18 @@ function isMemStoreAllowed() {
       process.env.ENABLE_MEMSTORE === 'true') &&
     process.env.DISABLE_MEMSTORE !== 'true'
   );
+}
+
+/**
+ * Pick the storage for a request-time read/write.
+ *   true  → MongoDB is connected, use it.
+ *   false → in-memory store, ONLY when explicitly allowed (tests / ALLOW_IN_MEMORY_FALLBACK).
+ *   throws a 503 otherwise, so production never "saves" data into RAM where it is silently lost.
+ */
+function dbOrMemory() {
+  if (isDbConnected()) return true;
+  if (isMemStoreAllowed()) return false;
+  throw createDbUnavailableError();
 }
 
 function createDbUnavailableError() {
@@ -40,24 +118,13 @@ function createDbUnavailableError() {
 }
 
 async function requireDatabase(req, res, next) {
-  if (isDbConnected()) {
-    return next();
-  }
+  if (isDbConnected()) return next();
 
-  // On serverless cold starts (e.g. Vercel), connection may still be handshaking (readyState === 2)
-  if (mongoose.connection.readyState === 2 && process.env.NODE_ENV !== 'test') {
-    try {
-      await Promise.race([
-        mongoose.connection.asPromise(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('DB handshake timeout')), 4500))
-      ]);
-      if (isDbConnected()) return next();
-    } catch (_e) {}
-  }
+  try {
+    if (await waitForDb()) return next();
+  } catch (_e) {}
 
-  if (isMemStoreAllowed()) {
-    return next();
-  }
+  if (isMemStoreAllowed()) return next();
 
   return res.status(503).json({
     ok: false,
@@ -71,5 +138,7 @@ module.exports = {
   isDbConnected,
   isMemStoreAllowed,
   createDbUnavailableError,
-  waitForDb
+  waitForDb,
+  connectDb,
+  dbOrMemory
 };

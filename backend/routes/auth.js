@@ -7,7 +7,7 @@ const User = require('../models/User');
 const config = require('../config');
 const memStore = require('../utils/memStore');
 const socialAuth = require('../services/socialAuth');
-const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
+const { isDbConnected, dbOrMemory, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
 const { authMiddleware, optionalAuth, setAuthCookies, clearAuthCookies, JWT_SECRET } = require('../middleware/auth');
 const { generateSecureOTP, hashOtp, verifyOtpHash, checkOtpRateLimit, recordOtpFailure, clearOtpRateLimit } = require('../utils/helpers');
 const { sendVerificationEmail, sendPasswordResetEmail, isEmailServiceConfigured } = require('../utils/mailer');
@@ -182,7 +182,7 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
 
     // Check if user already exists
     let existingUser = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       existingUser = await User.findOne({ email: cleanEmail });
     } else if (isMemStoreAllowed()) {
       existingUser = memStore.users.find((u) => u.email === cleanEmail);
@@ -228,7 +228,7 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
       existingUser.verificationCodeExpires = verificationCodeExpires;
       existingUser.name = displayName;
 
-      if (isDbConnected()) {
+      if (dbOrMemory()) {
         await existingUser.save();
       }
 
@@ -253,7 +253,7 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
         let autoUser = null;
-        if (isDbConnected()) {
+        if (dbOrMemory()) {
           autoUser = await User.create({
             name: displayName,
             email: cleanEmail,
@@ -301,7 +301,7 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
     const verificationCodeExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     let newUser = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       newUser = new User({
         name: displayName,
         email: cleanEmail,
@@ -365,7 +365,7 @@ router.post('/api/auth/verify-email', authLimiter, otpLimiter, validate(verifyEm
     }
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: cleanEmail });
     }
     if (!user && (isMemStoreAllowed() || process.env.ALLOW_IN_MEMORY_FALLBACK === 'true')) {
@@ -406,7 +406,7 @@ router.post('/api/auth/verify-email', authLimiter, otpLimiter, validate(verifyEm
     user.verificationCodeHash = null;
     user.verificationCodeExpires = null;
 
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       await user.save();
     }
 
@@ -446,7 +446,7 @@ router.post('/api/auth/resend-code', authLimiter, otpLimiter, validate(forgotPas
     }
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: cleanEmail });
     }
     if (!user && (isMemStoreAllowed() || process.env.ALLOW_IN_MEMORY_FALLBACK === 'true')) {
@@ -515,7 +515,7 @@ router.post('/api/auth/forgot-password', authLimiter, otpLimiter, validate(forgo
     }
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: cleanEmail });
     }
     if (!user && (isMemStoreAllowed() || process.env.ALLOW_IN_MEMORY_FALLBACK === 'true')) {
@@ -541,7 +541,7 @@ router.post('/api/auth/forgot-password', authLimiter, otpLimiter, validate(forgo
     user.resetPasswordCodeHash = resetCodeHash;
     user.resetPasswordExpires = resetExpires;
 
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       await user.save();
     }
 
@@ -578,7 +578,7 @@ router.post('/api/auth/reset-password', authLimiter, otpLimiter, validate(resetP
     }
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: cleanEmail });
     }
     if (!user && (isMemStoreAllowed() || process.env.ALLOW_IN_MEMORY_FALLBACK === 'true')) {
@@ -627,7 +627,7 @@ router.post('/api/auth/reset-password', authLimiter, otpLimiter, validate(resetP
     user.isVerified = true;
     user.tokenVersion = (user.tokenVersion || 0) + 1;
 
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       await user.save();
     }
 
@@ -657,7 +657,7 @@ router.post('/api/auth/login', authLimiter, validate(loginSchema), async (req, r
     const cleanEmail = email.toLowerCase().trim();
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: cleanEmail });
     }
     if (!user && (isMemStoreAllowed() || process.env.ALLOW_IN_MEMORY_FALLBACK === 'true')) {
@@ -720,7 +720,7 @@ router.post('/api/auth/logout', optionalAuth, async (req, res) => {
       const cleanEmail = req.user.email.toLowerCase().trim();
       if (req.user.sid) {
         await sessionService.revokeSession(cleanEmail, req.user.sid, 'signed_out');
-      } else if (isDbConnected()) {
+      } else if (dbOrMemory()) {
         await User.updateOne({ email: cleanEmail }, { $inc: { tokenVersion: 1 } });
       } else if (isMemStoreAllowed()) {
         const u = memStore.users.find((x) => x.email === cleanEmail);
@@ -865,7 +865,7 @@ router.post('/api/auth/change-password', authMiddleware, async (req, res) => {
     }
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: req.user.email });
     } else {
       user = memStore.users.find((u) => u.email === req.user.email);
@@ -968,7 +968,7 @@ router.post('/api/auth/google', authLimiter, async (req, res) => {
     const displayName = verified.name || cleanEmail.split('@')[0];
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({
         $or: [{ googleId: verified.sub }, { email: cleanEmail }]
       });
@@ -1081,7 +1081,7 @@ router.post('/api/auth/apple', authLimiter, async (req, res) => {
       : '';
 
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ appleId: verified.sub });
       if (!user && verified.email) {
         user = await User.findOne({ email: verified.email });

@@ -3,7 +3,7 @@ const router = express.Router();
 
 const User = require('../models/User');
 const ProcessedPayment = require('../models/ProcessedPayment');
-const { isDbConnected } = require('../middleware/dbCheck');
+const { isDbConnected, dbOrMemory } = require('../middleware/dbCheck');
 const { authMiddleware } = require('../middleware/auth');
 const { PLANS, resolvePlanKey } = require('../config/plans');
 const memStore = require('../utils/memStore');
@@ -76,14 +76,30 @@ async function applyPaidPlan({ email, planKey, cycle, paymentId, amount, custome
     if (customerId) user.stripeCustomerId = customerId;
   };
 
-  if (isDbConnected()) {
-    if (await ProcessedPayment.findOne({ paymentId })) return { applied: false, reason: 'already_processed' };
-    await ProcessedPayment.create({ paymentId, email: cleanEmail, plan: planObj.name, amount: amount || 0, source });
-    const user = await User.findOne({ email: cleanEmail });
-    if (!user) return { applied: false, reason: 'user_not_found' };
-    extend(user);
-    await user.save();
-    return { applied: true, user };
+  if (dbOrMemory()) {
+    // Claim the payment first. The unique index on paymentId is the idempotency gate, so the
+    // webhook and the success-page check can never both extend the plan (no findOne→create race).
+    try {
+      await ProcessedPayment.create({ paymentId, email: cleanEmail, plan: planObj.name, amount: amount || 0, source });
+    } catch (err) {
+      if (err && err.code === 11000) return { applied: false, reason: 'already_processed' };
+      throw err;
+    }
+    try {
+      const user = await User.findOne({ email: cleanEmail });
+      if (!user) {
+        await ProcessedPayment.deleteOne({ paymentId });
+        return { applied: false, reason: 'user_not_found' };
+      }
+      extend(user);
+      await user.save();
+      return { applied: true, user };
+    } catch (err) {
+      // Release the claim so a Stripe retry / the success page can apply the plan again.
+      // Before, the payment stayed "processed" while the user never got the upgrade.
+      await ProcessedPayment.deleteOne({ paymentId }).catch(() => {});
+      throw err;
+    }
   }
 
   memStore.processedPayments = memStore.processedPayments || [];
@@ -275,6 +291,8 @@ router.post('/api/stripe/webhook', async (req, res) => {
         if (result.applied) notifyUpgrade(email.toLowerCase().trim(), PLANS[planKey].name, session.id);
       } catch (e) {
         console.error('Error applying webhook payment:', e);
+        // Non-2xx makes Stripe retry the event; answering 200 here meant the plan was never applied.
+        return res.status(500).json({ received: false, error: 'Could not apply payment; please retry.' });
       }
     }
   } else if (
@@ -288,21 +306,30 @@ router.post('/api/stripe/webhook', async (req, res) => {
     const customerId = obj.customer || null;
 
     if (isDbConnected()) {
-      const alreadyProcessed = await ProcessedPayment.findOne({ paymentId: eventId });
-      if (alreadyProcessed) {
+      if (await ProcessedPayment.exists({ paymentId: eventId })) {
         return res.json({ received: true, alreadyProcessed: true });
       }
-      await ProcessedPayment.create({
-        paymentId: eventId,
-        email: (email || customerId || 'unknown').toLowerCase().trim(),
-        plan: 'Free',
-        amount: -(obj.amount_refunded || obj.amount_due || 0),
-        source: `webhook_${event.type}`
-      });
 
       const filter = email ? { email: email.toLowerCase().trim() } : customerId ? { stripeCustomerId: customerId } : null;
+      // Downgrade first (idempotent), then record the event. Previously the record was written first
+      // with a `source` value the schema enum rejected, so this always threw and never downgraded.
       if (filter) {
         await User.findOneAndUpdate(filter, { isPro: false, plan: 'Free', planExpiresAt: null });
+      }
+      try {
+        await ProcessedPayment.create({
+          paymentId: eventId,
+          email: (email || customerId || 'unknown').toLowerCase().trim(),
+          plan: 'Free',
+          amount: -(obj.amount_refunded || obj.amount_due || 0),
+          source: 'webhook',
+          eventType: event.type
+        });
+      } catch (err) {
+        if (!(err && err.code === 11000)) throw err; // a concurrent delivery already recorded it
+      }
+
+      if (filter) {
         recordAuditLog({
           workspaceId: email || customerId,
           actorEmail: email || 'stripe_webhook',

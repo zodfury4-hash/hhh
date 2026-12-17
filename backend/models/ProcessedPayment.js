@@ -4,8 +4,7 @@ const processedPaymentSchema = new mongoose.Schema({
   paymentId: {
     type: String,
     required: true,
-    unique: true,
-    index: true
+    unique: true // unique already creates the index (a second `index: true` only triggers a duplicate-index warning)
   },
   email: {
     type: String,
@@ -26,6 +25,11 @@ const processedPaymentSchema = new mongoose.Schema({
     type: String,
     enum: ['webhook', 'verify_session', 'sandbox'],
     default: 'webhook'
+  },
+  // Stripe event type for non-checkout webhook rows (refund, failed invoice, cancelled subscription)
+  eventType: {
+    type: String,
+    default: null
   },
   createdAt: {
     type: Date,

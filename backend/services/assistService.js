@@ -7,8 +7,9 @@ const { generateUniqueSlug } = require('../utils/slugGenerator');
 const { toolLoop, isAiConfigured } = require('./llm');
 const memStore = require('../utils/memStore');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 const { ASSIST_SYSTEM_PROMPT, ASSIST_TOOLS, executeAssistTool } = require('./assistTools');
@@ -192,13 +193,23 @@ async function confirmAction({ actionId, user }) {
       ownerEmail: userEmail,
       expiresAt: params.expiresAt ? new Date(params.expiresAt) : null,
       maxClicks: params.maxClicks || null,
-      utmCampaign: params.utmCampaign || '',
-      utmSource: params.utmSource || '',
-      utmMedium: params.utmMedium || ''
+      // Link schema stores UTM tags under `utm`; flat utmCampaign/... fields were silently dropped by Mongoose.
+      utm: {
+        campaign: params.utmCampaign || null,
+        source: params.utmSource || null,
+        medium: params.utmMedium || null
+      }
     };
 
     if (isDbConnected()) {
-      actionResult = await Link.create(newLinkData);
+      try {
+        actionResult = await Link.create(newLinkData);
+      } catch (err) {
+        if (err.code !== 11000) throw err;
+        // Slug was taken between the check above and the insert: retry once with a fresh slug.
+        newLinkData.slug = await generateUniqueSlug();
+        actionResult = await Link.create(newLinkData);
+      }
     } else {
       if (!Array.isArray(memStore.links)) memStore.links = [];
       memStore.links.push(newLinkData);
@@ -227,12 +238,15 @@ async function confirmAction({ actionId, user }) {
       actionResult = l;
     }
   } else if (toolName === 'create_qr') {
+    // Match the QRCode schema (title/dest). `name`/`data` are not schema fields, so Mongo
+    // rejected every Assist-created QR with "dest is required".
     const qrData = {
-      name: params.name || 'Assist QR Code',
-      data: params.data,
+      title: params.name || 'Assist QR Code',
+      dest: params.data,
       color: params.color || '#0070f3',
-      bgColor: params.bgColor || '#ffffff',
-      ownerEmail: userEmail
+      ownerEmail: userEmail,
+      scans: 0,
+      createdAt: new Date()
     };
     if (isDbConnected()) {
       actionResult = await QRCode.create(qrData);

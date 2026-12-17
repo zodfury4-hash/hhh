@@ -68,6 +68,11 @@ const clickSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    // Mirrors Link.isTest so the v1 API can separate test-mode analytics
+    isTest: {
+      type: Boolean,
+      default: false
+    },
     utmSource: {
       type: String,
       maxlength: 100,

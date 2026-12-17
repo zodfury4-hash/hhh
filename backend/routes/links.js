@@ -7,7 +7,7 @@ const BioPage = require('../models/BioPage');
 const CustomDomain = require('../models/CustomDomain');
 const memStore = require('../utils/memStore');
 const User = require('../models/User');
-const { isDbConnected, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
+const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
 const config = require('../config');
 const { authMiddleware, optionalAuth } = require('../middleware/auth');
 const { linkCreateLimiter, bulkShortenLimiter, passwordAttemptLimiter } = require('../middleware/rateLimiter');
@@ -20,7 +20,8 @@ const {
   RESERVED_SLUGS
 } = require('../middleware/validation');
 const { inspectUrlSecurity } = require('../services/abuse-service');
-const { recordClick } = require('../services/telemetry-service');
+const { recordClick, parseUserAgent } = require('../services/telemetry-service');
+const { runInBackground } = require('../utils/background');
 const { isSlugAuthorized, setSlugCookie } = require('../utils/cookieAuth');
 const { renderPasswordChallengeHtml, renderExpiredLinkHtml } = require('../utils/protectedLinkHtml');
 const { generateCryptoSlug } = require('../utils/slugGenerator');
@@ -426,6 +427,10 @@ const handleRedirect = async (req, res, next) => {
     const slug = (req.params.slug || '').trim().toLowerCase();
     if (!slug) return next();
 
+    // Public route (not behind /api requireDatabase): wait for a cold-start / reconnect handshake
+    // instead of failing instantly with 503.
+    await waitForDb();
+
     // 1. Resolve host (Branded Custom Domain vs Primary Host)
     const reqHost = (req.hostname || req.get('host') || '').toLowerCase().split(':')[0];
     const isPrimaryHost = config.primaryHosts && config.primaryHosts.has(reqHost);
@@ -475,15 +480,37 @@ const handleRedirect = async (req, res, next) => {
       return res.status(503).send('Database service temporarily unavailable');
     }
 
+    // Soft-deleted links (API v1 delete sets isActive=false) must stop redirecting
+    if (link && link.isActive === false) link = null;
+
     if (link && link.dest) {
       // 3. Expiration Check (Time-based, returns HTTP 410 Gone)
       if (link.expiresAt && new Date() > new Date(link.expiresAt)) {
         return res.status(410).send(renderExpiredLinkHtml({ reason: 'date' }));
       }
 
-      // 4. Click Capacity Limit Check (Atomic findOneAndUpdate check, returns HTTP 410 Gone)
+      // 4. Password Protection Check (Strict signed HMAC cookie, NO ?pwd= query bypass).
+      //    Runs BEFORE the click-limit check: just opening the passcode page used to burn a click
+      //    of a limited link.
+      const hasPasswordProtection = !!(link.passwordHash || link.password);
+      if (hasPasswordProtection) {
+        const authorized = isSlugAuthorized(req, slug);
+        if (!authorized) {
+          // Serve clean password challenge HTML
+          return res.status(200).send(renderPasswordChallengeHtml({ slug }));
+        }
+      }
+
+      // 5. Click Capacity Limit Check (Atomic findOneAndUpdate check, returns HTTP 410 Gone).
+      //    Bots / link-preview crawlers do not consume the human click quota.
+      const isBotVisit = parseUserAgent(req.headers['user-agent'] || '').isBot;
+      let countedAtomically = false;
       if (link.maxClicks && link.maxClicks > 0) {
-        if (isDbConnected()) {
+        if (isBotVisit) {
+          if ((link.humanClicks || 0) >= link.maxClicks) {
+            return res.status(410).send(renderExpiredLinkHtml({ reason: 'clicks' }));
+          }
+        } else if (isDbConnected()) {
           const updated = await Link.findOneAndUpdate(
             {
               _id: link._id,
@@ -496,33 +523,28 @@ const handleRedirect = async (req, res, next) => {
             return res.status(410).send(renderExpiredLinkHtml({ reason: 'clicks' }));
           }
           link = updated;
+          countedAtomically = true;
         } else {
           if ((link.humanClicks || 0) >= link.maxClicks) {
             return res.status(410).send(renderExpiredLinkHtml({ reason: 'clicks' }));
           }
           link.humanClicks = (link.humanClicks || 0) + 1;
           link.totalClicks = (link.totalClicks || 0) + 1;
-        }
-      }
-
-      // 5. Password Protection Check (Strict signed HMAC cookie, NO ?pwd= query bypass)
-      const hasPasswordProtection = !!(link.passwordHash || link.password);
-      if (hasPasswordProtection) {
-        const authorized = isSlugAuthorized(req, slug);
-        if (!authorized) {
-          // Serve clean password challenge HTML
-          return res.status(200).send(renderPasswordChallengeHtml({ slug }));
+          countedAtomically = true;
         }
       }
 
       // 6. Asynchronous Telemetry Recording (Never block 302 redirect)
       const isQr = req.query.qr === '1';
-      const skipCounterIncrement = !!(link.maxClicks && link.maxClicks > 0);
-      setImmediate(async () => {
+      // Counters were already incremented atomically above for limited links.
+      const skipCounterIncrement = countedAtomically;
+      // Human click count after this visit (the atomic path already returned the incremented doc).
+      const clicksNow = countedAtomically ? link.humanClicks || 0 : (link.humanClicks || link.totalClicks || 0) + 1;
+      // runInBackground keeps the Vercel function alive until the click is stored (setImmediate did not).
+      runInBackground(async () => {
         try {
           await recordClick({ link, slug, req, isQr, skipCounterIncrement });
-          const clicksNow = (link.humanClicks || link.totalClicks || 0) + 1;
-          if ([10, 50, 100, 500, 1000, 5000, 10000].includes(clicksNow)) {
+          if (!isBotVisit && [10, 50, 100, 500, 1000, 5000, 10000].includes(clicksNow)) {
             const email = link.ownerEmail || link.userEmail || link.email;
             // Respect Settings → Email preferences → "Link milestones".
             let wantsMilestones = true;
@@ -627,6 +649,8 @@ const handlePasswordVerification = async (req, res, next) => {
   try {
     const slug = (req.params.slug || '').trim().toLowerCase();
     if (!slug || RESERVED_SLUGS.has(slug)) return next();
+
+    await waitForDb();
 
     let link = null;
     if (isDbConnected()) {

@@ -54,9 +54,13 @@ async function createSession(email, req, method = 'password') {
   if (await waitForDb()){
     previous = await Session.find({ userEmail }, 'ipHash browser os').sort({ createdAt: -1 }).limit(50).lean();
     await Session.create(doc);
-  } else {
+  } else if (isMemStoreAllowed()) {
     previous = memStore.sessions.filter((s) => s.userEmail === userEmail);
     memStore.sessions.push(doc);
+  } else {
+    // Never keep a production session only in RAM: the next request (often another
+    // serverless instance) would not find it and sign the user out.
+    throw createDbUnavailableError();
   }
   const isNewDevice =
     previous.length > 0 &&

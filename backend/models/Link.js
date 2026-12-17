@@ -95,13 +95,30 @@ const linkSchema = new mongoose.Schema({
     type: Number,
     default: null
   },
+  // Used by the public API (v1): test-mode links and soft deletes. Without these fields Mongoose
+  // strict mode silently dropped them, so v1 list/get/delete never matched anything.
+  isTest: {
+    type: Boolean,
+    default: false
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+  deletedAt: {
+    type: Date,
+    default: null
+  },
   createdAt: {
+    type: Date,
+    default: Date.now
+  },
+  updatedAt: {
     type: Date,
     default: Date.now
   }
 });
 
-linkSchema.index({ slug: 1 }, { unique: true });
 linkSchema.index({ ownerEmail: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Link', linkSchema);

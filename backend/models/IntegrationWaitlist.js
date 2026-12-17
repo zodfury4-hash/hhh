@@ -1,8 +1,9 @@
 const mongoose = require('mongoose');
 const memStore = require('../utils/memStore');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 const waitlistSchema = new mongoose.Schema(

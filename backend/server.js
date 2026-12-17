@@ -11,16 +11,15 @@ const AbuseReport = require('./models/AbuseReport');
 const logger = require('./utils/logger');
 const requestLogger = require('./middleware/requestLogger');
 const { verifyMailTransport } = require('./utils/mailer');
-const { startScheduledCleanup } = require('./utils/cleanup');
+const { startScheduledCleanup, runCleanupPass } = require('./utils/cleanup');
 const { abuseReportLimiter } = require('./middleware/rateLimiter');
 const { validate, abuseReportSchema } = require('./middleware/validation');
-const { requireDatabase } = require('./middleware/dbCheck');
+const { requireDatabase, connectDb } = require('./middleware/dbCheck');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
 app.set('trust proxy', config.trustProxy);
 const PORT = config.port;
-const MONGODB_URI = (config.mongoUri || '').trim().replace(/^['"]|['"]$/g, '');
 const projectRoot = path.join(__dirname, '..');
 
 // Correlation Request ID + structured Pino HTTP request logging
@@ -138,47 +137,15 @@ app.use((req, res, next) => {
 });
 
 // 5. Database Connection & Mail Transport Verification (No admin seeding in boot path)
-let _isDbConnected = false;
+// Connection logic lives in middleware/dbCheck.js (cached, lazy, serverless-safe).
 mongoose.connection.on('disconnected', () => {
-  _isDbConnected = false;
   logger.warn('⚠️ [MongoDB] Connection lost; awaiting automatic reconnect.');
 });
 mongoose.connection.on('reconnected', () => {
-  _isDbConnected = true;
   logger.info('✅ [MongoDB] Reconnected cleanly.');
 });
-
-let _mongoRetryTimer = null;
-function connectMongoWithRetry(attempt = 1) {
-  if (_mongoRetryTimer) {
-    clearTimeout(_mongoRetryTimer);
-    _mongoRetryTimer = null;
-  }
-  mongoose
-    .connect(MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
-      maxPoolSize: 20,
-      retryWrites: true
-    })
-    .then(() => {
-      _isDbConnected = true;
-      const sanitizedUri = (MONGODB_URI || '').replace(/:([^@]+)@/, ':****@');
-      logger.info(`✅ [MongoDB] Connected successfully to: ${sanitizedUri}`);
-    })
-    .catch((err) => {
-      _isDbConnected = false;
-      logger.warn(`⚠️ [MongoDB] Connection failed (${err.message}).`);
-      if (process.env.NODE_ENV !== 'test') {
-        const delayMs = Math.min(attempt * 5000, 30000);
-        logger.error(`CRITICAL: MongoDB is unavailable. Retrying in ${delayMs / 1000}s...`);
-        _mongoRetryTimer = setTimeout(() => connectMongoWithRetry(attempt + 1), delayMs);
-        if (_mongoRetryTimer.unref) _mongoRetryTimer.unref();
-      } else {
-        logger.info('💡 Test environment without active MongoDB URI yet.');
-      }
-    });
-}
-connectMongoWithRetry(1);
+// Kick off the first connect early; requests that arrive before it finishes will await it.
+connectDb();
 
 if (process.env.NODE_ENV !== 'test') {
   verifyMailTransport().then((status) => {
@@ -272,6 +239,23 @@ app.get('/ready', (req, res) => {
 if (!process.env.VERCEL) {
   startScheduledCleanup();
 }
+
+// Serverless has no long-lived timer, so Vercel Cron calls this instead (see "crons" in vercel.json).
+// Vercel sends `Authorization: Bearer <CRON_SECRET>`; without CRON_SECRET set, the endpoint stays disabled.
+app.get('/api/cron/cleanup', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  const auth = req.get('authorization') || '';
+  const expected = `Bearer ${secret || ''}`;
+  const ok =
+    !!secret &&
+    auth.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(auth), Buffer.from(expected));
+  if (!ok) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized', code: 'UNAUTHORIZED' });
+  }
+  const summary = await runCleanupPass();
+  return res.json({ ok: true, ...summary });
+});
 
 // ---------------- MOUNT MODULAR API ROUTERS ---------------- //
 app.use('/', require('./routes/auth'));

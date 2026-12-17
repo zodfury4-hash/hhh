@@ -2,7 +2,7 @@
 
 const Link = require('../models/Link');
 const memStore = require('../utils/memStore');
-const { isDbConnected, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
+const { dbOrMemory, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
 const { RESERVED_SLUGS } = require('../middleware/validation');
 const { inspectUrlSecurity } = require('../services/abuse-service');
 const { generateCryptoSlug } = require('../utils/slugGenerator');
@@ -87,7 +87,7 @@ async function shortenOnlineHandler(req, res) {
       }
     }
 
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       let clash = await Link.findOne({ slug: finalSlug });
       if (clash) {
         if (hasCustomSlug) {
@@ -191,7 +191,7 @@ async function shortenLegacyHandler(req, res) {
     const cleanShortUrl = localShort;
 
     let link = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       const clash = await Link.findOne({ slug: finalSlug });
       if (clash) {
         return res.status(409).json({ error: 'Back-half is already taken', code: 'SLUG_COLLISION' });
@@ -262,9 +262,10 @@ async function listLinksHandler(req, res) {
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
     let list = [];
 
-    if (isDbConnected()) {
-      const query = isAdmin ? {} : { ownerEmail: email };
-      list = await Link.find(query).sort({ createdAt: -1 });
+    if (dbOrMemory()) {
+      // Hide soft-deleted links; lean() + a cap so an admin view can't load the whole collection.
+      const query = isAdmin ? { isActive: { $ne: false } } : { ownerEmail: email, isActive: { $ne: false } };
+      list = await Link.find(query).sort({ createdAt: -1 }).limit(isAdmin ? 2000 : 5000).lean();
     } else if (isMemStoreAllowed()) {
       list = isAdmin ? memStore.links : memStore.links.filter((l) => l.ownerEmail === email);
     } else {

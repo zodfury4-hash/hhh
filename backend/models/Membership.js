@@ -40,6 +40,5 @@ const MembershipSchema = new mongoose.Schema(
 
 MembershipSchema.index({ workspaceId: 1, userId: 1 }, { unique: true });
 MembershipSchema.index({ workspaceId: 1, userEmail: 1 });
-MembershipSchema.index({ userId: 1 });
 
 module.exports = mongoose.models.Membership || mongoose.model('Membership', MembershipSchema);

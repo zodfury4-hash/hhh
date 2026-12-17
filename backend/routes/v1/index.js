@@ -7,7 +7,6 @@ const linksService = require('../../services/links.service');
 const ApiUsage = require('../../models/ApiUsage');
 const CustomDomain = require('../../models/CustomDomain');
 const memStore = require('../../utils/memStore');
-const mongoose = require('mongoose');
 const { getOpenApiSpec } = require('../../services/openapi.service');
 
 // Public OpenAPI 3.1 Spec Endpoint
@@ -16,8 +15,9 @@ router.get('/openapi.json', (req, res) => {
   return res.json(getOpenApiSpec());
 });
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../../middleware/dbCheck').dbOrMemory();
 }
 
 // Zod Validation Schemas
@@ -88,7 +88,7 @@ router.post('/links', apiKeyAuth('links:write'), idempotency(), validateBody(cre
       }
     });
   } catch (err) {
-    const status = err.code === 'SLUG_CONFLICT' ? 409 : 400;
+    const status = err.statusCode || (err.code === 'SLUG_CONFLICT' ? 409 : 400);
     return res.status(status).json({
       error: {
         code: err.code || 'BAD_REQUEST',
@@ -126,7 +126,7 @@ router.get('/links', apiKeyAuth('links:read'), async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,
@@ -152,7 +152,7 @@ router.get('/links/:slug', apiKeyAuth('links:read'), async (req, res) => {
       }
     });
   } catch (err) {
-    const status = err.code === 'NOT_FOUND' ? 404 : 500;
+    const status = err.statusCode || (err.code === 'NOT_FOUND' ? 404 : 500);
     return res.status(status).json({
       error: {
         code: err.code || 'INTERNAL_ERROR',
@@ -180,7 +180,7 @@ router.patch('/links/:slug', apiKeyAuth('links:write'), validateBody(updateLinkS
       }
     });
   } catch (err) {
-    const status = err.code === 'NOT_FOUND' ? 404 : 400;
+    const status = err.statusCode || (err.code === 'NOT_FOUND' ? 404 : 400);
     return res.status(status).json({
       error: {
         code: err.code || 'BAD_REQUEST',
@@ -207,7 +207,7 @@ router.delete('/links/:slug', apiKeyAuth('links:write'), async (req, res) => {
       }
     });
   } catch (err) {
-    const status = err.code === 'NOT_FOUND' ? 404 : 500;
+    const status = err.statusCode || (err.code === 'NOT_FOUND' ? 404 : 500);
     return res.status(status).json({
       error: {
         code: err.code || 'INTERNAL_ERROR',
@@ -239,7 +239,7 @@ router.get('/links/:slug/analytics', apiKeyAuth('analytics:read'), async (req, r
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,
@@ -265,7 +265,7 @@ router.get('/analytics', apiKeyAuth('analytics:read'), async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,
@@ -310,7 +310,7 @@ router.post('/qr', apiKeyAuth('qr:write'), async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,
@@ -344,7 +344,7 @@ router.get('/domains', apiKeyAuth('links:read'), async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,
@@ -388,7 +388,7 @@ router.get('/me', apiKeyAuth(), async (req, res) => {
       }
     });
   } catch (err) {
-    return res.status(500).json({
+    return res.status(err.statusCode || 500).json({
       error: {
         code: 'INTERNAL_ERROR',
         message: err.message,

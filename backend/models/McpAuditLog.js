@@ -93,7 +93,7 @@ const McpAuditLog = {
       try {
         await McpAuditLogModel.create(entry);
       } catch (_e) {}
-    } else {
+    } else if (require('../middleware/dbCheck').isMemStoreAllowed()) {
       memStore.mcpAuditLogs.push(entry);
     }
     return entry;

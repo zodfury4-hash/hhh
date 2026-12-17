@@ -1,13 +1,20 @@
-const mongoose = require('mongoose');
 const Link = require('../models/Link');
-const Click = require('../models/Click');
 const memStore = require('../utils/memStore');
 const slugAiService = require('../services/slugAiService');
-const slugGen = require('../utils/slugGenerator');
 const McpAuditLog = require('../models/McpAuditLog');
 
-function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+const linksService = require('../services/links.service');
+const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
+
+/** MCP routes are not behind /api requireDatabase: wait for Mongo, never write to RAM in production. */
+async function useDb() {
+  if (isDbConnected() || (await waitForDb())) return true;
+  if (isMemStoreAllowed()) return false;
+  throw createDbUnavailableError();
+}
+
+function normalizeSlug(slug) {
+  return String(slug || '').trim().toLowerCase();
 }
 
 const TOOL_DEFINITIONS = [
@@ -170,12 +177,12 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
         const limit = Math.min(Math.max(parseInt(params.limit, 10) || 50, 1), 200);
         const offset = Math.max(parseInt(params.offset, 10) || 0, 0);
         const query = { ownerEmail: userEmail, isActive: { $ne: false } };
-        if (params.tag) query.tag = params.tag;
+        if (typeof params.tag === 'string' && params.tag) query.tag = params.tag;
 
         let links = [];
         let total = 0;
 
-        if (isDbConnected()) {
+        if (await useDb()) {
           [links, total] = await Promise.all([
             Link.find(query).sort({ createdAt: -1 }).skip(offset).limit(limit).lean(),
             Link.countDocuments(query)
@@ -198,7 +205,7 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
             tag: l.tag || 'general',
             totalClicks: l.totalClicks || 0,
             shortUrl: `https://healink.store/${l.slug}`,
-            hasPassword: !!l.password,
+            hasPassword: !!(l.password || l.passwordHash),
             expiresAt: l.expiresAt || null,
             createdAt: l.createdAt
           }))
@@ -207,11 +214,11 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
       }
 
       case 'hea_get_link': {
-        const { slug } = params;
+        const slug = normalizeSlug(params.slug);
         if (!slug) throw new Error('slug parameter is required');
 
         let link = null;
-        if (isDbConnected()) {
+        if (await useDb()) {
           link = await Link.findOne({ slug, ownerEmail: userEmail, isActive: { $ne: false } }).lean();
         } else {
           link = (memStore.links || []).find((l) => l.slug === slug && (l.ownerEmail || '').toLowerCase() === userEmail && l.isActive !== false);
@@ -227,7 +234,7 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
           totalClicks: link.totalClicks || 0,
           shortUrl: `https://healink.store/${link.slug}`,
           qrUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://healink.store/${link.slug}`,
-          hasPassword: !!link.password,
+          hasPassword: !!(link.password || link.passwordHash),
           expiresAt: link.expiresAt || null,
           createdAt: link.createdAt
         };
@@ -240,79 +247,56 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
           throw new Error('Valid destination URL (http/https) is required');
         }
 
-        let slug = params.slug ? params.slug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') : '';
-        if (slug) {
-          const exists = isDbConnected()
-            ? await Link.findOne({ slug })
-            : (memStore.links || []).find((l) => l.slug === slug);
-          if (exists) throw new Error(`Slug '${slug}' is already in use`);
-        } else {
-          slug = slugGen.generateRandomSlug(6);
-        }
-
-        const linkDoc = {
-          slug,
-          dest,
-          title: title ? title.trim() : (slug ? `Link ${slug}` : 'Short Link'),
-          tag: tag ? tag.trim() : 'general',
-          ownerEmail: userEmail,
-          password: password ? password.trim() : undefined,
-          expiresAt: expiresAt ? new Date(expiresAt) : undefined,
-          totalClicks: 0,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        };
-
-        if (isDbConnected()) {
-          await Link.create(linkDoc);
-        } else {
-          if (!Array.isArray(memStore.links)) memStore.links = [];
-          memStore.links.push(linkDoc);
+        let created;
+        try {
+          created = await linksService.createLink({
+            dest,
+            slug: params.slug,
+            title: title ? title.trim() : undefined,
+            tag: tag ? tag.trim() : undefined,
+            password: password ? String(password).trim() : undefined, // stored as bcrypt hash only
+            expiresAt,
+            ownerEmail: userEmail
+          });
+        } catch (err) {
+          if (err.code === 'SLUG_CONFLICT') throw new Error(`Slug '${normalizeSlug(params.slug)}' is already in use`);
+          throw err;
         }
 
         result = {
           success: true,
-          shortUrl: `https://healink.store/${slug}`,
-          slug,
-          dest,
-          title: linkDoc.title,
-          tag: linkDoc.tag,
-          createdAt: linkDoc.createdAt
+          shortUrl: created.shortUrl,
+          slug: created.slug,
+          dest: created.dest,
+          title: created.title,
+          tag: created.tag,
+          createdAt: created.createdAt
         };
         break;
       }
 
       case 'hea_update_link': {
-        const { slug, dest, title, tag, password, expiresAt } = params;
+        const { dest, title, tag, password, expiresAt } = params;
+        const slug = normalizeSlug(params.slug);
         if (!slug) throw new Error('slug is required');
 
-        const updates = { updatedAt: new Date() };
+        const updates = {};
         if (dest !== undefined) {
           if (!/^https?:\/\//i.test(dest)) throw new Error('Invalid destination URL');
           updates.dest = dest;
         }
         if (title !== undefined) updates.title = title;
         if (tag !== undefined) updates.tag = tag;
-        if (password !== undefined) updates.password = password ? password.trim() : null;
-        if (expiresAt !== undefined) updates.expiresAt = expiresAt ? new Date(expiresAt) : null;
+        if (password !== undefined) updates.password = password ? String(password).trim() : null; // hashed by linksService
+        if (expiresAt !== undefined) updates.expiresAt = expiresAt || null;
 
-        let updated = null;
-        if (isDbConnected()) {
-          updated = await Link.findOneAndUpdate(
-            { slug, ownerEmail: userEmail, isActive: { $ne: false } },
-            { $set: updates },
-            { new: true }
-          ).lean();
-        } else {
-          const l = (memStore.links || []).find((item) => item.slug === slug && (item.ownerEmail || '').toLowerCase() === userEmail && item.isActive !== false);
-          if (l) {
-            Object.assign(l, updates);
-            updated = l;
-          }
+        let updated;
+        try {
+          updated = await linksService.updateLink({ slug, updates, ownerEmail: userEmail });
+        } catch (err) {
+          if (err.code === 'NOT_FOUND') throw new Error(`Link not found: ${slug}`);
+          throw err;
         }
-
-        if (!updated) throw new Error(`Link not found: ${slug}`);
 
         result = {
           success: true,
@@ -322,8 +306,8 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
             dest: updated.dest,
             title: updated.title,
             tag: updated.tag,
-            shortUrl: `https://healink.store/${updated.slug}`,
-            hasPassword: !!updated.password,
+            shortUrl: updated.shortUrl,
+            hasPassword: updated.hasPassword,
             expiresAt: updated.expiresAt,
             updatedAt: updated.updatedAt
           }
@@ -332,13 +316,13 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
       }
 
       case 'hea_delete_link': {
-        const { slug } = params;
+        const slug = normalizeSlug(params.slug);
         if (!slug) throw new Error('slug is required');
 
         let deleted = false;
-        if (isDbConnected()) {
+        if (await useDb()) {
           const res = await Link.updateOne(
-            { slug, ownerEmail: userEmail },
+            { slug, ownerEmail: userEmail, isActive: { $ne: false } },
             { $set: { isActive: false, deletedAt: new Date() } }
           );
           deleted = res.modifiedCount > 0;
@@ -361,58 +345,18 @@ async function executeTool({ toolName, params, user, token, clientInfo = {} }) {
 
       case 'hea_get_analytics': {
         const range = params.range || '7d';
-        const hours = range === '24h' ? 24 : range === '30d' ? 720 : range === '90d' ? 2160 : 168;
-        const since = new Date(Date.now() - hours * 60 * 60 * 1000);
-
-        const filter = { ownerEmail: userEmail, createdAt: { $gte: since } };
-        if (params.slug) filter.slug = params.slug;
-
-        let totalClicks = 0;
-        let uniqueVisitors = 0;
-        let topCountries = [];
-        let topReferrers = [];
-
-        if (isDbConnected()) {
-          const [totals, countries, referrers] = await Promise.all([
-            Click.aggregate([
-              { $match: filter },
-              { $group: { _id: null, total: { $sum: 1 }, ips: { $addToSet: '$ipHash' } } }
-            ]),
-            Click.aggregate([
-              { $match: filter },
-              { $group: { _id: '$country', count: { $sum: 1 } } },
-              { $sort: { count: -1 } },
-              { $limit: 5 }
-            ]),
-            Click.aggregate([
-              { $match: filter },
-              { $group: { _id: '$referrer', count: { $sum: 1 } } },
-              { $sort: { count: -1 } },
-              { $limit: 5 }
-            ])
-          ]);
-
-          if (totals.length > 0) {
-            totalClicks = totals[0].total;
-            uniqueVisitors = (totals[0].ips || []).length;
-          }
-          topCountries = countries.map((c) => ({ country: c._id || 'Unknown', clicks: c.count }));
-          topReferrers = referrers.map((r) => ({ referrer: r._id || 'Direct', clicks: r.count }));
-        } else {
-          // Fallback in memory
-          const clicks = (memStore.clicks || []).filter((c) => (c.ownerEmail || '').toLowerCase() === userEmail && new Date(c.createdAt) >= since);
-          totalClicks = clicks.length;
-          const ipSet = new Set(clicks.map((c) => c.ipHash));
-          uniqueVisitors = ipSet.size;
-        }
+        const slug = params.slug ? normalizeSlug(params.slug) : null;
+        const stats = slug
+          ? await linksService.getLinkAnalytics({ slug, ownerEmail: userEmail, range })
+          : await linksService.getAggregateAnalytics({ ownerEmail: userEmail, range });
 
         result = {
           range,
-          slug: params.slug || 'all',
-          totalClicks,
-          uniqueVisitors,
-          topCountries,
-          topReferrers
+          slug: slug || 'all',
+          totalClicks: stats.totalClicks,
+          uniqueVisitors: stats.uniqueVisitors,
+          topCountries: stats.topCountries.slice(0, 5).map((c) => ({ country: c.country, clicks: c.count })),
+          topReferrers: stats.topReferrers.slice(0, 5).map((r) => ({ referrer: r.referrer, clicks: r.count }))
         };
         break;
       }

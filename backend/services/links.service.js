@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 const Link = require('../models/Link');
 const memStore = require('../utils/memStore');
 const slugGen = require('../utils/slugGenerator');
@@ -6,15 +6,45 @@ const { eventsService } = require('./events');
 
 const { getLinkAnalyticsHelper, getAggregateAnalyticsHelper } = require('./links.analytics');
 
-function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
+
+/** true → use Mongo; false → in-memory store (tests / explicit fallback only); otherwise 503. */
+async function useDb() {
+  if (isDbConnected() || (await waitForDb())) return true;
+  if (isMemStoreAllowed()) return false;
+  throw createDbUnavailableError();
+}
+
+/** Older documents were saved without isTest, so "live" must match missing as well as false. */
+function testFilter(isTest) {
+  return isTest ? true : { $ne: true };
+}
+
+function normalizeSlug(slug) {
+  return String(slug || '').trim().toLowerCase();
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Link passcodes are stored only as bcrypt hashes (never plaintext). */
+async function hashLinkPassword(password) {
+  if (password === undefined || password === null || password === '') return null;
+  return bcrypt.hash(String(password), 10);
+}
+
+function isDuplicateKey(err) {
+  return err && (err.code === 11000 || err.code === 11001);
 }
 
 const linksService = {
   async createLink({ dest, slug, title, tag, password, expiresAt, maxClicks, utm, ownerEmail, isTest = false }) {
+    const db = await useDb();
     let finalSlug = slug ? slug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') : '';
+    const customSlug = !!finalSlug;
     if (finalSlug) {
-      const exists = isDbConnected()
+      const exists = db
         ? await Link.findOne({ slug: finalSlug })
         : (memStore.links || []).find((l) => l.slug === finalSlug);
       if (exists) {
@@ -32,7 +62,8 @@ const linksService = {
       title: (title || `Link ${finalSlug}`).trim(),
       tag: (tag || 'general').trim(),
       ownerEmail: ownerEmail.toLowerCase().trim(),
-      password: password || undefined,
+      password: null,
+      passwordHash: (await hashLinkPassword(password)) || undefined,
       expiresAt: expiresAt ? new Date(expiresAt) : undefined,
       maxClicks: typeof maxClicks === 'number' ? maxClicks : undefined,
       utm: utm || undefined,
@@ -45,8 +76,22 @@ const linksService = {
       updatedAt: new Date()
     };
 
-    if (isDbConnected()) {
-      await Link.create(doc);
+    if (db) {
+      // The unique index on slug is the real guard (the findOne above can race).
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await Link.create(doc);
+          break;
+        } catch (err) {
+          if (!isDuplicateKey(err)) throw err;
+          if (customSlug || attempt >= 4) {
+            const conflict = new Error(`Slug '${doc.slug}' is already taken.`);
+            conflict.code = 'SLUG_CONFLICT';
+            throw conflict;
+          }
+          doc.slug = slugGen.generateRandomSlug(6); // random slug collided: try another
+        }
+      }
     } else {
       if (!Array.isArray(memStore.links)) memStore.links = [];
       memStore.links.push(doc);
@@ -71,7 +116,7 @@ const linksService = {
       title: doc.title,
       tag: doc.tag,
       isTest: doc.isTest,
-      hasPassword: !!doc.password,
+      hasPassword: !!(doc.password || doc.passwordHash),
       expiresAt: doc.expiresAt || null,
       maxClicks: doc.maxClicks || null,
       totalClicks: 0,
@@ -83,19 +128,21 @@ const linksService = {
     const lim = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
     const email = ownerEmail.toLowerCase().trim();
 
-    if (isDbConnected()) {
+    if (await useDb()) {
       const query = {
         ownerEmail: email,
         isActive: { $ne: false },
-        isTest: !!isTest
+        isTest: testFilter(isTest)
       };
 
-      if (tag) query.tag = tag;
-      if (search) {
+      // Query-string values may arrive as arrays/objects (?tag[$ne]=x); only plain strings are used.
+      if (typeof tag === 'string' && tag) query.tag = tag;
+      if (typeof search === 'string' && search.trim()) {
+        const pattern = escapeRegex(search.trim().slice(0, 100));
         query.$or = [
-          { slug: { $regex: search, $options: 'i' } },
-          { title: { $regex: search, $options: 'i' } },
-          { dest: { $regex: search, $options: 'i' } }
+          { slug: { $regex: pattern, $options: 'i' } },
+          { title: { $regex: pattern, $options: 'i' } },
+          { dest: { $regex: pattern, $options: 'i' } }
         ];
       }
 
@@ -138,8 +185,8 @@ const linksService = {
     let all = (memStore.links || []).filter(
       (l) => (l.ownerEmail || '').toLowerCase() === email && l.isActive !== false && !!l.isTest === !!isTest
     );
-    if (tag) all = all.filter((l) => l.tag === tag);
-    if (search) {
+    if (typeof tag === 'string' && tag) all = all.filter((l) => l.tag === tag);
+    if (typeof search === 'string' && search) {
       const s = search.toLowerCase();
       all = all.filter((l) => (l.slug || '').includes(s) || (l.title || '').toLowerCase().includes(s) || (l.dest || '').toLowerCase().includes(s));
     }
@@ -168,7 +215,7 @@ const linksService = {
         tag: l.tag || 'general',
         isTest: !!l.isTest,
         totalClicks: l.totalClicks || 0,
-        hasPassword: !!l.password,
+        hasPassword: !!(l.password || l.passwordHash),
         expiresAt: l.expiresAt || null,
         createdAt: l.createdAt
       })),
@@ -179,10 +226,11 @@ const linksService = {
 
   async getLink({ slug, ownerEmail, isTest = false }) {
     const email = ownerEmail.toLowerCase().trim();
+    slug = normalizeSlug(slug);
     let link = null;
 
-    if (isDbConnected()) {
-      link = await Link.findOne({ slug, ownerEmail: email, isActive: { $ne: false }, isTest: !!isTest }).lean();
+    if (await useDb()) {
+      link = await Link.findOne({ slug, ownerEmail: email, isActive: { $ne: false }, isTest: testFilter(isTest) }).lean();
     } else {
       link = (memStore.links || []).find(
         (l) => l.slug === slug && (l.ownerEmail || '').toLowerCase() === email && l.isActive !== false && !!l.isTest === !!isTest
@@ -213,18 +261,24 @@ const linksService = {
 
   async updateLink({ slug, updates, ownerEmail, isTest = false }) {
     const email = ownerEmail.toLowerCase().trim();
+    slug = normalizeSlug(slug);
+    const db = await useDb();
     const allowed = {};
     if (updates.dest !== undefined) allowed.dest = updates.dest;
     if (updates.title !== undefined) allowed.title = updates.title;
     if (updates.tag !== undefined) allowed.tag = updates.tag;
-    if (updates.password !== undefined) allowed.password = updates.password || null;
+    if (updates.password !== undefined) {
+      // Store only the bcrypt hash; clear any legacy plaintext value.
+      allowed.passwordHash = await hashLinkPassword(updates.password);
+      allowed.password = null;
+    }
     if (updates.expiresAt !== undefined) allowed.expiresAt = updates.expiresAt ? new Date(updates.expiresAt) : null;
     allowed.updatedAt = new Date();
 
     let updated = null;
-    if (isDbConnected()) {
+    if (db) {
       updated = await Link.findOneAndUpdate(
-        { slug, ownerEmail: email, isActive: { $ne: false }, isTest: !!isTest },
+        { slug, ownerEmail: email, isActive: { $ne: false }, isTest: testFilter(isTest) },
         { $set: allowed },
         { new: true }
       ).lean();
@@ -260,11 +314,12 @@ const linksService = {
 
   async deleteLink({ slug, ownerEmail, isTest = false }) {
     const email = ownerEmail.toLowerCase().trim();
+    slug = normalizeSlug(slug);
     let deleted = false;
 
-    if (isDbConnected()) {
+    if (await useDb()) {
       const res = await Link.updateOne(
-        { slug, ownerEmail: email, isTest: !!isTest },
+        { slug, ownerEmail: email, isActive: { $ne: false }, isTest: testFilter(isTest) },
         { $set: { isActive: false, deletedAt: new Date() } }
       );
       deleted = res.modifiedCount > 0;
@@ -288,11 +343,13 @@ const linksService = {
   },
 
   async getLinkAnalytics({ slug, ownerEmail, range = '7d', isTest = false }) {
-    return getLinkAnalyticsHelper({ slug, ownerEmail, range, isTest, isDbConnected });
+    const db = await useDb();
+    return getLinkAnalyticsHelper({ slug: normalizeSlug(slug), ownerEmail, range, isTest, isDbConnected: () => db });
   },
 
   async getAggregateAnalytics({ ownerEmail, range = '7d', isTest = false }) {
-    return getAggregateAnalyticsHelper({ ownerEmail, range, isTest, isDbConnected });
+    const db = await useDb();
+    return getAggregateAnalyticsHelper({ ownerEmail, range, isTest, isDbConnected: () => db });
   }
 };
 

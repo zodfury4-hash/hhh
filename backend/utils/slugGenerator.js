@@ -5,8 +5,9 @@ const memStore = require('./memStore');
 // Base58-like alphanumeric charset (avoids ambiguous characters: 0, O, I, l)
 const ALPHABET = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 /**

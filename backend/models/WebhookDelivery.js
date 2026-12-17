@@ -107,7 +107,7 @@ const WebhookDelivery = {
 
     if (isDbConnected()) {
       await WebhookDeliveryModel.create(doc);
-    } else {
+    } else if (require('../middleware/dbCheck').isMemStoreAllowed()) {
       memStore.webhookDeliveries.unshift(doc);
       if (memStore.webhookDeliveries.length > 500) {
         memStore.webhookDeliveries.pop();

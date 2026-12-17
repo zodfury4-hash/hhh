@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
 const { authMiddleware } = require('../middleware/auth');
 const Link = require('../models/Link');
 const Click = require('../models/Click');
 const memStore = require('../utils/memStore');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 function escapeCsv(val) {

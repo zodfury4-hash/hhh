@@ -60,7 +60,6 @@ const bioPageSchema = new mongoose.Schema({
   }
 });
 
-bioPageSchema.index({ slug: 1 }, { unique: true });
 bioPageSchema.index({ ownerEmail: 1, slug: 1 });
 bioPageSchema.index({ ownerEmail: 1, createdAt: -1 });
 

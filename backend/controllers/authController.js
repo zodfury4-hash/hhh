@@ -3,7 +3,7 @@
 const config = require('../config');
 const User = require('../models/User');
 const memStore = require('../utils/memStore');
-const { isDbConnected, isMemStoreAllowed } = require('../middleware/dbCheck');
+const { isDbConnected, dbOrMemory, isMemStoreAllowed } = require('../middleware/dbCheck');
 const { clearAuthCookies } = require('../middleware/auth');
 const { recordAuditLog } = require('../services/auditService');
 
@@ -39,7 +39,7 @@ async function logoutHandler(req, res) {
   try {
     if (req.user && req.user.email) {
       const cleanEmail = req.user.email.toLowerCase().trim();
-      if (isDbConnected()) {
+      if (dbOrMemory()) {
         await User.updateOne({ email: cleanEmail }, { $inc: { tokenVersion: 1 } });
       } else if (isMemStoreAllowed()) {
         const u = memStore.users.find((x) => x.email === cleanEmail);
@@ -64,7 +64,7 @@ async function logoutHandler(req, res) {
 async function getMeHandler(req, res) {
   try {
     let user = null;
-    if (isDbConnected()) {
+    if (dbOrMemory()) {
       user = await User.findOne({ email: req.user.email }).select(
         '-password -verificationCode -verificationCodeHash -resetPasswordCode -resetPasswordCodeHash'
       );

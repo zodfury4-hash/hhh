@@ -3,8 +3,9 @@ const router = express.Router();
 
 const BioPage = require('../models/BioPage');
 const memStore = require('../utils/memStore');
-const { isDbConnected, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
+const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
 const { authMiddleware } = require('../middleware/auth');
+const { runInBackground } = require('../utils/background');
 const { validate, bioPageSchema } = require('../middleware/validation');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 
@@ -193,14 +194,12 @@ router.get(['/m/:slug', '/bio/:slug'], async (req, res) => {
     const slug = req.params.slug.toLowerCase().trim();
     let bio = null;
 
+    await waitForDb(); // public route: survive cold starts instead of 503
+
     if (isDbConnected()) {
       bio = await BioPage.findOne({ slug });
       if (bio) {
-        setImmediate(async () => {
-          try {
-            await BioPage.updateOne({ slug }, { $inc: { views: 1 } });
-          } catch (e) {}
-        });
+        runInBackground(() => BioPage.updateOne({ slug }, { $inc: { views: 1 } }));
       }
     } else if (isMemStoreAllowed()) {
       bio = memStore.bios.find((b) => b.slug === slug);

@@ -10,8 +10,9 @@ if (!memStore.memberships) memStore.memberships = [];
 if (!memStore.invites) memStore.invites = [];
 if (!memStore.auditLogs) memStore.auditLogs = [];
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('./dbCheck').dbOrMemory();
 }
 
 /**
@@ -31,7 +32,9 @@ async function requireWorkspace(req, res, next) {
     const email = req.user.email.toLowerCase().trim();
     const userId = req.user._id || req.user.id || email;
     const isPlatformAdmin = req.user.role === 'admin' || req.user.isAdmin;
-    const requestedWsId = req.headers['x-workspace-id'] || req.query.workspaceId || (req.body && req.body.workspaceId);
+    const rawWsId = req.headers['x-workspace-id'] || req.query.workspaceId || (req.body && req.body.workspaceId);
+    // Only plain strings reach Mongo (arrays/objects from ?workspaceId[..]= crashed .toLowerCase()).
+    const requestedWsId = typeof rawWsId === 'string' ? rawWsId.trim() : '';
 
     let workspace = null;
     let membership = null;

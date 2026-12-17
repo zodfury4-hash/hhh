@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { runInBackground } = require('../utils/background');
 const dns = require('dns');
 const net = require('net');
 const http = require('http');
@@ -265,8 +266,8 @@ const eventsService = {
 
       if (active.length === 0) return;
 
-      // Dispatch asynchronously without blocking caller
-      setImmediate(async () => {
+      // Dispatch asynchronously without blocking caller (Vercel-safe: kept alive via waitUntil)
+      runInBackground(async () => {
         for (const integ of active) {
           try {
             await this.dispatchToIntegration(integ.integrationId, event, data, userEmail);

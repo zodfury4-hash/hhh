@@ -8,8 +8,9 @@ const { fetchSafePageMetadata } = require('./pageMetadataService');
 const { complete, isAiConfigured } = require('./llm');
 const memStore = require('../utils/memStore');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 const slugCandidateSchema = z.object({

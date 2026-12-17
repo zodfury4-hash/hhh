@@ -1,8 +1,8 @@
 'use strict';
 
 const express = require('express');
-const router = express.Router();
 const mongoose = require('mongoose');
+const router = express.Router();
 const { z } = require('zod');
 
 const Link = require('../models/Link');
@@ -16,8 +16,9 @@ const { getEntitlements } = require('../config/plans');
 const HOUR_MS = 3600000;
 const DAY_MS = 86400000;
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 // ---------------------------------------------------------------------------
@@ -108,11 +109,22 @@ function getShortBaseUrl(req) {
 // ---------------------------------------------------------------------------
 // Data layer — MongoDB (aggregations, all in parallel)
 // ---------------------------------------------------------------------------
+/**
+ * workspaceId is a Mixed field: older rows hold an ObjectId, newer code may store the string id.
+ * Mixed is never cast by Mongoose, so match both forms instead of silently returning nothing.
+ */
+function workspaceIdMatch(id) {
+  const str = String(id);
+  return mongoose.isValidObjectId(str) && /^[a-f0-9]{24}$/i.test(str)
+    ? { $in: [str, new mongoose.Types.ObjectId(str)] }
+    : str;
+}
+
 async function fetchStatsFromDb(ctx) {
   const { email, isAdmin, workspaceId, now, sinceDate, clampedSince, previousSince, tz, isHourly } = ctx;
 
   const linkQuery = isAdmin ? {} : { ownerEmail: email };
-  if (workspaceId) linkQuery.workspaceId = workspaceId;
+  if (workspaceId) linkQuery.workspaceId = workspaceIdMatch(workspaceId);
 
   const ownerMatch = isAdmin ? {} : { ownerEmail: email };
   const notBot = { isBot: { $ne: true } };
@@ -231,7 +243,16 @@ async function fetchStatsFromDb(ctx) {
     recentP,
     Link.countDocuments(linkQuery),
     Link.countDocuments({ ...linkQuery, createdAt: { $lt: sinceDate } }),
-    Link.find(linkQuery).select('totalScans scans -_id').lean(),
+    // Sum QR scans in MongoDB instead of loading every link into memory
+    Link.aggregate([
+      { $match: linkQuery },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: { $cond: [{ $gt: ['$totalScans', 0] }, '$totalScans', { $ifNull: ['$scans', 0] }] } }
+        }
+      }
+    ]),
     Notification.countDocuments({ ownerEmail: email, readAt: null })
       .exec()
       .catch(() => 0)
@@ -255,7 +276,7 @@ async function fetchStatsFromDb(ctx) {
   return {
     totalLinks,
     previousLinksCount,
-    totalQrScans: scanDocs.reduce((s, l) => s + (l.totalScans || l.scans || 0), 0),
+    totalQrScans: (scanDocs[0] && scanDocs[0].total) || 0,
     current: { human: totals.human, bot: totals.bot, qr: totals.qr, uniques: firstN(f.uniques) },
     prev: { human: p.clicks, uniques: p.uniques },
     timeseries: new Map((f.timeseries || []).map((r) => [r._id, { clicks: r.clicks, uniques: r.uniques }])),

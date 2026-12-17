@@ -3,8 +3,9 @@ const crypto = require('crypto');
 const memStore = require('../utils/memStore');
 const { encrypt, decrypt, maskSecret } = require('../utils/cryptoEnc');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 const integrationSchema = new mongoose.Schema(

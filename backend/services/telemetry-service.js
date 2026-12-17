@@ -158,7 +158,7 @@ function parseReferrer(rawReferer = '') {
 }
 
 /**
- * Record a click in the background (called via setImmediate so 302 redirect is instantaneous)
+ * Record a click in the background (called via runInBackground so the 302 redirect is instantaneous)
  */
 async function recordClick({ link, slug, req, isQr = false, skipCounterIncrement = false }) {
   try {
@@ -197,6 +197,7 @@ async function recordClick({ link, slug, req, isQr = false, skipCounterIncrement
       referrer,
       isBot,
       isQr: !!isQr,
+      isTest: !!link?.isTest,
       utmSource,
       utmMedium,
       utmCampaign,

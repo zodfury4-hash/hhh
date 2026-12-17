@@ -23,8 +23,9 @@ if (!memStore.memberships) memStore.memberships = [];
 if (!memStore.invites) memStore.invites = [];
 if (!memStore.auditLogs) memStore.auditLogs = [];
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 function hashToken(raw) {
@@ -580,11 +581,25 @@ router.post('/api/invites/accept', authMiddleware, async (req, res, next) => {
 
     let membership = null;
     if (isDbConnected()) {
+      const previous = await Membership.findOne({ workspaceId: wsId, userId }).lean();
       membership = await Membership.findOneAndUpdate(
         { workspaceId: wsId, userId },
         { userEmail: email, role: invite.role, status: 'active' },
         { upsert: true, new: true, setDefaultsOnInsert: true }
       );
+
+      // Seat-limit race: two invites accepted at the same moment both passed the count above.
+      // Re-count after the write and undo this seat if the workspace is now over its limit.
+      const activeAfter = await Membership.countDocuments({ workspaceId: wsId, status: 'active' });
+      if (seatLimit > 0 && activeAfter > seatLimit && !(previous && previous.status === 'active')) {
+        if (previous) {
+          await Membership.updateOne({ _id: previous._id }, { $set: { status: previous.status, role: previous.role } });
+        } else {
+          await Membership.deleteOne({ _id: membership._id });
+        }
+        assertWithinLimit({ ...entitlements, seats: seatLimit }, 'seats', seatLimit);
+      }
+
       invite.acceptedAt = new Date();
       await invite.save();
     } else {

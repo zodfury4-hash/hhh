@@ -13,8 +13,9 @@ const { normalizeDomain, verifyDomainDns } = require('../services/dns-service');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const { createNotification } = require('../services/notificationService');
 
+// true = MongoDB, false = in-memory (tests only); throws 503 instead of silently writing to RAM in production.
 function isDbConnected() {
-  return mongoose.connection.readyState === 1;
+  return require('../middleware/dbCheck').dbOrMemory();
 }
 
 function generateVerificationToken() {

@@ -76,8 +76,5 @@ const WorkspaceSchema = new mongoose.Schema(
   }
 );
 
-WorkspaceSchema.index({ ownerId: 1 });
-WorkspaceSchema.index({ ownerEmail: 1 });
-WorkspaceSchema.index({ parentWorkspaceId: 1 });
 
 module.exports = mongoose.models.Workspace || mongoose.model('Workspace', WorkspaceSchema);
