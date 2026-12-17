@@ -860,13 +860,21 @@ export function renderHome(container) {
     `;
   }
 
-  // Range selector listener
+  // Range selector listeners (Topbar + Overview synced)
   const selRange = $('#homeOverviewRangeSelect');
+  const topbarRange = $('#topbarRangeSelect');
+  const syncRange = (val) => {
+    if (selRange) selRange.value = val;
+    if (topbarRange) topbarRange.value = val;
+    loadDashboardSummary(val, { showLoader: true });
+  };
   if (selRange) {
     selRange.value = currentRange;
-    selRange.onchange = e => {
-      loadDashboardSummary(e.target.value, { showLoader: true });
-    };
+    selRange.onchange = e => syncRange(e.target.value);
+  }
+  if (topbarRange) {
+    topbarRange.value = currentRange;
+    topbarRange.onchange = e => syncRange(e.target.value);
   }
 
   // Initial load

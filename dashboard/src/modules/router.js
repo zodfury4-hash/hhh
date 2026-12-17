@@ -115,6 +115,11 @@ export function navigate(tab, param) {
     }
   }
 
+  const topbarRangeWrap = $('#topbarRangeWrap');
+  if (topbarRangeWrap) {
+    topbarRangeWrap.style.display = (tab === 'home') ? 'inline-flex' : 'none';
+  }
+
   const pane = $('#appMainPane');
 
   if (!pane) return;
