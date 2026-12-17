@@ -1,10 +1,50 @@
-import {
-  $, $$, state, cleanSafeStr, getStoredPages, getAuthToken, handleUnauthorizedSession,
-  deletePage, syncPagesFromServer, toast, copy
-} from './state.js';
-import { navigate } from './router.js';
+import { $, $$, state, getStoredPages, toast } from './state.js';
+import bioLib from '../../../backend/utils/bioPage.js';
+import { openBioEditor, bioApi, flushActiveBioEditor } from './bioEditor.js';
 
-export function renderPages(container, initialMode) {
+const esc = bioLib.escapeHtml;
+
+/*
+ * Bio Pages flow (same steps as a modern link-in-bio builder):
+ *   1. Claim your page URL  →  2. Pick a goal  →  3. Template or start from scratch
+ *   4. Editor (Build / Design, autosaved draft)  →  5. Publish changes
+ * The page stays private (draft) until the first Publish.
+ */
+const session = { mode: 'list', slug: null, goal: '', category: null };
+
+const GOALS = [
+  { id: 'audience', icon: '📣', title: 'Grow my audience', desc: 'Creators, artists and influencers', category: 'Creator & Music' },
+  { id: 'sell', icon: '🛍️', title: 'Sell products', desc: 'Shops, brands and ecommerce', category: 'Retail & Ecommerce' },
+  { id: 'business', icon: '🏢', title: 'Promote my business', desc: 'Services, hotels, agencies', category: 'Business & Hospitality' },
+  { id: 'food', icon: '🍽️', title: 'Restaurant or café', desc: 'Menus, orders and bookings', category: 'Food & Drink' },
+  { id: 'fitness', icon: '💪', title: 'Health & fitness', desc: 'Coaches, gyms and wellness', category: 'Health & Fitness' },
+  { id: 'tech', icon: '💻', title: 'Tech or product launch', desc: 'Apps, startups and Web3', category: 'Tech & Web3' },
+  { id: 'other', icon: '✨', title: 'Something else', desc: 'Show me all templates', category: 'All templates' }
+];
+
+/** Re-render after a background sync, but never interrupt the create flow or the editor. */
+export function refreshPagesView(container) {
+  if (session.mode === 'list') renderPages(container, 'list');
+}
+
+export { flushActiveBioEditor };
+
+export function renderPages(container, initialMode, param) {
+  if (initialMode === 'edit' && param) {
+    session.mode = 'editor';
+    session.slug = String(param);
+  } else if (initialMode) {
+    session.mode = initialMode === 'catalog' && !session.slug ? 'claim' : initialMode;
+  } else if (param === 'create') {
+    session.mode = 'claim';
+    session.slug = null;
+    session.goal = '';
+  } else if (typeof param === 'string' && param.indexOf('edit:') === 0) {
+    session.mode = 'editor';
+    session.slug = param.slice(5);
+  } else {
+    session.mode = 'list';
+  }
 
   function isHexLight(hex) {
     if (!hex || typeof hex !== "string") return false;
@@ -26,9 +66,7 @@ export function renderPages(container, initialMode) {
 
   const origin = window.location.origin;
 
-  let mode = initialMode || (pages.length === 0 ? 'catalog' : 'list');
-
-  let activeCategory = 'All templates';
+  let activeCategory = session.category || 'All templates';
 
   // 12 High-Converting Diverse Industry Templates
 
@@ -564,11 +602,6 @@ export function renderPages(container, initialMode) {
 
   ];
 
-  let selectedTemplate = templates[0];
-
-  let qrColor = '#00c6ff';
-
-  let chosenDomain = 'healink.store';
 
   // SVG Social Icons Helper
 
@@ -1013,936 +1046,530 @@ export function renderPages(container, initialMode) {
     `;
 
   }
+  /* ------------------------------------------------------------------ */
+  /* Shared bits                                                          */
+  /* ------------------------------------------------------------------ */
 
-  function renderView() {
+  const STEPS = ['Claim URL', 'Your goal', 'Template', 'Build & publish'];
 
-    pages = getStoredPages();
+  function stepsBar(active) {
+    return `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;">
+        ${STEPS.map((s, i) => `
+          <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;
+            background:${i === active ? '#0070f3' : i < active ? '#e0f2fe' : '#f1f5f9'};
+            color:${i === active ? '#ffffff' : i < active ? '#0369a1' : '#64748b'};">
+            <b style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:${i === active ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'};">${i < active ? '✓' : i + 1}</b>${s}
+          </span>`).join('')}
+      </div>`;
+  }
 
-    // 1. STEP 1: TEMPLATE CATALOG (Matching media_1793732573801_be66eb25.png)
-
-    if (mode === 'catalog') {
-
-      const categories = [
-
-        'All templates',
-
-        'Business & Hospitality',
-
-        'Food & Drink',
-
-        'Creator & Music',
-
-        'Retail & Ecommerce',
-
-        'Health & Fitness',
-
-        'Tech & Web3'
-
-      ];
-
-      const filtered = activeCategory === 'All templates'
-
-        ? templates
-
-        : templates.filter(t => t.category === activeCategory);
-
-      container.innerHTML = `
-
-        <div class="view-header">
-
-          <div>
-
-            <h2 style="margin:0 0 4px;font-size:24px;">Choose a Template for Your Page</h2>
-
-            <p style="color:#94a3b8;font-size:14px;margin:0;">Select a professionally crafted layout to showcase your links and brand.</p>
-
-          </div>
-
-          ${pages.length > 0 ? `<button class="sso-btn" style="width:auto;padding:8px 18px;" id="btnReturnToPageList">← Back to My Pages</button>` : ''}
-
+  // NOTE: the dashboard hides every `.view-header` (the top bar shows the title), so the
+  // create flow uses its own header row.
+  function flowHeader(title, subtitle, backLabel) {
+    return `
+      <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:0 0 16px;">
+        ${backLabel ? `<button class="sso-btn" id="btnFlowBack" style="width:auto;padding:8px 16px;flex-shrink:0;">${backLabel}</button>` : ''}
+        <div style="min-width:0;">
+          <h2 style="margin:0 0 4px;font-size:22px;color:#0b132b;">${title}</h2>
+          <p style="color:#64748b;font-size:14px;margin:0;">${subtitle}</p>
         </div>
+      </div>`;
+  }
 
-        <!-- Template Filter Pills (Matching Bitly category filters) -->
+  function goToList() {
+    session.mode = 'list';
+    session.slug = null;
+    session.goal = '';
+    session.category = null;
+    renderView();
+  }
 
-        <div class="bio-cat-pills-bar" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;margin:0 0 20px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
-          ${pages.length > 0 ? `<button class="sso-btn" style="width:auto;padding:7px 16px;white-space:nowrap;font-size:13px;margin-right:8px;border-radius:99px;" id="btnReturnToPageList">← Back to My Pages</button>` : ''}
+  function openEditor(slug, opts = {}) {
+    session.mode = 'editor';
+    session.slug = slug;
+    openBioEditor(container, slug, {
+      themes: templates,
+      ...opts,
+      onExit: () => {
+        goToList();
+        // refresh statuses/views after editing
+        import('./state.js').then((m) => m.syncPagesFromServer()).then(() => {
+          if (session.mode === 'list') renderView();
+        }).catch(() => {});
+      },
+      onPublished: (p) => {
+        const i = state.cachedBios.findIndex((b) => b && b.slug === p.slug);
+        const summary = { ...p, id: p.id || p._id || p.slug };
+        if (i >= 0) state.cachedBios[i] = { ...state.cachedBios[i], ...summary };
+      }
+    });
+  }
 
-          ${categories.map(cat => `
+  function suggestedSlug() {
+    const u = state.appUser || {};
+    const base = (u.name || (u.email || '').split('@')[0] || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40);
+    return base.length >= 3 ? base : '';
+  }
 
-            <button class="home-type-tab ${activeCategory === cat ? 'active' : ''} filter-cat-btn" style="white-space:nowrap;padding:7px 18px;font-size:13px;" data-cat="${cat}">
+  /* ------------------------------------------------------------------ */
+  /* Step 1: claim the URL                                               */
+  /* ------------------------------------------------------------------ */
 
-              ${cat} ${cat === 'All templates' ? `(${templates.length})` : ''}
-
-            </button>
-
-          `).join('')}
-
+  function renderClaim() {
+    const host = window.location.host || 'healink.store';
+    container.innerHTML = `
+      ${flowHeader('Create a new page', 'First, claim the link people will use to visit your page.', '← My Pages')}
+      ${stepsBar(0)}
+      <div style="max-width:620px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(15,23,42,0.05);">
+        <h3 style="margin:0 0 6px;font-size:18px;color:#0b132b;">Claim your page URL</h3>
+        <p style="margin:0 0 18px;color:#64748b;font-size:13.5px;line-height:1.6;">Pick something short and easy to remember — like your name or brand. You can share it in your social bios, QR codes and anywhere else.</p>
+        <label for="claimSlugInput" style="display:block;font-size:12.5px;font-weight:600;color:#475569;margin-bottom:6px;">Page URL</label>
+        <div style="display:flex;align-items:stretch;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;" id="claimBox">
+          <span style="display:flex;align-items:center;padding:0 12px;background:#f8fafc;color:#64748b;font-size:14px;font-weight:600;border-right:1px solid #e2e8f0;white-space:nowrap;">${esc(host)}/m/</span>
+          <input id="claimSlugInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" value="${esc(suggestedSlug())}" placeholder="your-name"
+            style="flex:1;min-width:0;border:0;outline:none;padding:13px 12px;font-size:15px;font-weight:600;color:#0b132b;background:transparent;font-family:inherit;">
         </div>
-
-        <!-- 12 Smartphone-Styled Template Cards Grid -->
-
-        <div class="template-grid" id="templateGrid">
-
-          ${filtered.map(t => {
-            const isLight = isTemplateLight(t);
-            const cardBg = t.bgColor || (isLight ? "#ffffff" : "#0f172a");
-            const footerBg = isLight
-              ? `linear-gradient(180deg, ${t.bgColor} 0%, ${t.cardBg || "#ffffff"} 100%)`
-              : `linear-gradient(180deg, ${t.bgColor} 0%, ${t.cardBg || "#111827"} 100%)`;
-            const titleColor = isLight ? (t.textColor || "#1e293b") : "#ffffff";
-            const descColor = isLight ? "#64748b" : "#94a3b8";
-            const badgeBg = isLight ? `${t.accent}14` : `${t.accent}1a`;
-            const badgeBorder = isLight ? `${t.accent}30` : `${t.accent}38`;
-            const cardBorder = isLight ? `${t.accent}30` : `${t.accent}33`;
-            const btnShadow = t.btnShadow && t.btnShadow !== "none"
-              ? t.btnShadow
-              : `0 4px 16px ${t.accent}35`;
-
-            return `
-            <div class="template-card ${isLight ? "template-card-light" : "template-card-dark"}" data-id="${t.id}" style="--tmpl-accent:${t.accent}; --tmpl-border:${cardBorder}; --tmpl-hover-shadow:${t.accent}38; --tmpl-footer-bg:${footerBg}; --tmpl-card-bg:${cardBg}; --tmpl-divider:${isLight ? t.accent + "20" : "rgba(255,255,255,0.08)"}; border:1.5px solid ${cardBorder}; background:${cardBg}; box-shadow: 0 10px 28px ${t.accent}12, 0 2px 6px rgba(0,0,0,0.04);">
-              ${renderPhonePreview(t, false)}
-              <div class="template-card-footer" style="background:${footerBg} !important; border-top: 1px solid ${isLight ? t.accent + "20" : "rgba(255,255,255,0.08)"};">
-                <div>
-                  <span class="template-badge-pill" style="font-size:10px;font-weight:800;color:${t.accent};background:${badgeBg};border:1px solid ${badgeBorder};padding:3px 8px;border-radius:6px;letter-spacing:1px;text-transform:uppercase;display:inline-block;margin-bottom:6px;">${t.badge}</span>
-                  <h4 style="margin:4px 0 6px;color:${titleColor};font-size:16px;font-weight:700;letter-spacing:-0.01em;">${t.title}</h4>
-                  <p style="font-size:12px;color:${descColor};line-height:1.45;margin:0 0 14px;">${t.desc}</p>
-                </div>
-                <button class="auth-submit-btn btn-use-template" data-id="${t.id}" style="width:100%;margin:0;padding:10px 14px;font-size:13px;font-weight:700;background:${t.btnBg};color:${t.btnColor};box-shadow:${btnShadow};border:none;border-radius:9999px;cursor:pointer;">
-                  Use this template →
-                </button>
-              </div>
-            </div>
-            `;
-          }).join('')}
-
-        </div>
-
-      `;
-
-      const returnBtn = $('#btnReturnToPageList');
-
-      if (returnBtn) returnBtn.onclick = () => { mode = 'list'; renderView(); };
-
-      $$('.filter-cat-btn').forEach(btn => {
-
-        btn.onclick = () => {
-
-          activeCategory = btn.dataset.cat;
-
-          renderView();
-
-        };
-
-      });
-
-      $$('.template-card').forEach(card => {
-
-        card.onclick = (e) => {
-
-          const tid = card.dataset.id;
-
-          const chosen = templates.find(t => t.id === tid) || templates[0];
-
-          selectedTemplate = chosen;
-
-          qrColor = '#00c6ff';
-
-          mode = 'configure';
-
-          renderView();
-
-        };
-
-      });
-
-      return;
-
-    }
-
-    // 2. STEP 2: CONFIGURE HOW TO SHARE YOUR PAGE (Matching media_1793732605595_59cfbafd.png in Website Cyber Theme)
-
-    if (mode === 'configure') {
-
-      const initialSlug = selectedTemplate.id.replace(/_/g, '-');
-
-      const initialTitle = selectedTemplate.title;
-
-      const initialTagline = selectedTemplate.tagline;
-
-      const initialBtn1 = selectedTemplate.btn1Text;
-
-      const initialBtn2 = selectedTemplate.btn2Text;
-
-      container.innerHTML = `
-
-        <div class="view-header">
-
-          <div style="display:flex;align-items:center;gap:14px;">
-
-            <button class="sso-btn" id="btnBackToTemplates" style="width:auto;padding:8px 14px;font-weight:700;">← Back to Templates</button>
-
-            <div>
-
-              <h2 style="margin:0 0 2px;font-size:24px;">Configure how to share your page</h2>
-
-              <p style="color:#94a3b8;font-size:13px;margin:0;">Setup your link and QR Code to get page visitors</p>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <div class="configure-mobile-toggle-bar">
-
-          <button type="button" class="cfg-tab-btn active" id="btnCfgTabSettings">⚙️ Configure Settings</button>
-
-          <button type="button" class="cfg-tab-btn" id="btnCfgTabPreview">📱 Live Mobile Preview</button>
-
-        </div>
-
-        <div class="configure-grid">
-
-          <!-- Left Column: Settings Cards (Website Cyber Glass Theme) -->
-
-          <div class="configure-col-settings" id="cfgColSettings">
-
-            <!-- 1. Page URL Card -->
-
-            <div class="configure-card">
-
-              <h3 style="color:#0070f3;font-size:17px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;gap:8px;">
-
-                <span>🔗</span> Page URL
-
-              </h3>
-
-              <div class="configure-url-row" style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-
-                <select id="configBioDomain" class="home-domain-select" style="min-width:140px;">
-
-                  <option value="healink.store" selected>healink.store</option>
-
-                  <option value="hea.link">hea.link</option>
-
-                  <option value="tinyurl.com">tinyurl.com</option>
-
-                  <option value="healink.store">healink.store</option>
-
-                  <option value="bit.ly">bit.ly</option>
-
-                </select>
-
-                <span class="configure-url-prefix">/m/</span>
-
-                <input type="text" id="configBioSlug" class="configure-slug-input" style="flex:1;min-width:150px;" value="${initialSlug}" placeholder="custom-back-half" required>
-
-              </div>
-
-
-
-            </div>
-
-            <!-- 2. Page Content Details Card -->
-
-            <div class="configure-card">
-
-              <h3 style="color:#0070f3;font-size:17px;font-weight:700;margin:0 0 16px;display:flex;align-items:center;gap:8px;">
-
-                <span>✏️</span> Page Content Details
-
-              </h3>
-
-              <div class="create-link-field" style="margin-bottom:14px;">
-
-                <label style="font-size:12.5px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Page Title</label>
-
-                <input type="text" id="configBioTitle" value="${initialTitle}" placeholder="e.g. The Grand Hotel">
-
-              </div>
-
-              <div class="create-link-field" style="margin-bottom:18px;">
-
-                <label style="font-size:12.5px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Tagline / Description</label>
-
-                <input type="text" id="configBioTagline" value="${initialTagline}" placeholder="e.g. Your new escape awaits">
-
-              </div>
-
-              <div class="bio-btn-config-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
-
-                <div class="create-link-field">
-
-                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Primary Button Text</label>
-
-                  <input type="text" id="configBtn1Text" value="${initialBtn1}">
-
-                </div>
-
-                <div class="create-link-field">
-
-                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
-
-                  <input type="url" id="configBtn1Url" value="${selectedTemplate.btn1Url}">
-
-                </div>
-
-              </div>
-
-              <div class="bio-btn-config-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-
-                <div class="create-link-field">
-
-                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Secondary Button Text</label>
-
-                  <input type="text" id="configBtn2Text" value="${initialBtn2}">
-
-                </div>
-
-                <div class="create-link-field">
-
-                  <label style="font-size:12px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Destination URL</label>
-
-                  <input type="url" id="configBtn2Url" value="${selectedTemplate.btn2Url}">
-
-                </div>
-
-              </div>
-
-            </div>
-
-            <!-- 3. QR Code Card (Matching Image 2) -->
-
-            <div class="configure-card">
-
-              <h3 style="color:#0070f3;font-size:17px;font-weight:700;margin:0 0 16px;display:flex;align-items:center;gap:8px;">
-
-                <span>▦</span> QR Code
-
-              </h3>
-
-              <div style="margin-bottom:18px;">
-
-                <label style="font-size:12px;color:#64748b;font-weight:600;display:block;margin-bottom:10px;">Code color</label>
-
-                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-
-                  ${[
-
-                    { c: '#0070f3', name: 'Electric Blue' },
-
-                    { c: '#00c6ff', name: 'Cyber Cyan' },
-
-                    { c: '#10b981', name: 'Emerald' },
-
-                    { c: '#f97316', name: 'Orange' },
-
-                    { c: '#ef4444', name: 'Crimson' },
-
-                    { c: '#8b5cf6', name: 'Purple' },
-
-                    { c: '#ff007f', name: 'Pink' },
-
-                    { c: '#060b18', name: 'Obsidian' }
-
-                  ].map(col => `
-
-                    <button class="color-dot-swatch ${qrColor === col.c ? 'active' : ''}" data-color="${col.c}" title="${col.name}" style="background:${col.c};border:2px solid ${col.c === '#060b18' ? '#ffffff33' : 'transparent'};"></button>
-
-                  `).join('')}
-
-                </div>
-
-              </div>
-
-              <!-- Logo Row -->
-
-              <div style="margin-bottom:20px;">
-
-                <label style="font-size:12px;color:#64748b;font-weight:600;display:block;margin-bottom:8px;">Logo</label>
-
-                <div style="display:flex;gap:12px;align-items:center;">
-
-                  <div style="width:44px;height:44px;border:1px dashed #cbd5e1;border-radius:10px;display:grid;place-items:center;color:#64748b;font-size:20px;background:#f8fafc;cursor:pointer;" onclick="window.openCheckoutModal('pro');">
-
-                    +
-
-                  </div>
-
-                  <button class="sso-btn" style="width:auto;padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:6px;" onclick="window.openCheckoutModal('pro');">
-
-                    Add Logo <span style="color:#fbbf24;">👑</span>
-
-                  </button>
-
-                </div>
-
-              </div>
-
-              <!-- QR Code Preview Box -->
-
-              <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;">
-
-                <canvas id="configQrCanvas" width="105" height="105" style="border-radius:10px;background:#ffffff;padding:5px;flex-shrink:0;box-shadow:0 4px 14px rgba(0,70,200,0.08);border:1px solid #e2e8f0;"></canvas>
-
-                <div>
-
-                  <div style="font-weight:800;color:#0b132b;font-size:15px;margin-bottom:4px;">Preview</div>
-
-                  <div style="font-size:12px;color:#64748b;line-height:1.5;">More customizations are available after creating</div>
-
-                </div>
-
-              </div>
-
-            </div>
-
-          </div>
-
-          <!-- Right Column: Live Mobile Preview (Matching Image 2 in Cyber Phone Mockup) -->
-
-          <div class="configure-col-preview" id="cfgColPreview" style="position:sticky;top:20px;">
-
-            <div style="text-align:center;font-size:13px;font-weight:700;color:#38bdf8;margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase;">
-
-              Live Mobile Preview
-
-            </div>
-
-            <div class="phone-mockup" style="box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px ${qrColor}40;">
-
-              <div class="phone-notch"></div>
-
-              <div class="phone-screen" id="mockupScreen" style="border-top:3px solid ${qrColor};background:${selectedTemplate.bgColor};color:${selectedTemplate.textColor || '#ffffff'};">
-
-                ${renderPhonePreview(selectedTemplate, true, {
-
-                  title: initialTitle,
-
-                  tagline: initialTagline,
-
-                  btn1: initialBtn1,
-
-                  btn2: initialBtn2
-
-                })}
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <!-- Sticky Bottom Actions Bar (Matching Image 2) -->
-
-        <div class="sticky-bottom-actions">
-
-          <button class="sso-btn" style="width:auto;padding:10px 24px;font-weight:700;" id="btnCancelConfig">Back</button>
-
-          <button class="auth-submit-btn" style="margin:0;padding:11px 32px;font-size:14px;background:linear-gradient(135deg, #0070f3, #00c6ff);box-shadow:0 4px 20px rgba(0, 198, 255, 0.4);" id="btnPublishConfiguredPage">
-
-            Create your page →
-
-          </button>
-
-        </div>
-
-      `;
-
-      const updateLiveQR = () => {
-
-        const cv = $('#configQrCanvas');
-
-        const slug = ($('#configBioSlug')?.value.trim() || 'my-page').toLowerCase();
-
-        const domain = $('#configBioDomain')?.value || 'healink.store';
-
-        if (cv && typeof window.drawQR === 'function') {
-
-          window.drawQR(cv, `https://${domain}/m/${slug}`, qrColor, '#ffffff', 105);
-
-        }
-
-      };
-
-      setTimeout(updateLiveQR, 50);
-
-      // Real-Time 2-Way Binding with Mobile Mockup
-
-      const titleIn = $('#configBioTitle');
-
-      const tagIn = $('#configBioTagline');
-
-      const slugIn = $('#configBioSlug');
-
-      const domainIn = $('#configBioDomain');
-
-      const btn1In = $('#configBtn1Text');
-
-      const btn2In = $('#configBtn2Text');
-
-      if (titleIn) {
-
-        titleIn.oninput = () => {
-
-          const val = titleIn.value || selectedTemplate.title;
-
-          const m = $('#mockupTitle');
-
-          if (m) m.textContent = val;
-
-        };
-
+        <div id="claimStatus" style="min-height:22px;font-size:13px;margin-top:8px;"></div>
+        <button class="auth-submit-btn" id="btnClaimCreate" style="width:auto;margin:14px 0 0;padding:12px 28px;" disabled>Create your page</button>
+      </div>
+    `;
+
+    const input = $('#claimSlugInput');
+    const statusEl = $('#claimStatus');
+    const createBtn = $('#btnClaimCreate');
+    let checkTimer = null;
+    let lastChecked = '';
+    let available = false;
+
+    const setStatus = (html, color) => {
+      statusEl.innerHTML = html;
+      statusEl.style.color = color || '#64748b';
+    };
+
+    const check = async () => {
+      const slug = input.value.trim().toLowerCase();
+      lastChecked = slug;
+      if (!slug) {
+        available = false;
+        createBtn.disabled = true;
+        return setStatus('');
       }
-
-      if (tagIn) {
-
-        tagIn.oninput = () => {
-
-          const val = tagIn.value || selectedTemplate.tagline;
-
-          const m = $('#mockupTagline');
-
-          if (m) m.textContent = val;
-
-        };
-
+      setStatus('Checking…');
+      try {
+        const r = await bioApi('GET', '/api/bios/check-slug?slug=' + encodeURIComponent(slug));
+        if (lastChecked !== slug) return undefined;
+        available = !!r.available;
+        createBtn.disabled = !available;
+        return setStatus(available ? `✓ <b>${esc(window.location.host)}/m/${esc(slug)}</b> is available` : `✕ ${esc(r.reason || 'Not available')}`, available ? '#15803d' : '#dc2626');
+      } catch (err) {
+        available = false;
+        createBtn.disabled = true;
+        return setStatus(esc(err.message), '#dc2626');
       }
-
-      if (btn1In) {
-
-        btn1In.oninput = () => {
-
-          const val = btn1In.value || selectedTemplate.btn1Text;
-
-          const m = $('#mockupBtn1');
-
-          if (m) m.textContent = val;
-
-        };
-
-      }
-
-      if (btn2In) {
-
-        btn2In.oninput = () => {
-
-          const val = btn2In.value || selectedTemplate.btn2Text;
-
-          const m = $('#mockupBtn2');
-
-          if (m) m.textContent = val;
-
-        };
-
-      }
-
-      if (slugIn) {
-
-        slugIn.oninput = updateLiveQR;
-
-      }
-
-      if (domainIn) {
-
-        domainIn.onchange = () => {
-
-          chosenDomain = domainIn.value;
-
-          updateLiveQR();
-
-        };
-
-      }
-
-      // Color Swatches Interactive Picker
-
-      $$('.color-dot-swatch').forEach(dot => {
-
-        dot.onclick = () => {
-
-          qrColor = dot.dataset.color;
-
-          $$('.color-dot-swatch').forEach(d => d.classList.toggle('active', d === dot));
-
-          const scr = $('#mockupScreen');
-
-          if (scr) scr.style.borderTopColor = qrColor;
-
-          const mockup = $('.phone-mockup');
-
-          if (mockup) mockup.style.boxShadow = `0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px ${qrColor}40`;
-
-          updateLiveQR();
-
-        };
-
-      });
-
-      // Mobile View Switcher between Settings & Live Phone Mockup
-
-      const tabSettings = $('#btnCfgTabSettings');
-
-      const tabPreview = $('#btnCfgTabPreview');
-
-      const colSettings = $('#cfgColSettings');
-
-      const colPreview = $('#cfgColPreview');
-
-      if (tabSettings && tabPreview && colSettings && colPreview) {
-
-        tabSettings.onclick = () => {
-
-          tabSettings.classList.add('active');
-
-          tabPreview.classList.remove('active');
-
-          colSettings.classList.remove('hidden-mobile');
-
-          colPreview.classList.add('hidden-mobile');
-
-        };
-
-        tabPreview.onclick = () => {
-
-          tabPreview.classList.add('active');
-
-          tabSettings.classList.remove('active');
-
-          colPreview.classList.remove('hidden-mobile');
-
-          colSettings.classList.add('hidden-mobile');
-
-        };
-
-        if (window.innerWidth <= 768) {
-
-          colPreview.classList.add('hidden-mobile');
-
-        }
-
-      }
-
-      $('#btnBackToTemplates').onclick = () => { mode = 'catalog'; renderView(); };
-
-      $('#btnCancelConfig').onclick = () => { mode = 'catalog'; renderView(); };
-
-      // Save & Publish Page Action
-
-      $('#btnPublishConfiguredPage').onclick = async () => {
-
-        const rawSlug = $('#configBioSlug')?.value.trim() || selectedTemplate.id.replace(/_/g, '-');
-
-        const slug = rawSlug.toLowerCase().replace(/[^a-z0-9-]/g, '') || 'my-page';
-
-        const domain = $('#configBioDomain')?.value || 'healink.store';
-
-        const title = $('#configBioTitle')?.value.trim() || selectedTemplate.title;
-
-        const tagline = $('#configBioTagline')?.value.trim() || selectedTemplate.tagline;
-
-        const btn1Text = $('#configBtn1Text')?.value.trim() || selectedTemplate.btn1Text;
-
-        const btn1Url = $('#configBtn1Url')?.value.trim() || selectedTemplate.btn1Url;
-
-        const btn2Text = $('#configBtn2Text')?.value.trim() || selectedTemplate.btn2Text;
-
-        const btn2Url = $('#configBtn2Url')?.value.trim() || selectedTemplate.btn2Url;
-
-        const newPage = {
-
-          slug,
-
-          domain,
-
-          title,
-
-          tagline,
-
-          btn1Text,
-
-          btn1Url,
-
-          btn2Text,
-
-          btn2Url,
-
-          templateId: selectedTemplate.id,
-
-          links: [
-            ...(btn1Url ? [{ label: btn1Text || 'Link 1', url: btn1Url }] : []),
-            ...(btn2Url ? [{ label: btn2Text || 'Link 2', url: btn2Url }] : [])
-          ],
-
-          url: `${(domain && domain !== 'healink.store' && domain !== window.location.hostname) ? 'https://' + domain : window.location.origin}/m/${slug}`,
-
-          color: qrColor,
-
-          views: 0,
-
-          engagements: 0,
-
-          createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-
-        };
-
-        // Persist Bio Page to MongoDB via REST API before updating local list
-        const token = getAuthToken();
-        if (!token) {
-          window.appShell.toast('Please log in to publish a Bio Page');
+    };
+
+    input.oninput = () => {
+      const cleaned = input.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '');
+      if (cleaned !== input.value) input.value = cleaned;
+      available = false;
+      createBtn.disabled = true;
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(check, 350);
+    };
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter' && available) createBtn.click();
+    };
+    if (input.value) check();
+    setTimeout(() => input.focus(), 50);
+
+    $('#btnFlowBack').onclick = goToList;
+
+    createBtn.onclick = async () => {
+      const slug = input.value.trim().toLowerCase();
+      createBtn.disabled = true;
+      createBtn.textContent = 'Creating…';
+      try {
+        const r = await bioApi('POST', '/api/bios/new', { slug });
+        session.slug = r.page.slug;
+        state.cachedBios.unshift({ ...r.page, id: r.page.id || r.page.slug });
+        session.mode = 'goal';
+        renderView();
+      } catch (err) {
+        createBtn.textContent = 'Create your page';
+        if (err.data && err.data.code === 'PLAN_LIMIT_REACHED') {
+          toast(err.message || 'Page limit reached for your plan.');
+          if (typeof window.openCheckoutModal === 'function') window.openCheckoutModal('pro');
+          createBtn.disabled = false;
           return;
         }
-        try {
-          const bioRes = await fetch('/api/bios', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-            body: JSON.stringify({
-              slug,
-              title: newPage.title,
-              tagline: newPage.tagline,
-              avatar: newPage.avatar || '',
-              theme: newPage.theme || 'cyber-dark',
-              links: newPage.links || []
-            })
-          });
-          if (bioRes.status === 401) {
-            handleUnauthorizedSession();
-            return;
-          }
-          const bioData = await bioRes.json().catch(() => ({}));
-          if (!bioRes.ok) {
-            if (bioRes.status === 403 && bioData.code === 'PLAN_LIMIT_REACHED') {
-              window.appShell.toast(bioData.error || 'Bio page limit reached for current plan.');
-              if (typeof window.openCheckoutModal === 'function') window.openCheckoutModal('pro');
-              return;
-            }
-            window.appShell.toast(bioData.error || 'Failed to publish bio page');
-            return;
-          }
-          const serverBio = bioData && (bioData.page || bioData.bio);
-          const savedBio = serverBio ? {
-            ...newPage,
-            ...serverBio,
-            id: serverBio._id || serverBio.id || newPage.slug,
-            url: `${(domain && domain !== 'healink.store' && domain !== window.location.hostname) ? 'https://' + domain : window.location.origin}/m/${serverBio.slug || slug}`
-          } : newPage;
-          state.cachedBios.unshift(savedBio);
-          window.appShell.toast(`Page created successfully: ${savedBio.url}`);
-          window.appShell.copy(savedBio.url);
-          mode = 'list';
-          renderView();
-        } catch (err) {
-          window.appShell.toast(err.message || 'Unable to reach server to publish bio page');
-        }
+        setStatus('✕ ' + esc(err.message || 'Could not create the page'), '#dc2626');
+        createBtn.disabled = false;
+      }
+    };
+  }
 
+  /* ------------------------------------------------------------------ */
+  /* Step 2: goal                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function renderGoal() {
+    container.innerHTML = `
+      ${flowHeader("What's the main goal of your page?", "We'll show you the templates that fit best. Your page is saved as a draft.", '← My Pages')}
+      ${stepsBar(1)}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;max-width:900px;">
+        ${GOALS.map((g) => `
+          <button class="goal-card" data-goal="${g.id}" style="text-align:left;padding:18px;border-radius:16px;border:2px solid ${session.goal === g.id ? '#0070f3' : '#e2e8f0'};background:${session.goal === g.id ? '#eff6ff' : '#ffffff'};cursor:pointer;font-family:inherit;">
+            <div style="font-size:26px;margin-bottom:8px;">${g.icon}</div>
+            <div style="font-weight:800;color:#0b132b;font-size:15px;margin-bottom:3px;">${g.title}</div>
+            <div style="color:#64748b;font-size:12.5px;">${g.desc}</div>
+          </button>`).join('')}
+      </div>
+      <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;">
+        <button class="auth-submit-btn" id="btnGoalContinue" style="width:auto;margin:0;padding:12px 28px;" ${session.goal ? '' : 'disabled'}>Continue</button>
+        <button class="sso-btn" id="btnGoalSkip" style="width:auto;padding:10px 20px;">Skip</button>
+      </div>
+    `;
+    $('#btnFlowBack').onclick = goToList;
+    $$('.goal-card').forEach((btn) => {
+      btn.onclick = () => {
+        session.goal = btn.dataset.goal;
+        renderGoal();
       };
+    });
+    const next = () => {
+      const g = GOALS.find((x) => x.id === session.goal);
+      session.category = g ? g.category : 'All templates';
+      activeCategory = session.category;
+      session.mode = 'catalog';
+      renderView();
+    };
+    $('#btnGoalContinue').onclick = next;
+    $('#btnGoalSkip').onclick = () => {
+      session.goal = '';
+      next();
+    };
+  }
 
-      return;
+  /* ------------------------------------------------------------------ */
+  /* Step 3: template catalog (or start from scratch)                    */
+  /* ------------------------------------------------------------------ */
 
+  async function applyTemplateAndEdit(t) {
+    const slug = session.slug;
+    const content = bioLib.contentFromTemplate(t || null, slug);
+    try {
+      if (t) await bioApi('PUT', '/api/bios/' + encodeURIComponent(slug) + '/draft', { content });
+      openEditor(slug);
+    } catch (err) {
+      toast(err.message || 'Could not apply the template');
     }
+  }
 
-    // 3. STEP 3: PUBLISHED PAGES LIST VIEW
-
-    if (pages.length === 0) {
-
-      container.innerHTML = `
-
-        <div class="view-header">
-          <div class="header-title-col">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <h2>Bio Pages</h2>
-              <span class="pro-chip nav-pro-badge" style="font-size:11px;padding:2px 8px;">PRO</span>
-            </div>
-            <p class="view-subtitle">
-              Mobile-optimized bio landing pages, link collections, social channels, and product showcases.
-            </p>
-          </div>
-          <div class="header-actions-col">
-            <button class="header-primary-btn" id="btnLaunchTemplateCatalog">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              Create page
-            </button>
-          </div>
-        </div>
-
-        <div style="text-align:center;padding:50px 24px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:16px;max-width:560px;margin:32px auto;">
-
-          <div style="font-size:36px;margin-bottom:12px;">📱</div>
-
-          <h3 style="color:#0070f3;font-size:18px;font-weight:800;margin:0 0 8px;">No bio pages created yet</h3>
-
-          <p style="color:#64748b;font-size:14px;margin:0 0 20px;line-height:1.6;">Build a single high-converting mobile bio page to showcase all your links, social media profiles, and offers.</p>
-
-          <button class="auth-submit-btn" id="btnEmptyCreateBio" style="width:auto;margin:0 auto;padding:12px 28px;">+ Choose a Template</button>
-
-        </div>
-
-      `;
-
-      const openCatalog = () => { mode = 'catalog'; renderView(); };
-
-      $('#btnLaunchTemplateCatalog').onclick = openCatalog;
-
-      const emptyBtn = $('#btnEmptyCreateBio');
-
-      if (emptyBtn) emptyBtn.onclick = openCatalog;
-
-      return;
-
-    }
+  function renderCatalog() {
+    const categories = [
+      'All templates',
+      'Business & Hospitality',
+      'Food & Drink',
+      'Creator & Music',
+      'Retail & Ecommerce',
+      'Health & Fitness',
+      'Tech & Web3'
+    ];
+    const filtered = activeCategory === 'All templates' ? templates : templates.filter((t) => t.category === activeCategory);
 
     container.innerHTML = `
+      ${flowHeader('Choose a template', 'Start with a design you like — you can change everything later — or start from scratch.', '← Back')}
+      ${stepsBar(2)}
+      <div class="bio-cat-pills-bar" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;margin:0 0 20px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
+        ${categories.map((cat) => `
+          <button class="home-type-tab ${activeCategory === cat ? 'active' : ''} filter-cat-btn" style="white-space:nowrap;padding:7px 18px;font-size:13px;" data-cat="${cat}">
+            ${cat} ${cat === 'All templates' ? `(${templates.length})` : ''}
+          </button>`).join('')}
+      </div>
+      <div class="template-grid" id="templateGrid">
+        <div class="template-card template-card-light" id="btnStartScratch" style="border:2px dashed #93c5fd;background:#f8fbff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:320px;padding:24px;cursor:pointer;">
+          <div style="width:64px;height:64px;border-radius:50%;background:#e0f2fe;display:grid;place-items:center;font-size:30px;color:#0070f3;margin-bottom:14px;">＋</div>
+          <h4 style="margin:0 0 6px;color:#0b132b;font-size:16px;font-weight:800;">Start from scratch</h4>
+          <p style="font-size:12.5px;color:#64748b;line-height:1.5;margin:0 0 16px;">A clean page — add your own links, socials, images and videos.</p>
+          <span class="auth-submit-btn" style="width:auto;margin:0;padding:10px 20px;font-size:13px;">Start blank →</span>
+        </div>
+        ${filtered.map((t) => {
+          const isLight = isTemplateLight(t);
+          const cardBg = t.bgColor || (isLight ? '#ffffff' : '#0f172a');
+          const footerBg = isLight
+            ? `linear-gradient(180deg, ${t.bgColor} 0%, ${t.cardBg || '#ffffff'} 100%)`
+            : `linear-gradient(180deg, ${t.bgColor} 0%, ${t.cardBg || '#111827'} 100%)`;
+          const titleColor = isLight ? (t.textColor || '#1e293b') : '#ffffff';
+          const descColor = isLight ? '#64748b' : '#94a3b8';
+          const badgeBg = isLight ? `${t.accent}14` : `${t.accent}1a`;
+          const badgeBorder = isLight ? `${t.accent}30` : `${t.accent}38`;
+          const cardBorder = isLight ? `${t.accent}30` : `${t.accent}33`;
+          const btnShadow = t.btnShadow && t.btnShadow !== 'none' ? t.btnShadow : `0 4px 16px ${t.accent}35`;
+          return `
+          <div class="template-card ${isLight ? 'template-card-light' : 'template-card-dark'}" data-id="${t.id}" style="--tmpl-accent:${t.accent}; --tmpl-border:${cardBorder}; --tmpl-hover-shadow:${t.accent}38; --tmpl-footer-bg:${footerBg}; --tmpl-card-bg:${cardBg}; --tmpl-divider:${isLight ? t.accent + '20' : 'rgba(255,255,255,0.08)'}; border:1.5px solid ${cardBorder}; background:${cardBg}; box-shadow: 0 10px 28px ${t.accent}12, 0 2px 6px rgba(0,0,0,0.04);">
+            ${renderPhonePreview(t, false)}
+            <div class="template-card-footer" style="background:${footerBg} !important; border-top: 1px solid ${isLight ? t.accent + '20' : 'rgba(255,255,255,0.08)'};">
+              <div>
+                <span class="template-badge-pill" style="font-size:10px;font-weight:800;color:${t.accent};background:${badgeBg};border:1px solid ${badgeBorder};padding:3px 8px;border-radius:6px;letter-spacing:1px;text-transform:uppercase;display:inline-block;margin-bottom:6px;">${t.badge}</span>
+                <h4 style="margin:4px 0 6px;color:${titleColor};font-size:16px;font-weight:700;letter-spacing:-0.01em;">${t.title}</h4>
+                <p style="font-size:12px;color:${descColor};line-height:1.45;margin:0 0 14px;">${t.desc}</p>
+              </div>
+              <button class="auth-submit-btn btn-use-template" data-id="${t.id}" style="width:100%;margin:0;padding:10px 14px;font-size:13px;font-weight:700;background:${t.btnBg};color:${t.btnColor};box-shadow:${btnShadow};border:none;border-radius:9999px;cursor:pointer;">
+                Use this template →
+              </button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
 
+    $('#btnFlowBack').onclick = () => {
+      session.mode = 'goal';
+      renderView();
+    };
+    $$('.filter-cat-btn').forEach((btn) => {
+      btn.onclick = () => {
+        activeCategory = btn.dataset.cat;
+        session.category = activeCategory;
+        renderCatalog();
+      };
+    });
+    $('#btnStartScratch').onclick = () => applyTemplateAndEdit(null);
+    $$('.template-card[data-id]').forEach((card) => {
+      card.onclick = () => {
+        const chosen = templates.find((t) => t.id === card.dataset.id);
+        if (chosen) applyTemplateAndEdit(chosen);
+      };
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* My pages list                                                        */
+  /* ------------------------------------------------------------------ */
+
+  function statusBadge(p) {
+    if (p.status === 'draft') {
+      return '<span style="background:#fef3c7;color:#b45309;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;">Draft · not published</span>';
+    }
+    if (p.hasUnpublishedChanges) {
+      return '<span style="background:#e0f2fe;color:#0369a1;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;">Live · unpublished changes</span>';
+    }
+    return '<span style="background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;">● Live</span>';
+  }
+
+  function formatDate(v) {
+    if (!v) return 'Recently';
+    const d = new Date(v);
+    return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function renderList() {
+    const header = `
       <div class="view-header">
-          <div class="header-title-col">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <h2>Bio Pages</h2>
-              <span class="pro-chip nav-pro-badge" style="font-size:11px;padding:2px 8px;">PRO</span>
-            </div>
-            <p class="view-subtitle">
-              Mobile-optimized bio landing pages, link collections, social channels, and product showcases.
-            </p>
+        <div class="header-title-col">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <h2>Bio Pages</h2>
+            <span class="pro-chip nav-pro-badge" style="font-size:11px;padding:2px 8px;">PRO</span>
           </div>
-          <div class="header-actions-col">
-            <button class="header-primary-btn" id="btnLaunchTemplateCatalog">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              Create page
-            </button>
-          </div>
+          <p class="view-subtitle">Mobile-optimized bio landing pages, link collections, social channels, and product showcases.</p>
         </div>
+        <div class="header-actions-col">
+          <button class="header-primary-btn" id="btnCreatePage">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Create page
+          </button>
+        </div>
+      </div>`;
 
+    const startCreate = () => {
+      session.mode = 'claim';
+      session.slug = null;
+      session.goal = '';
+      renderView();
+    };
+
+    if (pages.length === 0) {
+      container.innerHTML = `${header}
+        <div style="text-align:center;padding:50px 24px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:16px;max-width:560px;margin:32px auto;">
+          <div style="font-size:36px;margin-bottom:12px;">📱</div>
+          <h3 style="color:#0070f3;font-size:18px;font-weight:800;margin:0 0 8px;">No bio pages created yet</h3>
+          <p style="color:#64748b;font-size:14px;margin:0 0 20px;line-height:1.6;">Build one mobile page for all your links, social profiles, images, videos and offers — then share it everywhere.</p>
+          <button class="auth-submit-btn" id="btnEmptyCreateBio" style="width:auto;margin:0 auto;padding:12px 28px;">+ Create your first page</button>
+        </div>`;
+      $('#btnCreatePage').onclick = startCreate;
+      $('#btnEmptyCreateBio').onclick = startCreate;
+      return;
+    }
+
+    const liveCount = pages.filter((p) => p.status !== 'draft').length;
+    container.innerHTML = `${header}
       <div class="page-search-bar-row">
-
         <div class="dash-search-box" style="max-width:380px;">
-          <svg class="search-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" class="dash-search-input page-search-input" id="pageSearchInput" placeholder="Search bio pages by title, handle, or bio..." autocomplete="off">
+          <svg class="search-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" class="dash-search-input page-search-input" id="pageSearchInput" placeholder="Search bio pages by title or URL..." autocomplete="off">
         </div>
-
-        <span class="page-count-badge" id="pageCountBadge">${pages.length} published page${pages.length === 1 ? '' : 's'}</span>
-
+        <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
+          <span class="page-count-badge">${pages.length} page${pages.length === 1 ? '' : 's'} · ${liveCount} live</span>
+          <button class="auth-submit-btn" id="btnCreatePageVisible" style="width:auto;margin:0;padding:10px 20px;font-size:13.5px;">+ Create page</button>
+        </div>
       </div>
-
       <div id="pagesListContainer">
-
-      ${pages.map(p => {
-
-        const bioUrl = p.url || `${origin}/m/${p.slug}`;
-
-        return `
-
-          <div class="page-row-card" data-slug="${p.slug}" data-title="${(p.title || '').toLowerCase()}" data-tagline="${(p.tagline || '').toLowerCase()}">
-
-            <div class="page-row-main">
-
-              <div class="page-wireframe-thumb" style="background:${p.color || '#00c6ff'}15;border-color:${p.color || '#00c6ff'}40;">
-
-                <span style="font-weight:800;color:${p.color || '#ffffff'};">${p.title ? p.title.slice(0, 10) : 'Page'}</span>
-
-                <div class="wireframe-bar" style="background:${p.color || '#00c6ff'};opacity:0.8;"></div>
-
-                <div class="wireframe-bar"></div>
-
-                <div class="wireframe-bar"></div>
-
+        ${pages.map((p) => {
+          const bioUrl = p.url || `${origin}/m/${p.slug}`;
+          const d = p.design || {};
+          const bg = d.bgColor || '#030712';
+          const accent = d.accent || '#38bdf8';
+          const btn = d.btnBg || '#0d172e';
+          const isLive = p.status !== 'draft';
+          return `
+          <div class="page-row-card" data-slug="${esc(p.slug)}" data-title="${esc((p.title || '').toLowerCase())}">
+            <div class="page-row-main" style="cursor:pointer;" data-edit="${esc(p.slug)}">
+              <div class="page-wireframe-thumb" style="background:${esc(bg)};border-color:${esc(accent)}55;">
+                <span style="display:block;width:18px;height:18px;border-radius:50%;background:${esc(accent)};margin:0 auto 5px;"></span>
+                <div class="wireframe-bar" style="background:${esc(btn)};opacity:1;"></div>
+                <div class="wireframe-bar" style="background:${esc(btn)};opacity:.8;"></div>
+                <div class="wireframe-bar" style="background:${esc(btn)};opacity:.6;"></div>
               </div>
-
               <div class="page-row-info">
-
-                <h3 class="page-row-title">
-
-                  <a href="${bioUrl}" target="_blank" rel="noopener">${bioUrl} ↗</a>
-
-                </h3>
-
-                <div class="page-row-tagline">${p.tagline || 'Custom verified landing page'} • Created ${p.createdAt || 'Recent'}</div>
-
-                <div class="page-row-stats">
-
-                  <span>📊 <b>${p.views || 0}</b> views</span>
-
-                  <span>🎯 <b>${p.engagements || 0}</b> engagements</span>
-
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+                  <b style="font-size:15px;color:#0b132b;">${esc(p.title || p.slug)}</b>
+                  ${statusBadge(p)}
                 </div>
-
+                <h3 class="page-row-title" style="margin:0;">
+                  ${isLive ? `<a href="${esc(bioUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(bioUrl.replace(/^https?:\/\//, ''))} ↗</a>` : `<span style="color:#94a3b8;">${esc(bioUrl.replace(/^https?:\/\//, ''))}</span>`}
+                </h3>
+                <div class="page-row-tagline">Created ${esc(formatDate(p.createdAt))}${p.publishedAt ? ' · Published ' + esc(formatDate(p.publishedAt)) : ''}</div>
+                <div class="page-row-stats">
+                  <span>👁️ <b>${p.views || 0}</b> views</span>
+                  <span>🎯 <b>${p.engagements || 0}</b> clicks</span>
+                </div>
               </div>
-
             </div>
-
             <div class="page-row-actions">
-
-              <a class="auth-submit-btn page-live-btn" href="${bioUrl}" target="_blank" rel="noopener">
-
-                🚀 View Live Page
-
-              </a>
-
-              <button class="topbar-icon-btn" title="Copy Bio Link" onclick="window.appShell.copy('${bioUrl}')">📋</button>
-
-              <button class="topbar-icon-btn" title="Share QR" onclick="window.appShell.navigate('qr-detail', '${p.slug}')">▦</button>
-
-              <button class="topbar-icon-btn" style="color:#ef4444;" title="Delete Page" onclick="window.appShell.deletePage('${p.slug}')">🗑️</button>
-
+              <button class="auth-submit-btn page-live-btn" data-edit="${esc(p.slug)}" style="border:none;cursor:pointer;">✏️ Edit page</button>
+              ${isLive ? `<a class="sso-btn" style="width:auto;padding:8px 14px;text-decoration:none;" href="${esc(bioUrl)}" target="_blank" rel="noopener">View ↗</a>` : ''}
+              <button class="topbar-icon-btn" title="Copy page link" data-copy="${esc(bioUrl)}">📋</button>
+              ${isLive ? `<button class="topbar-icon-btn" title="Share QR" data-qr="${esc(p.slug)}">▦</button>` : ''}
+              <button class="topbar-icon-btn" style="color:#ef4444;" title="Delete Page" data-delete="${esc(p.slug)}">🗑️</button>
             </div>
-
-          </div>
-
-        `;
-
-      }).join('')}
-
+          </div>`;
+        }).join('')}
       </div>
-
-      <div style="text-align:center;color:#64748b;font-size:13px;margin:40px 0;">
-
-        • You've reached the end of your Pages •
-
-      </div>
-
+      <div style="text-align:center;color:#64748b;font-size:13px;margin:40px 0;">• You've reached the end of your Pages •</div>
     `;
 
     const pSearch = $('#pageSearchInput');
-
     if (pSearch) {
-
       pSearch.oninput = () => {
-
-        const q = pSearch.value.toLowerCase().trim();
-
-        $$('.page-row-card').forEach(card => {
-
-          const match = !q || card.dataset.slug.includes(q) || card.dataset.title.includes(q) || card.dataset.tagline.includes(q);
-
+        const qv = pSearch.value.toLowerCase().trim();
+        $$('.page-row-card').forEach((card) => {
+          const match = !qv || card.dataset.slug.includes(qv) || card.dataset.title.includes(qv);
           card.style.display = match ? 'flex' : 'none';
-
         });
-
       };
-
     }
-
-    $('#btnLaunchTemplateCatalog').onclick = () => {
-
-      mode = 'catalog';
-
-      renderView();
-
+    $('#btnCreatePage').onclick = startCreate;
+    $('#btnCreatePageVisible').onclick = startCreate;
+    const listEl = $('#pagesListContainer');
+    listEl.onclick = (e) => {
+      const del = e.target.closest('[data-delete]');
+      if (del) return window.appShell.deletePage(del.dataset.delete);
+      const cp = e.target.closest('[data-copy]');
+      if (cp) return window.appShell.copy(cp.dataset.copy);
+      const qr = e.target.closest('[data-qr]');
+      if (qr) return window.appShell.navigate('qr-detail', qr.dataset.qr);
+      const ed = e.target.closest('[data-edit]');
+      if (ed && !e.target.closest('a')) return openEditor(ed.dataset.edit);
+      return undefined;
     };
+  }
 
+  /* ------------------------------------------------------------------ */
+
+  function renderView() {
+    pages = getStoredPages();
+    switch (session.mode) {
+      case 'claim':
+        return renderClaim();
+      case 'goal':
+        return session.slug ? renderGoal() : renderClaim();
+      case 'catalog':
+        return session.slug ? renderCatalog() : renderClaim();
+      case 'editor':
+        return session.slug ? openEditor(session.slug) : renderList();
+      default:
+        session.mode = 'list';
+        return renderList();
+    }
   }
 
   renderView();
+}
 
-  // Clean static rendering for page templates with zero jitter
+/* ------------------------------------------------------------------ */
+/* "Add to a page" (used from the Links list)                           */
+/* ------------------------------------------------------------------ */
 
+export async function addLinkToPage(url, title) {
+  let pages = getStoredPages();
+  if (!pages.length) {
+    try {
+      const { syncPagesFromServer } = await import('./state.js');
+      await syncPagesFromServer();
+      pages = getStoredPages();
+    } catch (_e) {}
+  }
+  if (!pages.length) {
+    toast('Create a Bio Page first, then add links to it.');
+    if (window.appShell) {
+      try { history.replaceState(null, '', '#pages'); } catch (_e) {}
+      window.appShell.navigate('pages', 'create');
+    }
+    return;
+  }
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(11,19,43,.45);z-index:9999;display:grid;place-items:center;padding:16px;';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.25);font-family:inherit;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <h3 style="margin:0;font-size:18px;color:#0b132b;">Add to a page</h3>
+        <button data-close style="border:0;background:transparent;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
+      </div>
+      <p style="margin:0 0 14px;color:#64748b;font-size:13px;line-height:1.5;">“${esc(title || url)}” will be added as a button. Open the page and publish to make it live.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;">
+        ${pages.map((p) => `
+          <button data-page="${esc(p.slug)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;">
+            <span><b style="color:#0b132b;font-size:14px;">${esc(p.title || p.slug)}</b><br><small style="color:#64748b;">/m/${esc(p.slug)}</small></span>
+            <span style="color:#0070f3;font-weight:700;font-size:13px;">Add</span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+  const close = () => overlay.remove();
+  overlay.onclick = async (e) => {
+    if (e.target === overlay || e.target.closest('[data-close]')) return close();
+    const btn = e.target.closest('[data-page]');
+    if (!btn) return undefined;
+    btn.disabled = true;
+    try {
+      await bioApi('POST', '/api/bios/' + encodeURIComponent(btn.dataset.page) + '/blocks', {
+        type: 'link',
+        label: title || url,
+        url
+      });
+      close();
+      toast('Added! Open the page and click “Publish changes” to make it live.');
+    } catch (err) {
+      btn.disabled = false;
+      toast(err.message || 'Could not add the link');
+    }
+    return undefined;
+  };
+  // In the dashboard, direct children of <body> are hidden by app-mode CSS; <main> is safe.
+  (document.querySelector('main') || document.body).appendChild(overlay);
 }

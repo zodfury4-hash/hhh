@@ -273,15 +273,22 @@ async function runBrowserE2E() {
     assert.strictEqual(qrCreateRes.status(), 200);
     await page.waitForTimeout(400);
 
+    // Bio page flow: claim URL → goal → template → editor → publish
     await page.goto(`${BASE_URL}/app.html#pages`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.appShell.navigate('pages', 'create'));
+    await page.waitForSelector('#claimSlugInput', { state: 'visible', timeout: 8000 });
+    await page.fill('#claimSlugInput', 'e2e-bio-1');
+    await page.waitForSelector('#btnClaimCreate:not([disabled])', { timeout: 8000 });
+    await page.click('#btnClaimCreate');
+    await page.waitForSelector('#btnGoalSkip', { state: 'visible', timeout: 8000 });
+    await page.click('#btnGoalSkip');
     await page.locator('.btn-use-template').first().waitFor({ state: 'visible', timeout: 8000 });
     await page.locator('.btn-use-template').first().click();
-    await page.waitForSelector('#configBioSlug', { state: 'visible', timeout: 8000 });
-    await page.fill('#configBioSlug', 'e2e-bio-1');
-    await page.fill('#configBioTitle', 'E2E Public Bio');
+    await page.waitForSelector('[data-p="title"]', { state: 'visible', timeout: 8000 });
+    await page.fill('[data-p="title"]', 'E2E Public Bio');
     const [bioCreateRes] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/api/bios') && r.request().method() === 'POST'),
-      page.click('#btnPublishConfiguredPage')
+      page.waitForResponse((r) => r.url().includes('/publish') && r.request().method() === 'POST'),
+      page.click('#hbePublish')
     ]);
     assert.strictEqual(bioCreateRes.status(), 200);
     await page.waitForTimeout(300);

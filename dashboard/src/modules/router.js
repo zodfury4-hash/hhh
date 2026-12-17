@@ -6,7 +6,7 @@ import {
 import { renderHome } from './home.js';
 import { renderCreateLink, renderLinks } from './links.js';
 import { renderQr, renderQrDetail } from './qr.js';
-import { renderPages } from './bio.js';
+import { renderPages, refreshPagesView, flushActiveBioEditor } from './bio.js';
 import { renderAnalytics } from './analytics.js';
 import { renderSettings, updateDrawerForTab } from './settings.js';
 import { renderNotifications } from './notifications.js';
@@ -18,6 +18,9 @@ export function renderActiveView() {
 }
 
 export function navigate(tab, param) {
+
+  // Save any unsaved Bio Page edits before leaving the editor
+  flushActiveBioEditor().catch(() => {});
 
   // Redirect removed views cleanly to Home
   if (
@@ -160,9 +163,10 @@ export function navigate(tab, param) {
         break;
 
       case 'pages':
-        renderPages(pane);
+        renderPages(pane, null, param);
         syncPagesFromServer().then(() => {
-          if (state.activeTab === 'pages') renderPages(pane);
+          // only refreshes the pages list — never interrupts the create flow or the editor
+          if (state.activeTab === 'pages') refreshPagesView(pane);
         }).catch(() => {});
         break;
 
@@ -431,7 +435,7 @@ export function init() {
 
   const optP = $('#optCreatePage');
 
-  if (optP) optP.onclick = () => { closeWhatModal(); location.hash = '#pages'; navigate('pages'); };
+  if (optP) optP.onclick = () => { closeWhatModal(); location.hash = '#pages'; navigate('pages', 'create'); };
 
   // Keyboard shortcuts L & Q for modal options
 

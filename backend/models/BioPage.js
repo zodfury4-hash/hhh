@@ -54,6 +54,50 @@ const bioPageSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+
+  // ---- Page editor (Build / Design, draft → publish) ----
+  // Published content lives in title/tagline/avatar/blocks/design; edits go to `draft` and
+  // only become public on "Publish changes". Pages created before the editor have no
+  // status/blocks and are treated as published, with their `links` shown as link blocks.
+  status: {
+    type: String,
+    enum: ['draft', 'published'],
+    default: 'published'
+  },
+  goal: {
+    type: String,
+    default: ''
+  },
+  blocks: {
+    type: [mongoose.Schema.Types.Mixed],
+    default: undefined
+  },
+  design: {
+    type: mongoose.Schema.Types.Mixed,
+    default: undefined
+  },
+  draft: {
+    type: mongoose.Schema.Types.Mixed,
+    default: undefined
+  },
+  hasUnpublishedChanges: {
+    type: Boolean,
+    default: false
+  },
+  // Clicks per block id (link, social icon, image), filled by /m/:slug/b/:blockId
+  blockClicks: {
+    type: Map,
+    of: Number,
+    default: undefined
+  },
+  publishedAt: {
+    type: Date,
+    default: null
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -63,4 +107,4 @@ const bioPageSchema = new mongoose.Schema({
 bioPageSchema.index({ ownerEmail: 1, slug: 1 });
 bioPageSchema.index({ ownerEmail: 1, createdAt: -1 });
 
-module.exports = mongoose.model('BioPage', bioPageSchema);
+module.exports = mongoose.models.BioPage || mongoose.model('BioPage', bioPageSchema);

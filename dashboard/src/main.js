@@ -9,6 +9,7 @@ import {
 import { downloadQrPNG, downloadQrSVG, changeQrColor } from './modules/qr.js';
 import { navigate, init } from './modules/router.js';
 import { applyLanguagePreference } from './modules/settings.js';
+import { addLinkToPage } from './modules/bio.js';
 
 window.state = state;
 window.isUserPro = isUserPro;
@@ -40,6 +41,7 @@ window.appShell = {
   deleteLink,
   deleteQr,
   deletePage,
+  addLinkToPage,
   exportAnalyticsCSV
 };
 
