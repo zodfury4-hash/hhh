@@ -13,65 +13,79 @@ const { authMiddleware } = require('../middleware/auth');
 const { apiLimiter } = require('../middleware/rateLimiter');
 const { getEntitlements } = require('../config/plans');
 
+const HOUR_MS = 3600000;
+const DAY_MS = 86400000;
+
 function isDbConnected() {
   return mongoose.connection.readyState === 1;
 }
 
-// Short-term in-memory cache for dashboard summary (15-30s TTL per user+range+tz)
+// ---------------------------------------------------------------------------
+// Caching: short TTL result cache + in-flight de-duplication
+// ---------------------------------------------------------------------------
 const summaryCache = new Map();
+const inflight = new Map();
 const CACHE_TTL_MS = 20 * 1000;
 
-function cleanExpiredCache() {
+setInterval(() => {
   const now = Date.now();
   for (const [key, item] of summaryCache.entries()) {
-    if (item.expiresAt <= now) {
-      summaryCache.delete(key);
-    }
+    if (item.expiresAt <= now) summaryCache.delete(key);
   }
-}
+}, 60 * 1000).unref();
 
-// Periodic cleanup every 60s
-setInterval(cleanExpiredCache, 60 * 1000).unref();
+// ---------------------------------------------------------------------------
+// Time helpers (formatters are cached; constructing them is expensive)
+// ---------------------------------------------------------------------------
+const formatterCache = new Map();
+
+function getFormatter(timeZone, isHourly) {
+  const key = `${timeZone}|${isHourly ? 'h' : 'd'}`;
+  let f = formatterCache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      // hourCycle h23 avoids the "24:00" midnight quirk of hour12:false
+      ...(isHourly ? { hour: '2-digit', hourCycle: 'h23' } : {})
+    });
+    formatterCache.set(key, f);
+  }
+  return f;
+}
 
 function validateTimezone(tz) {
   if (!tz || typeof tz !== 'string') return 'UTC';
   try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz });
-    return tz;
+    // Return the canonical name (e.g. "asia/karachi" -> "Asia/Karachi") so MongoDB accepts it
+    return getFormatter(tz, false).resolvedOptions().timeZone;
   } catch (_e) {
     return 'UTC';
   }
 }
 
 function formatInTz(date, timeZone, isHourly) {
-  const d = new Date(date);
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    ...(isHourly ? { hour: '2-digit', hour12: false } : {})
-  });
-  const parts = formatter.formatToParts(d);
-  const partMap = {};
-  parts.forEach((p) => {
-    partMap[p.type] = p.value;
-  });
-  if (isHourly) {
-    return `${partMap.year}-${partMap.month}-${partMap.day} ${partMap.hour}:00`;
+  const parts = getFormatter(timeZone, isHourly).formatToParts(new Date(date));
+  let y, m, d, h;
+  for (const p of parts) {
+    if (p.type === 'year') y = p.value;
+    else if (p.type === 'month') m = p.value;
+    else if (p.type === 'day') d = p.value;
+    else if (p.type === 'hour') h = p.value;
   }
-  return `${partMap.year}-${partMap.month}-${partMap.day}`;
+  return isHourly ? `${y}-${m}-${d} ${h}:00` : `${y}-${m}-${d}`;
 }
 
 function generateTimeSlots(now, range, tz) {
   const isHourly = range === '24h';
   const count = isHourly ? 24 : range === '30d' ? 30 : 7;
-  const stepMs = isHourly ? 3600000 : 86400000;
+  const stepMs = isHourly ? HOUR_MS : DAY_MS;
   const slots = [];
   for (let i = count - 1; i >= 0; i--) {
     const d = new Date(now.getTime() - i * stepMs);
-    const t = formatInTz(d, tz, isHourly);
-    slots.push({ t, clicks: 0, uniques: 0 });
+    slots.push({ t: formatInTz(d, tz, isHourly), clicks: 0, uniques: 0 });
   }
   return slots;
 }
@@ -89,6 +103,368 @@ function getShortBaseUrl(req) {
   const host = req.get('host') || 'localhost:3000';
   const protocol = req.protocol || 'http';
   return `${protocol}://${host}`;
+}
+
+// ---------------------------------------------------------------------------
+// Data layer — MongoDB (aggregations, all in parallel)
+// ---------------------------------------------------------------------------
+async function fetchStatsFromDb(ctx) {
+  const { email, isAdmin, workspaceId, now, sinceDate, clampedSince, previousSince, tz, isHourly } = ctx;
+
+  const linkQuery = isAdmin ? {} : { ownerEmail: email };
+  if (workspaceId) linkQuery.workspaceId = workspaceId;
+
+  const ownerMatch = isAdmin ? {} : { ownerEmail: email };
+  const notBot = { isBot: { $ne: true } };
+  const hasIp = { ipHash: { $nin: [null, ''] } };
+  const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000);
+  const sparkSince = new Date(now.getTime() - 7 * DAY_MS);
+  const slotFormat = isHourly ? '%Y-%m-%d %H:00' : '%Y-%m-%d';
+
+  // Current window: everything in one pass with $facet
+  const currentP = Click.aggregate([
+    { $match: { ...ownerMatch, timestamp: { $gte: clampedSince, $lte: now } } },
+    { $project: { _id: 0, isBot: 1, isQr: 1, ipHash: 1, slug: 1, referrer: 1, timestamp: 1 } },
+    {
+      $facet: {
+        totals: [
+          {
+            $group: {
+              _id: null,
+              human: { $sum: { $cond: [{ $eq: ['$isBot', true] }, 0, 1] } },
+              bot: { $sum: { $cond: [{ $eq: ['$isBot', true] }, 1, 0] } },
+              qr: { $sum: { $cond: [{ $eq: ['$isQr', true] }, 1, 0] } }
+            }
+          }
+        ],
+        uniques: [{ $match: { ...notBot, ...hasIp } }, { $group: { _id: '$ipHash' } }, { $count: 'n' }],
+        timeseries: [
+          { $match: notBot },
+          {
+            $group: {
+              _id: {
+                t: { $dateToString: { date: '$timestamp', format: slotFormat, timezone: tz } },
+                ip: { $ifNull: ['$ipHash', ''] }
+              },
+              n: { $sum: 1 }
+            }
+          },
+          {
+            $group: {
+              _id: '$_id.t',
+              clicks: { $sum: '$n' },
+              uniques: { $sum: { $cond: [{ $eq: ['$_id.ip', ''] }, 0, 1] } }
+            }
+          }
+        ],
+        topSlug: [
+          { $match: { ...notBot, slug: { $nin: [null, ''] } } },
+          { $group: { _id: '$slug', count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 1 }
+        ],
+        referrers: [
+          { $match: notBot },
+          {
+            $group: {
+              _id: {
+                $let: {
+                  vars: { r: { $trim: { input: { $ifNull: ['$referrer', ''] } } } },
+                  in: { $cond: [{ $eq: ['$$r', ''] }, 'Direct', '$$r'] }
+                }
+              },
+              count: { $sum: 1 }
+            }
+          },
+          { $sort: { count: -1 } },
+          { $limit: 5 } // 5th row only tells us whether an "Others" bucket is needed
+        ],
+        activeNow: [
+          { $match: { ...notBot, ...hasIp, timestamp: { $gte: fiveMinAgo } } },
+          { $group: { _id: '$ipHash' } },
+          { $count: 'n' }
+        ]
+      }
+    }
+  ]).allowDiskUse(true);
+
+  // Previous window: just clicks + uniques
+  const previousP = Click.aggregate([
+    { $match: { ...ownerMatch, ...notBot, timestamp: { $gte: previousSince, $lt: clampedSince } } },
+    { $group: { _id: { $ifNull: ['$ipHash', ''] }, n: { $sum: 1 } } },
+    {
+      $group: {
+        _id: null,
+        clicks: { $sum: '$n' },
+        uniques: { $sum: { $cond: [{ $eq: ['$_id', ''] }, 0, 1] } }
+      }
+    }
+  ]).allowDiskUse(true);
+
+  // Recent 5 links, then their 7-day sparklines (runs concurrently with the rest)
+  const recentP = Link.find(linkQuery)
+    .sort({ createdAt: -1 })
+    .limit(5)
+    .select('slug dest title totalClicks clicks')
+    .lean()
+    .then(async (links) => {
+      const slugs = links.map((l) => l.slug).filter(Boolean);
+      if (!slugs.length) return { links, spark: [] };
+      const spark = await Click.aggregate([
+        { $match: { ...ownerMatch, ...notBot, slug: { $in: slugs }, timestamp: { $gte: sparkSince, $lte: now } } },
+        {
+          $group: {
+            _id: {
+              slug: '$slug',
+              day: { $dateToString: { date: '$timestamp', format: '%Y-%m-%d', timezone: tz } }
+            },
+            n: { $sum: 1 }
+          }
+        }
+      ]);
+      return { links, spark };
+    });
+
+  const [cur, prev, recent, totalLinks, previousLinksCount, scanDocs, unreadCount] = await Promise.all([
+    currentP,
+    previousP,
+    recentP,
+    Link.countDocuments(linkQuery),
+    Link.countDocuments({ ...linkQuery, createdAt: { $lt: sinceDate } }),
+    Link.find(linkQuery).select('totalScans scans -_id').lean(),
+    Notification.countDocuments({ ownerEmail: email, readAt: null })
+      .exec()
+      .catch(() => 0)
+  ]);
+
+  const f = cur[0] || {};
+  const totals = (f.totals && f.totals[0]) || { human: 0, bot: 0, qr: 0 };
+  const firstN = (arr) => (arr && arr[0] ? arr[0].n : 0);
+  const p = prev[0] || { clicks: 0, uniques: 0 };
+
+  let top = null;
+  const topRow = f.topSlug && f.topSlug[0];
+  if (topRow) {
+    let link = recent.links.find((l) => l.slug === topRow._id);
+    if (!link) {
+      link = await Link.findOne({ ...linkQuery, slug: topRow._id }).select('title').lean();
+    }
+    top = { slug: topRow._id, count: topRow.count, title: link?.title || topRow._id };
+  }
+
+  return {
+    totalLinks,
+    previousLinksCount,
+    totalQrScans: scanDocs.reduce((s, l) => s + (l.totalScans || l.scans || 0), 0),
+    current: { human: totals.human, bot: totals.bot, qr: totals.qr, uniques: firstN(f.uniques) },
+    prev: { human: p.clicks, uniques: p.uniques },
+    timeseries: new Map((f.timeseries || []).map((r) => [r._id, { clicks: r.clicks, uniques: r.uniques }])),
+    top,
+    referrers: (f.referrers || []).map((r) => ({ name: r._id, count: r.count })),
+    activeNow: firstN(f.activeNow),
+    recentLinks: recent.links,
+    sparkCounts: new Map(recent.spark.map((r) => [`${r._id.slug}|${r._id.day}`, r.n])),
+    unreadCount
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Data layer — in-memory fallback (single pass over clicks)
+// ---------------------------------------------------------------------------
+function fetchStatsFromMemory(ctx) {
+  const { email, isAdmin, workspaceId, now, sinceDate, clampedSince, previousSince, tz, isHourly } = ctx;
+
+  const links = (memStore.links || [])
+    .filter((l) => {
+      if (!isAdmin && (l.ownerEmail || '').toLowerCase() !== email) return false;
+      if (workspaceId && String(l.workspaceId) !== String(workspaceId)) return false;
+      return true;
+    })
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+  const recentLinks = links.slice(0, 5);
+  const recentSlugs = new Set(recentLinks.map((l) => l.slug));
+
+  const nowMs = now.getTime();
+  const clampedMs = clampedSince.getTime();
+  const prevMs = previousSince.getTime();
+  const fiveMinAgoMs = nowMs - 5 * 60 * 1000;
+  const sparkSinceMs = nowMs - 7 * DAY_MS;
+
+  const current = { human: 0, bot: 0, qr: 0, uniques: 0 };
+  const curIps = new Set();
+  const prevIps = new Set();
+  const activeIps = new Set();
+  let prevHuman = 0;
+  const buckets = new Map();
+  const slugCounts = new Map();
+  const refCounts = new Map();
+  const sparkCounts = new Map();
+
+  const clicks = Array.isArray(memStore.clicks) ? memStore.clicks : [];
+  for (const c of clicks) {
+    if (!isAdmin && (c.ownerEmail || '').toLowerCase() !== email) continue;
+    const ts = new Date(c.timestamp);
+    const ms = ts.getTime();
+    const human = !c.isBot;
+
+    if (human && ms >= sparkSinceMs && ms <= nowMs && recentSlugs.has(c.slug)) {
+      const key = `${c.slug}|${formatInTz(ts, tz, false)}`;
+      sparkCounts.set(key, (sparkCounts.get(key) || 0) + 1);
+    }
+
+    if (ms >= clampedMs && ms <= nowMs) {
+      if (c.isQr) current.qr++;
+      if (!human) {
+        current.bot++;
+        continue;
+      }
+      current.human++;
+      if (c.ipHash) curIps.add(c.ipHash);
+
+      const t = formatInTz(ts, tz, isHourly);
+      let b = buckets.get(t);
+      if (!b) buckets.set(t, (b = { clicks: 0, ips: new Set() }));
+      b.clicks++;
+      if (c.ipHash) b.ips.add(c.ipHash);
+
+      if (c.slug) slugCounts.set(c.slug, (slugCounts.get(c.slug) || 0) + 1);
+      const ref = (c.referrer || '').trim() || 'Direct';
+      refCounts.set(ref, (refCounts.get(ref) || 0) + 1);
+      if (ms >= fiveMinAgoMs && c.ipHash) activeIps.add(c.ipHash);
+    } else if (human && ms >= prevMs && ms < clampedMs) {
+      prevHuman++;
+      if (c.ipHash) prevIps.add(c.ipHash);
+    }
+  }
+  current.uniques = curIps.size;
+
+  let top = null;
+  for (const [slug, count] of slugCounts) {
+    if (!top || count > top.count) top = { slug, count };
+  }
+  if (top) {
+    const link = links.find((l) => l.slug === top.slug);
+    top.title = link?.title || top.slug;
+  }
+
+  const notifs = Array.isArray(memStore.notifications) ? memStore.notifications : [];
+
+  return {
+    totalLinks: links.length,
+    previousLinksCount: links.filter((l) => new Date(l.createdAt || 0) < sinceDate).length,
+    totalQrScans: links.reduce((s, l) => s + (l.totalScans || l.scans || 0), 0),
+    current,
+    prev: { human: prevHuman, uniques: prevIps.size },
+    timeseries: new Map([...buckets].map(([t, b]) => [t, { clicks: b.clicks, uniques: b.ips.size }])),
+    top,
+    referrers: [...refCounts]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5),
+    activeNow: activeIps.size,
+    recentLinks,
+    sparkCounts,
+    unreadCount: notifs.filter((n) => (n.ownerEmail || '').toLowerCase() === email && !n.readAt).length
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Payload builder (shared by both data layers)
+// ---------------------------------------------------------------------------
+function buildPayload(stats, ctx) {
+  const { range, tz, now, entitlements, baseUrl } = ctx;
+  const human = stats.current.human;
+  const pct = (n) => (human > 0 ? Math.round((n / human) * 100) : 0);
+
+  const timeseries = generateTimeSlots(now, range, tz).map((s) => {
+    const b = stats.timeseries.get(s.t);
+    return b ? { t: s.t, clicks: b.clicks, uniques: b.uniques } : s;
+  });
+
+  let peak = null;
+  for (const s of timeseries) {
+    if (s.clicks > 0 && (!peak || s.clicks > peak.clicks)) peak = { t: s.t, clicks: s.clicks };
+  }
+
+  let referrers;
+  if (stats.referrers.length <= 4) {
+    referrers = stats.referrers.map((r) => ({ ...r, percent: pct(r.count) }));
+  } else {
+    const top4 = stats.referrers.slice(0, 4);
+    const othersCount = human - top4.reduce((s, r) => s + r.count, 0);
+    referrers = [
+      ...top4.map((r) => ({ ...r, percent: pct(r.count) })),
+      { name: 'Others', count: othersCount, percent: pct(othersCount) }
+    ];
+  }
+
+  const sparkDays = [];
+  for (let i = 6; i >= 0; i--) {
+    sparkDays.push(formatInTz(new Date(now.getTime() - i * DAY_MS), tz, false));
+  }
+
+  const recentLinks = stats.recentLinks.map((l) => ({
+    slug: l.slug,
+    shortUrl: `${baseUrl}/${l.slug}`,
+    dest: l.dest,
+    title: l.title || l.slug,
+    clicks: l.totalClicks || l.clicks || 0,
+    sparkline: sparkDays.map((d) => stats.sparkCounts.get(`${l.slug}|${d}`) || 0)
+  }));
+
+  return {
+    range,
+    generatedAt: now.toISOString(),
+    totals: {
+      links: stats.totalLinks,
+      humanClicks: human,
+      botClicks: stats.current.bot,
+      uniqueVisitors: stats.current.uniques,
+      qrScans: stats.current.qr || stats.totalQrScans,
+      avgClicksPerLink: stats.totalLinks > 0 ? parseFloat((human / stats.totalLinks).toFixed(1)) : 0
+    },
+    previous: {
+      humanClicks: stats.prev.human,
+      uniqueVisitors: stats.prev.uniques,
+      links: stats.previousLinksCount
+    },
+    trends: {
+      clicksPct: calculateTrend(human, stats.prev.human),
+      visitorsPct: calculateTrend(stats.current.uniques, stats.prev.uniques),
+      linksPct: calculateTrend(stats.totalLinks, stats.previousLinksCount)
+    },
+    topPerformer: stats.top ? { slug: stats.top.slug, title: stats.top.title, clicks: stats.top.count } : null,
+    timeseries,
+    peak,
+    referrers,
+    recentLinks,
+    activeNow: { visitors: stats.activeNow },
+    notifications: { unread: stats.unreadCount },
+    plan: {
+      key: entitlements.planKey,
+      name: entitlements.name,
+      badge: entitlements.badge,
+      isPaid: entitlements.priceMonthly > 0
+    }
+  };
+}
+
+async function computeSummary(base) {
+  const now = new Date();
+  const isHourly = base.range === '24h';
+  const durationMs = isHourly ? 24 * HOUR_MS : base.range === '30d' ? 30 * DAY_MS : 7 * DAY_MS;
+  const sinceDate = new Date(now.getTime() - durationMs);
+  const previousSince = new Date(sinceDate.getTime() - durationMs);
+
+  const entitlements = getEntitlements(base.user);
+  const retentionDays = base.isAdmin ? 1095 : entitlements.analyticsRetentionDays || 30;
+  const oldestAllowed = new Date(now.getTime() - retentionDays * DAY_MS);
+  const clampedSince = sinceDate < oldestAllowed ? oldestAllowed : sinceDate;
+
+  const ctx = { ...base, now, isHourly, sinceDate, previousSince, clampedSince, entitlements };
+  const stats = isDbConnected() ? await fetchStatsFromDb(ctx) : fetchStatsFromMemory(ctx);
+  return buildPayload(stats, ctx);
 }
 
 const querySchema = z.object({
@@ -117,287 +493,33 @@ router.get('/api/dashboard/summary', apiLimiter, authMiddleware, async (req, res
     const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
     const workspaceId = req.headers['x-workspace-id'] || null;
 
-    // Check short-term cache
     const cacheKey = `${email}:${range}:${tz}:${workspaceId || 'default'}`;
     const cached = summaryCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return res.json(cached.payload);
     }
 
-    const now = new Date();
-    const isHourly = range === '24h';
-    const durationMs = isHourly ? 24 * 3600000 : range === '30d' ? 30 * 86400000 : 7 * 86400000;
-    const sinceDate = new Date(now.getTime() - durationMs);
-    const previousSince = new Date(sinceDate.getTime() - durationMs);
-
-    // Plan entitlements check
-    const entitlements = getEntitlements(req.user);
-    const retentionDays = isAdmin ? 1095 : entitlements.analyticsRetentionDays || 30;
-    const oldestAllowed = new Date(now.getTime() - retentionDays * 86400000);
-    const clampedSince = sinceDate < oldestAllowed ? oldestAllowed : sinceDate;
-
-    // 1. Fetch user's links
-    let userLinks = [];
-    if (isDbConnected()) {
-      const linkQuery = isAdmin ? {} : { ownerEmail: email };
-      if (workspaceId) {
-        linkQuery.workspaceId = workspaceId;
-      }
-      userLinks = await Link.find(linkQuery).sort({ createdAt: -1 }).lean();
-    } else {
-      userLinks = (memStore.links || []).filter((l) => {
-        if (!isAdmin && (l.ownerEmail || '').toLowerCase() !== email) return false;
-        if (workspaceId && String(l.workspaceId) !== String(workspaceId)) return false;
-        return true;
-      });
+    // Concurrent identical requests (multiple tabs, StrictMode double-fetch) share one computation
+    let pending = inflight.get(cacheKey);
+    if (!pending) {
+      pending = computeSummary({
+        range,
+        tz,
+        email,
+        isAdmin,
+        workspaceId,
+        user: req.user,
+        baseUrl: getShortBaseUrl(req)
+      })
+        .then((payload) => {
+          summaryCache.set(cacheKey, { payload, expiresAt: Date.now() + CACHE_TTL_MS });
+          return payload;
+        })
+        .finally(() => inflight.delete(cacheKey));
+      inflight.set(cacheKey, pending);
     }
 
-    const totalLinks = userLinks.length;
-    const previousLinksCount = userLinks.filter((l) => new Date(l.createdAt || 0) < sinceDate).length;
-    const totalQrScans = userLinks.reduce((sum, l) => sum + (l.totalScans || l.scans || 0), 0);
-
-    // 2. Fetch clicks in current and previous windows
-    let currentClicks = [];
-    let prevClicks = [];
-
-    if (isDbConnected()) {
-      const clickQuery = {
-        timestamp: { $gte: clampedSince, $lte: now }
-      };
-      if (!isAdmin) {
-        clickQuery.ownerEmail = email;
-      }
-      currentClicks = await Click.find(clickQuery).lean();
-
-      const prevQuery = {
-        timestamp: { $gte: previousSince, $lt: clampedSince },
-        isBot: false
-      };
-      if (!isAdmin) {
-        prevQuery.ownerEmail = email;
-      }
-      prevClicks = await Click.find(prevQuery, 'ipHash').lean();
-    } else {
-      const allClicks = Array.isArray(memStore.clicks) ? memStore.clicks : [];
-      currentClicks = allClicks.filter((c) => {
-        if (!isAdmin && (c.ownerEmail || '').toLowerCase() !== email) return false;
-        const ts = new Date(c.timestamp);
-        return ts >= clampedSince && ts <= now;
-      });
-      prevClicks = allClicks.filter((c) => {
-        if (!isAdmin && (c.ownerEmail || '').toLowerCase() !== email) return false;
-        if (c.isBot) return false;
-        const ts = new Date(c.timestamp);
-        return ts >= previousSince && ts < clampedSince;
-      });
-    }
-
-    // Human vs bot split
-    const humanClicks = currentClicks.filter((c) => !c.isBot);
-    const botClicks = currentClicks.filter((c) => c.isBot);
-    const qrClicks = currentClicks.filter((c) => c.isQr);
-
-    const currentHumanClicksCount = humanClicks.length;
-    const currentBotClicksCount = botClicks.length;
-    const currentQrScansCount = qrClicks.length || totalQrScans;
-
-    const uniqueIps = new Set(humanClicks.map((c) => c.ipHash).filter(Boolean));
-    const currentUniqueVisitors = uniqueIps.size;
-
-    // Previous window metrics
-    const prevHumanClicksCount = prevClicks.length;
-    const prevUniqueVisitors = new Set(prevClicks.map((c) => c.ipHash).filter(Boolean)).size;
-
-    // 3. Trends calculation
-    const trends = {
-      clicksPct: calculateTrend(currentHumanClicksCount, prevHumanClicksCount),
-      visitorsPct: calculateTrend(currentUniqueVisitors, prevUniqueVisitors),
-      linksPct: calculateTrend(totalLinks, previousLinksCount)
-    };
-
-    // 4. Timeseries aggregation with zero-filled slots in timezone
-    const slots = generateTimeSlots(now, range, tz);
-    const slotMap = new Map();
-    slots.forEach((s) => slotMap.set(s.t, s));
-    const slotUniques = new Map();
-
-    humanClicks.forEach((c) => {
-      const t = formatInTz(c.timestamp, tz, isHourly);
-      if (slotMap.has(t)) {
-        const slot = slotMap.get(t);
-        slot.clicks++;
-        if (!slotUniques.has(t)) slotUniques.set(t, new Set());
-        if (c.ipHash) slotUniques.get(t).add(c.ipHash);
-      }
-    });
-
-    slots.forEach((s) => {
-      s.uniques = slotUniques.has(s.t) ? slotUniques.get(s.t).size : 0;
-    });
-
-    // Peak determination
-    let peak = null;
-    slots.forEach((s) => {
-      if (s.clicks > 0 && (!peak || s.clicks > peak.clicks)) {
-        peak = { t: s.t, clicks: s.clicks };
-      }
-    });
-
-    // 5. Top Performer Link
-    const slugClickCounts = {};
-    humanClicks.forEach((c) => {
-      if (c.slug) {
-        slugClickCounts[c.slug] = (slugClickCounts[c.slug] || 0) + 1;
-      }
-    });
-
-    let topSlug = null;
-    let topCount = 0;
-    Object.entries(slugClickCounts).forEach(([s, cnt]) => {
-      if (cnt > topCount) {
-        topCount = cnt;
-        topSlug = s;
-      }
-    });
-
-    let topPerformer = null;
-    if (topSlug) {
-      const topLink = userLinks.find((l) => l.slug === topSlug);
-      topPerformer = {
-        slug: topSlug,
-        title: topLink?.title || topSlug,
-        clicks: topCount
-      };
-    }
-
-    // 6. Top Referrers
-    const refCounts = {};
-    humanClicks.forEach((c) => {
-      const r = (c.referrer || 'Direct').trim();
-      refCounts[r] = (refCounts[r] || 0) + 1;
-    });
-
-    const sortedRefs = Object.entries(refCounts)
-      .map(([name, count]) => ({
-        name,
-        count,
-        percent: currentHumanClicksCount > 0 ? Math.round((count / currentHumanClicksCount) * 100) : 0
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    let referrers = [];
-    if (sortedRefs.length <= 4) {
-      referrers = sortedRefs;
-    } else {
-      const top4 = sortedRefs.slice(0, 4);
-      const othersCount = sortedRefs.slice(4).reduce((sum, r) => sum + r.count, 0);
-      const othersPercent = currentHumanClicksCount > 0 ? Math.round((othersCount / currentHumanClicksCount) * 100) : 0;
-      referrers = [...top4, { name: 'Others', count: othersCount, percent: othersPercent }];
-    }
-
-    // 7. Recent Links (Latest 3-5 with 7-day sparkline)
-    const baseUrl = getShortBaseUrl(req);
-    const sparklineDays = 7;
-    const sparklineSlots = [];
-    for (let i = sparklineDays - 1; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 86400000);
-      sparklineSlots.push(formatInTz(d, tz, false));
-    }
-
-    const recentLinks = userLinks.slice(0, 5).map((l) => {
-      // Calculate sparkline points for this specific link over last 7 days
-      const sparkMap = {};
-      sparklineSlots.forEach((day) => {
-        sparkMap[day] = 0;
-      });
-
-      humanClicks.forEach((c) => {
-        if (c.slug === l.slug) {
-          const day = formatInTz(c.timestamp, tz, false);
-          if (sparkMap[day] !== undefined) {
-            sparkMap[day]++;
-          }
-        }
-      });
-
-      const sparkline = sparklineSlots.map((day) => sparkMap[day]);
-
-      return {
-        slug: l.slug,
-        shortUrl: `${baseUrl}/${l.slug}`,
-        dest: l.dest,
-        title: l.title || l.slug,
-        clicks: l.totalClicks || l.clicks || 0,
-        sparkline
-      };
-    });
-
-    // 8. Active Now (unique ipHash in last 5 minutes across user links)
-    const fiveMinAgo = new Date(now.getTime() - 5 * 60 * 1000);
-    const activeIps = new Set(
-      humanClicks
-        .filter((c) => new Date(c.timestamp) >= fiveMinAgo && c.ipHash)
-        .map((c) => c.ipHash)
-    );
-    const activeNow = { visitors: activeIps.size };
-
-    // 9. Unread Notifications Count
-    let unreadCount = 0;
-    if (isDbConnected()) {
-      try {
-        unreadCount = await Notification.countDocuments({
-          ownerEmail: email,
-          readAt: null
-        });
-      } catch (_e) {
-        unreadCount = 0;
-      }
-    } else {
-      const notifs = Array.isArray(memStore.notifications) ? memStore.notifications : [];
-      unreadCount = notifs.filter((n) => (n.ownerEmail || '').toLowerCase() === email && !n.readAt).length;
-    }
-
-    // 10. Avg clicks / link calculation
-    const avgClicksPerLink = totalLinks > 0 ? parseFloat((currentHumanClicksCount / totalLinks).toFixed(1)) : 0;
-
-    const payload = {
-      range,
-      generatedAt: now.toISOString(),
-      totals: {
-        links: totalLinks,
-        humanClicks: currentHumanClicksCount,
-        botClicks: currentBotClicksCount,
-        uniqueVisitors: currentUniqueVisitors,
-        qrScans: currentQrScansCount,
-        avgClicksPerLink
-      },
-      previous: {
-        humanClicks: prevHumanClicksCount,
-        uniqueVisitors: prevUniqueVisitors,
-        links: previousLinksCount
-      },
-      trends,
-      topPerformer,
-      timeseries: slots,
-      peak,
-      referrers,
-      recentLinks,
-      activeNow,
-      notifications: { unread: unreadCount },
-      plan: {
-        key: entitlements.planKey,
-        name: entitlements.name,
-        badge: entitlements.badge,
-        isPaid: entitlements.priceMonthly > 0
-      }
-    };
-
-    summaryCache.set(cacheKey, {
-      payload,
-      expiresAt: Date.now() + CACHE_TTL_MS
-    });
-
-    return res.json(payload);
+    return res.json(await pending);
   } catch (err) {
     next(err);
   }
