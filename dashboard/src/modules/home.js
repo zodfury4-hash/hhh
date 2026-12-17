@@ -7,6 +7,50 @@ import { navigate } from './router.js';
 import { createLinkDirect } from './links.js';
 import { drawQR } from './billing.js';
 
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+const KPI_LOADING_STYLE_ID = 'hea-kpi-loading-style';
+
+function ensureKpiLoadingStyles() {
+  if (document.getElementById(KPI_LOADING_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = KPI_LOADING_STYLE_ID;
+  style.textContent = `
+    .hea-skel {
+      display: inline-block;
+      vertical-align: middle;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: heaShimmer 1.2s ease-in-out infinite;
+    }
+    @keyframes heaShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .kpi-card .kpi-sparkline { transition: opacity 0.3s ease; }
+    .kpi-card.is-loading .kpi-sparkline { opacity: 0.3; }
+    @media (prefers-reduced-motion: reduce) {
+      .hea-skel { animation: none; }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+const KPI_FIELDS = [
+  { card: 'kpiCardLinks',        val: 'kpiTotalLinksVal',     trend: 'kpiTotalLinksTrend' },
+  { card: 'kpiCardClicks',       val: 'kpiTotalClicksVal',    trend: 'kpiTotalClicksTrend' },
+  { card: 'kpiCardVisitors',     val: 'kpiUniqueVisitorsVal', trend: 'kpiUniqueVisitorsTrend' },
+  { card: 'kpiCardTopPerformer', val: 'kpiTopPerformerVal',   trend: 'kpiTopPerformerTrend' }
+];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
+
 export function renderHome(container) {
   let activeType = 'link'; // 'link' or 'qr'
   let currentRange = '7d';
@@ -23,7 +67,7 @@ export function renderHome(container) {
   // Time-based dynamic greeting & user name
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const firstName = (state.appUser.name || 'Account').split(' ')[0];
+  const firstName = escapeHtml((state.appUser.name || 'Account').split(' ')[0]);
 
   container.innerHTML = `
     <div class="dashboard-v2-container">
@@ -322,10 +366,81 @@ export function renderHome(container) {
     </div>
   `;
 
+  // ---------------- KPI loading placeholders ---------------- //
+
+  ensureKpiLoadingStyles();
+
+  let hasLoadedOnce = false;
+  let kpiShowingSkeleton = false;
+  let requestSeq = 0;
+
+  const q = (id) => container.querySelector('#' + id);
+
+  function setKpiLoading() {
+    kpiShowingSkeleton = true;
+    KPI_FIELDS.forEach(({ card, val, trend }) => {
+      const c = q(card);
+      if (c) {
+        c.classList.add('is-loading');
+        c.setAttribute('aria-busy', 'true');
+      }
+      // em-based sizes scale with each element's own font size
+      const v = q(val);
+      if (v) v.innerHTML = '<span class="hea-skel" role="img" aria-label="Loading" style="width:2.6em;height:0.85em;"></span>';
+      const t = q(trend);
+      if (t) t.innerHTML = '<span class="hea-skel" style="width:2.6em;height:1em;"></span>';
+    });
+  }
+
+  function clearKpiLoading() {
+    kpiShowingSkeleton = false;
+    KPI_FIELDS.forEach(({ card }) => {
+      const c = q(card);
+      if (c) {
+        c.classList.remove('is-loading');
+        c.setAttribute('aria-busy', 'false');
+      }
+    });
+  }
+
+  function setKpiUnavailable() {
+    clearKpiLoading();
+    KPI_FIELDS.forEach(({ card, val, trend }) => {
+      const v = q(val);
+      if (v) v.textContent = '—';
+      const t = q(trend);
+      if (t) t.textContent = '';
+      const c = q(card);
+      if (c) c.title = "Couldn't load data. Retrying automatically…";
+    });
+  }
+
+  // Show placeholders before the first paint, so "0" never flashes
+  setKpiLoading();
+
+  // Copy buttons use data-copy instead of inline JS strings (safe for any URL)
+  const dashRoot = container.querySelector('.dashboard-v2-container');
+  if (dashRoot) {
+    dashRoot.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-copy]');
+      if (!btn || !dashRoot.contains(btn)) return;
+      e.preventDefault();
+      const url = btn.getAttribute('data-copy') || '';
+      if (window.appShell && typeof window.appShell.copy === 'function') {
+        window.appShell.copy(url);
+      } else {
+        copy(url);
+      }
+    });
+  }
+
   // ---------------- Real Dashboard Telemetry Hydration ---------------- //
 
-  async function loadDashboardSummary(range = currentRange) {
+  async function loadDashboardSummary(range = currentRange, { showLoader = false } = {}) {
     currentRange = range;
+    const seq = ++requestSeq;
+    if (showLoader) setKpiLoading();
+
     const token = (function() {
       try {
         const s = JSON.parse(localStorage.getItem('hea_session') || '{}');
@@ -338,11 +453,20 @@ export function renderHome(container) {
 
     try {
       const res = await fetch(`/api/dashboard/summary?range=${encodeURIComponent(range)}&tz=${encodeURIComponent(userTz)}`, { headers });
-      if (!res.ok) return;
+      if (seq !== requestSeq) return; // a newer request replaced this one
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
+      if (seq !== requestSeq) return;
+
+      clearKpiLoading();
+      KPI_FIELDS.forEach(({ card }) => { const c = q(card); if (c) c.removeAttribute('title'); });
       hydrateDashboard(data);
+      hasLoadedOnce = true;
     } catch (err) {
+      if (seq !== requestSeq) return;
       console.warn('[Dashboard] Summary fetch error:', err);
+      // Keep the last good numbers during background polls; only show "—" if nothing is on screen
+      if (kpiShowingSkeleton || !hasLoadedOnce) setKpiUnavailable();
     }
   }
 
@@ -387,7 +511,7 @@ export function renderHome(container) {
     const elPlanBadge = $('#homePlanBadge');
     if (elPlanBadge && d.plan) {
       if (d.plan.isPaid) {
-        elPlanBadge.innerHTML = `<span>👑</span> ${d.plan.badge || d.plan.name}`;
+        elPlanBadge.innerHTML = `<span>👑</span> ${escapeHtml(d.plan.badge || d.plan.name)}`;
         elPlanBadge.style.background = '';
         elPlanBadge.style.color = '';
         elPlanBadge.style.borderColor = '';
@@ -540,6 +664,11 @@ export function renderHome(container) {
       return;
     }
 
+    // The API sends the peak's slot label (peak.t), so find its position in the series
+    const peakIndex = (peak && peak.clicks > 0)
+      ? timeseries.findIndex((s) => (s.t || s.date) === peak.t)
+      : -1;
+
     const maxVal = Math.max(peak ? peak.clicks : 0, 5);
     const chartLeft = 38;
     const chartRight = 325;
@@ -574,18 +703,18 @@ export function renderHome(container) {
 
     let dotsHtml = '';
     points.forEach((p, idx) => {
-      const isPeak = peak && peak.index === idx && p.clicks > 0;
+      const isPeak = idx === peakIndex;
       dotsHtml += `
         <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isPeak ? '4.5' : '3'}" fill="#0A6CFF" stroke="#ffffff" stroke-width="${isPeak ? '2' : '1.5'}">
-          <title>${p.label}: ${p.clicks} clicks</title>
+          <title>${escapeHtml(p.label)}: ${p.clicks} clicks</title>
         </circle>
       `;
     });
     if (dotsEl) dotsEl.innerHTML = dotsHtml;
 
     if (tooltip) {
-      if (peak && peak.clicks > 0 && points[peak.index]) {
-        const pkPt = points[peak.index];
+      if (peakIndex >= 0 && points[peakIndex]) {
+        const pkPt = points[peakIndex];
         const pctX = ((pkPt.x / 340) * 100).toFixed(1);
         tooltip.style.left = `${pctX}%`;
         tooltip.style.top = `${Math.max(pkPt.y - 20, 2).toFixed(1)}px`;
@@ -601,8 +730,8 @@ export function renderHome(container) {
       const step = Math.ceil(points.length / 7);
       for (let i = 0; i < points.length; i += step) {
         const p = points[i];
-        const isPeak = peak && peak.index === i && p.clicks > 0;
-        xHtml += `<span style="font-size:9px;color:${isPeak ? '#0A6CFF' : '#94a3b8'};font-weight:${isPeak ? '800' : '600'};">${p.label}</span>`;
+        const isPeak = i === peakIndex;
+        xHtml += `<span style="font-size:9px;color:${isPeak ? '#0A6CFF' : '#94a3b8'};font-weight:${isPeak ? '800' : '600'};">${escapeHtml(p.label)}</span>`;
       }
       xAxisEl.innerHTML = xHtml;
     }
@@ -646,8 +775,8 @@ export function renderHome(container) {
           <div class="recent-left-meta">
             <div class="recent-link-icon-box">🔗</div>
             <div class="recent-link-titles">
-              <span class="recent-dest-title" title="${dest}">${dest}</span>
-              <a href="${shortUrl}" target="_blank" rel="noopener" class="recent-short-slug">${shortDisplay}</a>
+              <span class="recent-dest-title" title="${escapeHtml(dest)}">${escapeHtml(dest)}</span>
+              <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="recent-short-slug">${escapeHtml(shortDisplay)}</a>
             </div>
           </div>
           <div class="recent-right-telemetry">
@@ -655,7 +784,7 @@ export function renderHome(container) {
             <svg width="42" height="18" viewBox="0 0 42 18" fill="none">
               <path d="${sparkPath}" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <button type="button" class="recent-more-btn" title="Copy Link" onclick="window.appShell && window.appShell.copy('${shortUrl}')">📋</button>
+            <button type="button" class="recent-more-btn" title="Copy Link" data-copy="${escapeHtml(shortUrl)}">📋</button>
           </div>
         </div>
       `;
@@ -701,7 +830,7 @@ export function renderHome(container) {
         <div class="legend-item">
           <div class="legend-left">
             <span class="legend-dot" style="background:${color};"></span>
-            <span>${r.name || 'Direct'}</span>
+            <span>${escapeHtml(r.name || 'Direct')}</span>
           </div>
           <span class="legend-val">${pct}%</span>
         </div>
@@ -709,6 +838,7 @@ export function renderHome(container) {
     });
 
     const topRef = referrers[0] || { name: 'Direct', percent: 100 };
+    const topPct = Math.max(0, Math.min(100, Number(topRef.percent) || 0));
 
     elBody.innerHTML = `
       <div class="donut-chart-box">
@@ -717,8 +847,8 @@ export function renderHome(container) {
           ${circlesHtml}
         </svg>
         <div class="donut-center-info">
-          <span class="donut-pct-bold">${topRef.percent}%</span>
-          <span class="donut-pct-label">${topRef.name}</span>
+          <span class="donut-pct-bold">${topPct}%</span>
+          <span class="donut-pct-label">${escapeHtml(topRef.name || 'Direct')}</span>
         </div>
       </div>
 
@@ -733,14 +863,14 @@ export function renderHome(container) {
   if (selRange) {
     selRange.value = currentRange;
     selRange.onchange = e => {
-      loadDashboardSummary(e.target.value);
+      loadDashboardSummary(e.target.value, { showLoader: true });
     };
   }
 
   // Initial load
   loadDashboardSummary(currentRange);
 
-  // Live Activity 20-second background polling
+  // Live Activity 20-second background polling (no loader, numbers update in place)
   window.__heaLivePollTimer = setInterval(() => {
     if (document.body.contains(container)) {
       loadDashboardSummary(currentRange);
@@ -802,15 +932,16 @@ export function renderHome(container) {
           const resBox = $('#homeShortenResult');
           if (resBox && newL) {
             const liveUrl = (newL.realShort && newL.realShort !== dest) ? newL.realShort : (newL.url && newL.url !== dest ? newL.url : `${window.location.protocol}//${dom}/${newL.slug}`);
+            const safeUrl = escapeHtml(liveUrl);
             resBox.innerHTML = `
               <div style="background:#ffffff;border:1px solid #bfdbfe;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 2px 10px rgba(10,108,255,0.08);">
                 <div style="min-width:0;flex:1 1 180px;">
                   <div style="font-size:11px;font-weight:700;color:#0284c7;text-transform:uppercase;">Live Short Link Ready</div>
-                  <a href="${liveUrl}" target="_blank" rel="noopener" style="font-size:13.5px;font-weight:700;color:#0A6CFF;text-decoration:none;word-break:break-all;">${liveUrl}</a>
+                  <a href="${safeUrl}" target="_blank" rel="noopener" style="font-size:13.5px;font-weight:700;color:#0A6CFF;text-decoration:none;word-break:break-all;">${safeUrl}</a>
                 </div>
                 <div style="display:flex;gap:8px;flex-shrink:0;">
-                  <button type="button" onclick="window.appShell && window.appShell.copy('${liveUrl}')" style="background:#0A6CFF;color:#ffffff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Copy</button>
-                  <a href="${liveUrl}" target="_blank" rel="noopener" style="background:#f1f5f9;color:#334155;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">Visit ↗</a>
+                  <button type="button" data-copy="${safeUrl}" style="background:#0A6CFF;color:#ffffff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Copy</button>
+                  <a href="${safeUrl}" target="_blank" rel="noopener" style="background:#f1f5f9;color:#334155;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none;display:inline-block;">Visit ↗</a>
                 </div>
               </div>
             `;
