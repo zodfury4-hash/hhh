@@ -8,10 +8,10 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 
 type TabType = 'link' | 'qr' | 'bulk';
 
-const TABS: { id: TabType; label: string; img: string }[] = [
-  { id: 'link', label: 'Short link & URL', img: '/images/link-3d.png' },
-  { id: 'qr', label: 'QR code', img: '/images/qr-3d.png' },
-  { id: 'bulk', label: 'Bulk shorten', img: '/images/bolt-3d.png' },
+const TABS: { id: TabType; label: string; shortLabel: string; img: string }[] = [
+  { id: 'link', label: 'Short link & URL', shortLabel: 'Short link', img: '/images/link-3d.png' },
+  { id: 'qr', label: 'QR code', shortLabel: 'QR code', img: '/images/qr-3d.png' },
+  { id: 'bulk', label: 'Bulk shorten', shortLabel: 'Bulk', img: '/images/bolt-3d.png' },
 ];
 
 const QR_COLOR_CHIPS = [
@@ -152,7 +152,7 @@ export function ShortenBox() {
       {/* 1. Sliding Pill Tabs */}
       <div
         id="heroTabs"
-        className="flex items-center gap-1.5 p-1 bg-blue-950/5 rounded-2xl mb-4 sm:mb-6 overflow-x-auto no-scrollbar"
+        className="flex items-center gap-1 sm:gap-1.5 p-1 bg-blue-950/5 rounded-2xl mb-4 sm:mb-6 overflow-x-auto no-scrollbar"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -165,7 +165,7 @@ export function ShortenBox() {
                 setErrorMessage('');
                 setBulkError('');
               }}
-              className={`relative flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+              className={`relative flex-1 sm:flex-none flex items-center justify-center gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                 isActive ? 'text-[#0070f3]' : 'text-slate-600 hover:text-slate-900'
               }`}
               type="button"
@@ -179,7 +179,8 @@ export function ShortenBox() {
               )}
               <span className="relative z-10 flex items-center gap-1.5">
                 <img src={tab.img} alt="" className="w-4 h-4 object-contain" />
-                {tab.label}
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.label}</span>
               </span>
             </button>
           );

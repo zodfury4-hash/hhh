@@ -11,6 +11,8 @@ import {
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 export type AuthMode = 'login' | 'signup' | 'verify' | 'forgot' | 'reset' | '2fa';
@@ -72,6 +74,8 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [verifyCode, setVerifyCode] = useState('');
   const [challengeToken, setChallengeToken] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -786,13 +790,21 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                   <div className="relative">
                     <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200/80 bg-white/70 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:border-transparent transition-all"
+                      className="w-full pl-9 pr-9 py-1.5 rounded-xl border border-slate-200/80 bg-white/70 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:border-transparent transition-all"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
                 </div>
               )}
@@ -900,14 +912,22 @@ export function AuthModal({ isOpen, initialMode = 'login', onClose }: AuthModalP
                     <div className="relative">
                       <KeyRound className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
-                        type="password"
+                        type={showNewPassword ? 'text' : 'password'}
                         required
                         minLength={8}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="At least 8 characters"
-                        className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200/80 bg-white/70 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:border-transparent transition-all"
+                        className="w-full pl-9 pr-9 py-1.5 rounded-xl border border-slate-200/80 bg-white/70 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#0070f3] focus:border-transparent transition-all"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        {showNewPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
                     </div>
                   </div>
                 </>

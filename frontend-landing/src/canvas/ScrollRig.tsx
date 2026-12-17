@@ -19,6 +19,22 @@ export function ScrollRig({ mousePosition }: ScrollRigProps) {
   const isReduced = useReducedMotion();
   const isMobile = useIsMobile();
   const { camera } = useThree();
+  const viewport = useThree((s) => s.viewport);
+
+  // Shrink the whole 3D rig on narrow screens so it fits the width.
+  // Wide desktop screens get 1 (no change); a portrait phone gets ~0.35.
+  const fit = Math.min(1, viewport.width / 8);
+
+  // On mobile the hero knot sits in the floating-cards stage (below the
+  // shorten box) and scrolls with it, instead of behind the headline.
+  const placedRef = useRef(false);
+  const getMobileStageY = (): number | null => {
+    const stage = document.getElementById('hero-stage');
+    if (!stage) return null;
+    const r = stage.getBoundingClientRect();
+    const centerY = r.top + r.height / 2;
+    return (0.5 - centerY / window.innerHeight) * viewport.height;
+  };
 
   const knotGroupRef = useRef<THREE.Group>(null);
 
@@ -45,7 +61,7 @@ export function ScrollRig({ mousePosition }: ScrollRigProps) {
     if (isReduced) {
       // In reduced motion, keep stationary default position
       knotGroupRef.current.position.set(isMobile ? 0 : 2.2, -0.45, 0);
-      knotGroupRef.current.scale.set(1, 1, 1);
+      knotGroupRef.current.scale.set(fit, fit, fit);
       return;
     }
 
@@ -65,6 +81,10 @@ export function ScrollRig({ mousePosition }: ScrollRigProps) {
       targetX = isMobile ? 0 : 2.2;
       targetY = -0.45;
       targetScale = 1;
+      if (isMobile) {
+        const stageY = getMobileStageY();
+        if (stageY !== null) targetY = stageY;
+      }
     } else if (isShortLinksScene) {
       // Short Links: Object moves to center and scales up smoothly
       targetX = 0;
@@ -99,10 +119,20 @@ export function ScrollRig({ mousePosition }: ScrollRigProps) {
       targetScale = 0.45;
     }
 
+    // First frame on mobile: snap into place so the knot doesn't slide across the headline
+    if (isMobile && isHeroScene && !placedRef.current) {
+      placedRef.current = true;
+      knotGroupRef.current.position.set(targetX, targetY, targetZ);
+      knotGroupRef.current.scale.setScalar(targetScale * fit);
+    }
+
+    // Follow the stage quickly while scrolling the mobile hero, otherwise ease gently
+    const followY = isMobile && isHeroScene ? 0.25 : 0.08;
     knotGroupRef.current.position.x += (targetX - knotGroupRef.current.position.x) * 0.08;
-    knotGroupRef.current.position.y += (targetY - knotGroupRef.current.position.y) * 0.08;
+    knotGroupRef.current.position.y += (targetY - knotGroupRef.current.position.y) * followY;
     knotGroupRef.current.position.z += (targetZ - knotGroupRef.current.position.z) * 0.08;
 
+    targetScale *= fit;
     const curScale = knotGroupRef.current.scale.x;
     const newScale = curScale + (targetScale - curScale) * 0.08;
     knotGroupRef.current.scale.set(newScale, newScale, newScale);
@@ -124,7 +154,7 @@ export function ScrollRig({ mousePosition }: ScrollRigProps) {
       {/* 3. Scene 3: Smartphone 3D animation hidden as requested */}
 
       {/* 4. Scene 4: 3D Globe with Traffic Arcs */}
-      <group position={[isMobile ? 0 : -2.0, 0, 0]}>
+      <group position={[isMobile ? 0 : -2.0, 0, 0]} scale={[fit, fit, fit]}>
         <GlobeTelemetry active={isAnalyticsScene} />
       </group>
     </>

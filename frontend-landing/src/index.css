@@ -104,3 +104,12 @@ header div[class*="absolute"] {
   border: 1px solid #e2e8f0 !important;
   box-shadow: 0 25px 60px -10px rgba(0, 50, 150, 0.16), 0 4px 16px rgba(0, 0, 0, 0.05) !important;
 }
+
+/* Hide horizontal scrollbar on scrollable rows (e.g. hero tabs) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

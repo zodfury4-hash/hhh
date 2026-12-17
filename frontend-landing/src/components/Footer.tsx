@@ -1,4 +1,4 @@
-import { Heart, Github, Twitter, Linkedin } from 'lucide-react';
+import { Heart } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -30,35 +30,6 @@ export function Footer() {
               The modern URL shortener, QR code studio, and bio pages platform designed for high-growth
               creators, marketing teams, and developers.
             </p>
-            <div className="flex items-center gap-3 pt-2">
-              <a
-                href="https://twitter.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="HEA Link on X (Twitter)"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-white/80 hover:text-[#0070f3] border border-slate-200/60 shadow-sm transition-colors text-slate-600"
-              >
-                <Twitter className="w-4 h-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="HEA Link on GitHub"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-white/80 hover:text-[#0070f3] border border-slate-200/60 shadow-sm transition-colors text-slate-600"
-              >
-                <Github className="w-4 h-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="HEA Link on LinkedIn"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-white/80 hover:text-[#0070f3] border border-slate-200/60 shadow-sm transition-colors text-slate-600"
-              >
-                <Linkedin className="w-4 h-4" aria-hidden="true" />
-              </a>
-            </div>
           </div>
 
           {/* Column 1: Products */}
@@ -102,11 +73,6 @@ export function Footer() {
             </h2>
             <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <a href="#login" className="hover:text-[#0070f3] transition-colors">
-                  Client Portal
-                </a>
-              </li>
-              <li>
                 <a href="#signup" className="hover:text-[#0070f3] transition-colors">
                   Create Account
                 </a>
@@ -130,12 +96,6 @@ export function Footer() {
                 <a href="/terms" className="hover:text-[#0070f3] transition-colors">
                   Terms of Service
                 </a>
-              </li>
-              <li>
-                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Systems Operational
-                </span>
               </li>
             </ul>
           </div>

@@ -64,7 +64,7 @@ export function Hero() {
           </div>
 
           {/* Right Column: 3D Stage Frame (Filled by fixed MasterScene) & HUD Cards */}
-          <div className="lg:col-span-6 relative w-full h-[440px] sm:h-[500px] lg:h-[560px] flex items-center justify-center">
+          <div id="hero-stage" className="lg:col-span-6 relative w-full h-[440px] sm:h-[500px] lg:h-[560px] flex items-center justify-center">
             <div className="relative w-full h-full max-w-[560px]">
               {/* WebGL Off Fallback Image */}
               {!webglAvailable && (
