@@ -4,6 +4,24 @@ function isDbConnected() {
   return mongoose.connection.readyState === 1;
 }
 
+let everConnected = false;
+mongoose.connection.on('connected', () => { everConnected = true; });
+
+/** Wait for a cold-start handshake or a reconnect. Resolves true once Mongo is usable. */
+async function waitForDb(timeoutMs = 4500) {
+  if (isDbConnected()) return true;
+  const state = mongoose.connection.readyState;
+  const reconnecting = state === 0 && everConnected;
+  if (state !== 2 && !reconnecting) return false;
+  await new Promise((resolve) => {
+    const done = () => { clearTimeout(t); mongoose.connection.off('connected', done); resolve(); };
+    const t = setTimeout(done, timeoutMs);
+    mongoose.connection.once('connected', done);
+  });
+  return isDbConnected();
+}
+
+
 function isMemStoreAllowed() {
   return (
     (process.env.NODE_ENV === 'test' ||
@@ -52,5 +70,6 @@ module.exports = {
   requireDatabase,
   isDbConnected,
   isMemStoreAllowed,
-  createDbUnavailableError
+  createDbUnavailableError,
+  waitForDb
 };

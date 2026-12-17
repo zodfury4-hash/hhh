@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 const Session = require('../models/Session');
 const memStore = require('../utils/memStore');
-const { isDbConnected } = require('../middleware/dbCheck');
+const { isDbConnected, isMemStoreAllowed, waitForDb, createDbUnavailableError } = require('../middleware/dbCheck');
 const { resolveCountry, resolveCity, parseUserAgent } = require('./telemetry-service');
 
 if (!memStore.sessions) memStore.sessions = [];
@@ -51,7 +51,7 @@ async function createSession(email, req, method = 'password') {
   const doc = { sid, userEmail, method, ...info, createdAt: now, lastSeenAt: now, revokedAt: null, revokedReason: '' };
 
   let previous = [];
-  if (isDbConnected()) {
+  if (await waitForDb()){
     previous = await Session.find({ userEmail }, 'ipHash browser os').sort({ createdAt: -1 }).limit(50).lean();
     await Session.create(doc);
   } else {
@@ -65,9 +65,17 @@ async function createSession(email, req, method = 'password') {
 }
 
 /** Returns true when the session exists and has not been revoked. */
+
+/** true → Mongo, false → memStore (tests/explicit fallback only). Throws 503 otherwise. */
+async function useDb() {
+  if (await waitForDb()) return true;
+  if (isMemStoreAllowed()) return false;
+  throw createDbUnavailableError();
+}
+
 async function isSessionActive(sid) {
   if (!sid) return true; // legacy tokens issued before sessions existed
-  if (isDbConnected()) {
+  if (await useDb()) {
     const s = await Session.findOne({ sid }, 'revokedAt').lean();
     return !!s && !s.revokedAt;
   }
@@ -81,18 +89,18 @@ function touchSession(sid) {
   const now = Date.now();
   if (now - (lastTouch.get(sid) || 0) < TOUCH_INTERVAL_MS) return;
   lastTouch.set(sid, now);
-  if (isDbConnected()) {
+  if (isDbConnected()){
     Session.updateOne({ sid }, { $set: { lastSeenAt: new Date(now) } }).catch(() => {});
-  } else {
-    const s = memStore.sessions.find((x) => x.sid === sid);
-    if (s) s.lastSeenAt = new Date(now);
-  }
+  }  else if (isMemStoreAllowed()) {
+  const s = memStore.sessions.find((x) => x.sid === sid);
+  if (s) s.lastSeenAt = new Date(now);
+}
 }
 
 async function listSessions(email, { includeEnded = true, limit = 30 } = {}) {
   const userEmail = String(email || '').toLowerCase().trim();
   let rows;
-  if (isDbConnected()) {
+   if (await waitForDb()){
     const q = { userEmail };
     if (!includeEnded) q.revokedAt = null;
     rows = await Session.find(q).sort({ lastSeenAt: -1 }).limit(limit).lean();
@@ -119,7 +127,7 @@ async function listSessions(email, { includeEnded = true, limit = 30 } = {}) {
 
 async function revokeSession(email, sid, reason = 'signed_out') {
   const userEmail = String(email || '').toLowerCase().trim();
-  if (isDbConnected()) {
+  if (await waitForDb()) {
     const r = await Session.updateOne(
       { sid, userEmail, revokedAt: null },
       { $set: { revokedAt: new Date(), revokedReason: reason } }
@@ -137,7 +145,7 @@ async function revokeSession(email, sid, reason = 'signed_out') {
 async function revokeAllSessions(email, keepSid = null, reason = 'signed_out_elsewhere') {
   const userEmail = String(email || '').toLowerCase().trim();
   const now = new Date();
-  if (isDbConnected()) {
+  if (await waitForDb()) {
     const q = { userEmail, revokedAt: null };
     if (keepSid) q.sid = { $ne: keepSid };
     const r = await Session.updateMany(q, { $set: { revokedAt: now, revokedReason: reason } });
@@ -155,7 +163,7 @@ async function revokeAllSessions(email, keepSid = null, reason = 'signed_out_els
 }
 
 async function renameSessionsEmail(oldEmail, newEmail) {
-  if (isDbConnected()) {
+  if (await waitForDb()){
     await Session.updateMany({ userEmail: oldEmail }, { $set: { userEmail: newEmail } });
   } else {
     memStore.sessions.forEach((s) => {
@@ -165,7 +173,7 @@ async function renameSessionsEmail(oldEmail, newEmail) {
 }
 
 async function deleteSessionsForUser(email) {
-  if (isDbConnected()) {
+  if (await waitForDb()){
     await Session.deleteMany({ userEmail: email });
   } else {
     memStore.sessions = memStore.sessions.filter((s) => s.userEmail !== email);

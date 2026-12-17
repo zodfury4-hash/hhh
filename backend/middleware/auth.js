@@ -1,9 +1,9 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+// const mongoose = require('mongoose');
 const config = require('../config');
 const memStore = require('../utils/memStore');
-const { isMemStoreAllowed } = require('./dbCheck');
+const { isMemStoreAllowed, waitForDb } = require('./dbCheck');
 const sessionService = require('../services/sessionService');
 
 const JWT_SECRET = config.jwtSecret;
@@ -132,16 +132,26 @@ function authMiddleware(req, res, next) {
   const revoked = (code, message) => res.status(401).json({ error: `Unauthorized: ${message}`, code });
 
   (async () => {
+    const dbReady = await waitForDb();
+    if (!dbReady && !isMemStoreAllowed()) {
+      return res
+        .status(503)
+        .json({ error: 'Service temporarily unavailable. Please retry.', code: 'DATABASE_UNAVAILABLE' });
+    }
+
     if (decoded.tokenVersion !== undefined) {
-      if (mongoose.connection.readyState === 1) {
+      if (dbReady) {
         const User = require('../models/User');
-        const dbUser = await User.findOne({ email: cleanEmail }, 'tokenVersion status plan isPro role planExpiresAt').lean();
+        const dbUser = await User.findOne(
+          { email: cleanEmail },
+          'tokenVersion status plan isPro role planExpiresAt'
+        ).lean();
         if (!dbUser) return revoked('SESSION_REVOKED', 'Account no longer exists. Please log in again.');
         if ((dbUser.tokenVersion || 0) > decoded.tokenVersion) {
           return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
         }
         applyLivePlan(decoded, dbUser);
-      } else if (isMemStoreAllowed()) {
+      } else {
         const memUser = (memStore.users || []).find((u) => u.email === cleanEmail);
         if (memUser && (memUser.tokenVersion || 0) > decoded.tokenVersion) {
           return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
@@ -158,7 +168,12 @@ function authMiddleware(req, res, next) {
 
     req.user = decoded;
     next();
-  })().catch(next);
+  })().catch((err) => {
+    if (err && err.statusCode === 503) {
+      return res.status(503).json({ error: err.message, code: err.code || 'DATABASE_UNAVAILABLE' });
+    }
+    next(err);
+  });
 }
 
 function optionalAuth(req, res, next) {

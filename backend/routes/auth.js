@@ -7,7 +7,7 @@ const User = require('../models/User');
 const config = require('../config');
 const memStore = require('../utils/memStore');
 const socialAuth = require('../services/socialAuth');
-const { isDbConnected, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
+const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
 const { authMiddleware, optionalAuth, setAuthCookies, clearAuthCookies, JWT_SECRET } = require('../middleware/auth');
 const { generateSecureOTP, hashOtp, verifyOtpHash, checkOtpRateLimit, recordOtpFailure, clearOtpRateLimit } = require('../utils/helpers');
 const { sendVerificationEmail, sendPasswordResetEmail, isEmailServiceConfigured } = require('../utils/mailer');
@@ -134,7 +134,7 @@ async function respondWithLogin(req, res, user, { method = 'password', body = {}
 
 async function findUserByEmail(email) {
   const clean = String(email || '').toLowerCase().trim();
-  if (isDbConnected()) return User.findOne({ email: clean });
+  if (await waitForDb()) return User.findOne({ email: clean });
   if (isMemStoreAllowed()) return memStore.users.find((u) => u.email === clean) || null;
   throw createDbUnavailableError();
 }
@@ -784,15 +784,10 @@ router.post('/api/auth/login/2fa', authLimiter, otpLimiter, async (req, res) => 
 });
 
 // 7. Refresh JWT Token
+// 7. Refresh JWT Token
 router.post('/api/auth/refresh', authMiddleware, async (req, res) => {
   try {
-    const email = req.user.email;
-    let user = null;
-    if (isDbConnected()) {
-      user = await User.findOne({ email });
-    } else {
-      user = memStore.users.find((u) => u.email === email);
-    }
+    const user = await findUserByEmail(req.user.email);
 
     if (!user) {
       return res.status(404).json({ error: 'User account not found', code: 'USER_NOT_FOUND' });
@@ -806,27 +801,24 @@ router.post('/api/auth/refresh', authMiddleware, async (req, res) => {
       user: formatUserResponse(user)
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Token refresh failed: ' + err.message });
+    const status = err.statusCode || 500;
+    if (status >= 500 && status !== 503) console.error('Token refresh error:', err);
+    return res.status(status).json({
+      error: status === 503 ? err.message : 'Token refresh failed: ' + err.message,
+      code: err.code || (status === 503 ? 'DATABASE_UNAVAILABLE' : 'REFRESH_FAILED')
+    });
   }
 });
 
 // 8. Get Current Authenticated User Profile
+// /api/auth/me
 router.get('/api/auth/me', authMiddleware, async (req, res) => {
   try {
-    let user = null;
-    if (isDbConnected()) {
-      user = await User.findOne({ email: req.user.email }).select('-password -verificationCode -resetPasswordCode');
-    } else {
-      user = memStore.users.find((u) => u.email === req.user.email);
-    }
-
-    if (!user) return res.status(404).json({ error: 'User not found' });
-
-    res.json({
-      user: formatUserResponse(user)
-    });
+    const user = await findUserByEmail(req.user.email);
+    if (!user) return res.status(404).json({ error: 'User not found', code: 'USER_NOT_FOUND' });
+    res.json({ user: formatUserResponse(user) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.statusCode || 500).json({ error: err.message, code: err.code });
   }
 });
 
