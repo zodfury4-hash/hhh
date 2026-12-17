@@ -1217,7 +1217,7 @@ export function renderPages(container, initialMode) {
 
               </h3>
 
-              <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <div class="configure-url-row" style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
 
                 <select id="configBioDomain" class="home-domain-select" style="min-width:140px;">
 
@@ -1233,9 +1233,9 @@ export function renderPages(container, initialMode) {
 
                 </select>
 
-                <span style="color:#0070f3;font-size:15px;font-weight:800;padding:0 4px;">/m/</span>
+                <span class="configure-url-prefix">/m/</span>
 
-                <input type="text" id="configBioSlug" class="home-shorten-input" style="flex:1;min-width:150px;" value="${initialSlug}" placeholder="custom-back-half" required>
+                <input type="text" id="configBioSlug" class="configure-slug-input" style="flex:1;min-width:150px;" value="${initialSlug}" placeholder="custom-back-half" required>
 
               </div>
 
@@ -1255,7 +1255,7 @@ export function renderPages(container, initialMode) {
 
               <div class="create-link-field" style="margin-bottom:14px;">
 
-                <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Page Title</label>
+                <label style="font-size:12.5px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Page Title</label>
 
                 <input type="text" id="configBioTitle" value="${initialTitle}" placeholder="e.g. The Grand Hotel">
 
@@ -1263,7 +1263,7 @@ export function renderPages(container, initialMode) {
 
               <div class="create-link-field" style="margin-bottom:18px;">
 
-                <label style="font-size:12px;color:#cbd5e1;font-weight:600;display:block;margin-bottom:6px;">Tagline / Description</label>
+                <label style="font-size:12.5px;color:#475569;font-weight:600;display:block;margin-bottom:6px;">Tagline / Description</label>
 
                 <input type="text" id="configBioTagline" value="${initialTagline}" placeholder="e.g. Your new escape awaits">
 

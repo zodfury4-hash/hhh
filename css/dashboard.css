@@ -11922,3 +11922,204 @@ body.app-mode .assist-send-btn span {
     flex: 1 1 100% !important;
   }
 }
+
+/* ==========================================================================
+   WHITE BIO PAGE CONFIGURE CARDS (ALL VIEWPORTS) & ELEVATED QR TOOLBAR BUTTONS
+   ========================================================================== */
+
+/* 1. Bio Page Configure Cards — Pure White Clean SaaS Theme on Desktop & Mobile */
+.configure-card,
+body.app-mode .configure-card {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 20px !important;
+  padding: 24px !important;
+  margin-bottom: 20px !important;
+  color: #0b132b !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 10px 28px -6px rgba(10, 108, 255, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+.configure-card label,
+body.app-mode .configure-card label {
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+.configure-url-prefix {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #eff6ff !important;
+  color: #0070f3 !important;
+  border: 1.5px solid #bfdbfe !important;
+  border-radius: 12px !important;
+  height: 44px !important;
+  padding: 0 14px !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  flex-shrink: 0 !important;
+}
+
+.configure-slug-input,
+.configure-card input[type="text"],
+.configure-card input[type="url"] {
+  background: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+  height: 44px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  box-sizing: border-box !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease !important;
+}
+
+.configure-slug-input:focus,
+.configure-card input[type="text"]:focus,
+.configure-card input[type="url"]:focus {
+  background: #ffffff !important;
+  border-color: #0A6CFF !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3.5px rgba(10, 108, 255, 0.15) !important;
+}
+
+.color-dot-swatch {
+  border: 2px solid rgba(15, 23, 42, 0.12) !important;
+}
+
+.color-dot-swatch.active {
+  border: 2.5px solid #0070f3 !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(0, 112, 243, 0.35) !important;
+  transform: scale(1.14) !important;
+}
+
+@media (max-width: 767px) {
+  .configure-card,
+  body.app-mode .configure-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+}
+
+/* 2. QR Codes Toolbar — Crisp Tactile Elevated Buttons */
+.qr-subtoolbar {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  padding: 12px 0 14px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  margin-bottom: 18px !important;
+}
+
+.qr-subtoolbar-actions {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.qr-count-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 11px !important;
+  background: #eff6ff !important;
+  border: 1px solid #bfdbfe !important;
+  color: #0070f3 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 8px rgba(10, 108, 255, 0.08) !important;
+  white-space: nowrap !important;
+}
+
+.qr-elevated-btn,
+#btnQrDateFilter,
+#btnQrExtraFilter {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-bottom: 2.5px solid #b4c4d8 !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.13), 0 2px 5px rgba(10, 108, 255, 0.08), inset 0 1px 0 #ffffff !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, color 0.16s ease !important;
+}
+
+.qr-elevated-btn svg {
+  stroke: #0070f3 !important;
+  flex-shrink: 0 !important;
+  transition: transform 0.16s ease !important;
+}
+
+.qr-elevated-btn:hover,
+#btnQrDateFilter:hover,
+#btnQrExtraFilter:hover {
+  transform: translateY(-2px) !important;
+  background: #ffffff !important;
+  border-color: #0A6CFF !important;
+  border-bottom-color: #0056cc !important;
+  color: #0A6CFF !important;
+  -webkit-text-fill-color: #0A6CFF !important;
+  box-shadow: 0 10px 22px -4px rgba(10, 108, 255, 0.24), 0 4px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff !important;
+}
+
+.qr-elevated-btn:active,
+.qr-elevated-btn.is-active {
+  transform: translateY(0) !important;
+  background: #eff6ff !important;
+  border-color: #0A6CFF !important;
+  border-bottom-color: #0A6CFF !important;
+  color: #0A6CFF !important;
+  -webkit-text-fill-color: #0A6CFF !important;
+  box-shadow: 0 3px 8px rgba(10, 108, 255, 0.18), inset 0 1px 2px rgba(10, 108, 255, 0.08) !important;
+}
+
+.qr-status-select {
+  height: 38px !important;
+  min-width: 132px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  border-radius: 11px !important;
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-bottom: 2.5px solid #b4c4d8 !important;
+  box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.11), 0 2px 4px rgba(10, 108, 255, 0.06) !important;
+}
+
+@media (max-width: 600px) {
+  .qr-subtoolbar-actions {
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .qr-elevated-btn {
+    flex: 1 1 auto !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+
+  .qr-status-select {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

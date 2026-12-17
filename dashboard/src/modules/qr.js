@@ -357,23 +357,33 @@ export function renderQr(container, mode) {
 
       </div>
 
-      <div class="qr-subtoolbar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 0;font-size:13px;color:#64748b;border-bottom:1px solid #e2e8f0;margin-bottom:16px;">
+      <div class="qr-subtoolbar">
 
-        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+        <div class="qr-subtoolbar-actions">
 
-          <span>${links.length} total codes</span>
+          <span class="qr-count-pill">${links.length} total code${links.length === 1 ? '' : 's'}</span>
 
-          <span style="cursor:pointer;" onclick="window.appShell.downloadQrPNG()">Export</span>
+          <button type="button" class="qr-elevated-btn" id="btnQrToolbarExport" onclick="window.appShell.downloadQrPNG()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span>Export</span>
+          </button>
 
-          <span style="cursor:pointer;">Hide</span>
+          <button type="button" class="qr-elevated-btn" id="btnQrToolbarHide">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            <span>Hide</span>
+          </button>
 
-          <span style="cursor:pointer;">Tag</span>
+          <button type="button" class="qr-elevated-btn" id="btnQrToolbarTag">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+            <span>Tag</span>
+          </button>
 
         </div>
 
-        <select class="dash-filter-select" style="height:34px !important;min-width:120px !important;padding:0 10px;font-size:12px;">
+        <select class="dash-filter-select qr-status-select" id="qrStatusSelect">
 
-          <option>Show: Active</option>
+          <option value="active">Show: Active</option>
+          <option value="all">Show: All</option>
 
         </select>
 
@@ -487,6 +497,35 @@ export function renderQr(container, mode) {
         btnExtra.style.borderColor = extraMode > 0 ? '#0070f3' : '';
         btnExtra.style.color = extraMode > 0 ? '#0070f3' : '';
         applyQrFilters();
+      };
+    }
+
+    const btnHide = $('#btnQrToolbarHide');
+    if (btnHide) {
+      let hiddenZero = false;
+      btnHide.onclick = () => {
+        hiddenZero = !hiddenZero;
+        btnHide.classList.toggle('is-active', hiddenZero);
+        extraMode = hiddenZero ? 1 : 0;
+        applyQrFilters();
+        toast(hiddenZero ? 'Hiding QR codes with 0 scans' : 'Showing all active QR codes');
+      };
+    }
+
+    const btnTag = $('#btnQrToolbarTag');
+    if (btnTag) {
+      const tagCycle = ['', 'website', 'marketing', 'qr campaign', 'social'];
+      let tagIdx = 0;
+      btnTag.onclick = () => {
+        tagIdx = (tagIdx + 1) % tagCycle.length;
+        const chosen = tagCycle[tagIdx];
+        btnTag.classList.toggle('is-active', Boolean(chosen));
+        const span = btnTag.querySelector('span');
+        if (span) span.textContent = chosen ? `Tag: ${chosen[0].toUpperCase() + chosen.slice(1)}` : 'Tag';
+        if (sIn) {
+          sIn.value = chosen;
+          applyQrFilters();
+        }
       };
     }
 
