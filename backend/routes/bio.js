@@ -130,6 +130,7 @@ function publishedFields(content) {
     title: content.title || 'My Page',
     tagline: content.tagline,
     avatar: content.avatar,
+    cover: content.cover,
     blocks: content.blocks,
     design: content.design,
     links: legacyLinks(content)

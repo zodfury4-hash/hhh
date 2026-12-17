@@ -84,6 +84,9 @@ const EDITOR_CSS = `
 .hbe-warn{font-size:12px;color:#b45309;margin-top:5px}
 .hbe-ok{font-size:12px;color:#15803d;margin-top:5px}
 .hbe-profile{display:flex;gap:16px;align-items:flex-start}
+.hbe-cover-edit{position:relative;width:100%;aspect-ratio:12/5;max-height:170px;border-radius:14px;overflow:hidden;border:1px dashed #cbd5e1;background:var(--hbe-soft);display:grid;place-items:center;cursor:pointer;color:var(--hbe-muted);font-size:13px;font-weight:600;margin-bottom:8px}
+.hbe-cover-edit img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hbe-cover-edit .hbe-cover-hint{position:relative;background:rgba(255,255,255,.9);padding:6px 12px;border-radius:99px;font-size:12px;color:var(--hbe-ink)}
 .hbe-avatar{width:76px;height:76px;border-radius:50%;flex-shrink:0;background:var(--hbe-soft);border:1px dashed #cbd5e1;display:grid;place-items:center;overflow:hidden;cursor:pointer;font-size:12px;color:var(--hbe-muted);text-align:center;position:relative}
 .hbe-avatar img{width:100%;height:100%;object-fit:cover}
 .hbe-avatar-actions{display:flex;gap:6px;margin-top:6px;justify-content:center}
@@ -573,9 +576,13 @@ export async function openBioEditor(container, slug, opts = {}) {
     q('#hbePanel').innerHTML = `
       <div class="hbe-section">
         <p class="hbe-h">Profile</p>
+        <div class="hbe-cover-edit" data-act="uploadCover" title="Upload a cover image">
+          ${content.cover ? `<img src="${esc(content.cover)}" alt=""><span class="hbe-cover-hint">⬆ Change cover</span>` : '<span>⬆ Add a cover image (optional)</span>'}
+        </div>
+        ${content.cover ? '<div style="display:flex;justify-content:flex-end;margin:-2px 0 12px;"><button class="hbe-btn small danger" data-act="removeCover">Remove cover</button></div>' : ''}
         <div class="hbe-profile">
           <div>
-            <div class="hbe-avatar" data-act="uploadAvatar" title="Upload profile photo">${avatar}</div>
+            <div class="hbe-avatar" data-act="uploadAvatar" title="Upload a logo or profile photo">${avatar}</div>
             ${content.avatar ? '<div class="hbe-avatar-actions"><button class="hbe-btn small danger" data-act="removeAvatar">Remove</button></div>' : ''}
           </div>
           <div style="flex:1;min-width:0;">
@@ -785,6 +792,22 @@ export async function openBioEditor(container, slug, opts = {}) {
         toast(err.message);
       }
       return;
+    }
+    if (act === 'uploadCover') {
+      try {
+        const src = await pickImage(1200);
+        if (src) {
+          content.cover = src;
+          changed({ panel: true });
+        }
+      } catch (err) {
+        toast(err.message);
+      }
+      return;
+    }
+    if (act === 'removeCover') {
+      content.cover = '';
+      return changed({ panel: true });
     }
     if (act === 'removeAvatar') {
       content.avatar = '';

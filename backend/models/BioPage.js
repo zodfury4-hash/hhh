@@ -31,6 +31,10 @@ const bioPageSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  cover: {
+    type: String,
+    default: ''
+  },
   theme: {
     type: String,
     default: 'cyber-dark'

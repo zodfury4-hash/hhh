@@ -58,6 +58,7 @@ const SOCIAL_NETWORKS = {
   telegram: { label: 'Telegram', placeholder: 'https://t.me/yourname' },
   spotify: { label: 'Spotify', placeholder: 'https://open.spotify.com/artist/…' },
   github: { label: 'GitHub', placeholder: 'https://github.com/yourname' },
+  pinterest: { label: 'Pinterest', placeholder: 'https://pinterest.com/yourname' },
   mail: { label: 'Email', placeholder: 'mailto:you@example.com' },
   website: { label: 'Website', placeholder: 'https://example.com' }
 };
@@ -104,6 +105,8 @@ function cleanUrl(val, { allowMailTel = false } = {}) {
 function cleanImageSrc(val) {
   const v = String(val || '').trim();
   if (!v) return '';
+  // Built-in template artwork served by this app (public/templates/<template>/<name>.svg)
+  if (/^\/templates\/[a-z0-9_-]+\/[a-z0-9_-]+\.(svg|png|jpe?g|webp)$/i.test(v)) return v;
   if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(v)) {
     return v.length <= MAX_IMAGE_CHARS ? v : '';
   }
@@ -192,6 +195,7 @@ function sanitizeContent(input) {
     title: str(c.title, 100),
     tagline: str(c.tagline, 250),
     avatar: cleanImageSrc(c.avatar),
+    cover: cleanImageSrc(c.cover),
     blocks,
     design: sanitizeDesign(c.design)
   };
@@ -212,9 +216,39 @@ function legacyToContent(doc) {
     title: d.title,
     tagline: d.tagline,
     avatar: d.avatar,
+    cover: d.cover,
     blocks,
     design: d.design || DEFAULT_DESIGN
   });
+}
+
+/**
+ * Artwork + starter copy for the built-in templates. Images live in public/templates/<id>/
+ * (cover banner, logo, promo picture) and are ordinary content: users can replace or remove
+ * every one of them in the editor.
+ */
+const TEMPLATE_EXTRAS = {
+  grand_hotel: { header: 'Stay with us', promoAlt: 'Infinity pool at sunset', text: 'Seaside suites, a rooftop pool and a full spa — five minutes from the beach.' },
+  hearth_home: { header: 'New collection', promoAlt: 'Living room with the Hearth armchair', text: 'Handmade furniture and decor for warm, calm spaces. Free delivery on orders over $150.' },
+  the_brew: { header: 'This season', promoAlt: 'Orange cold brew over ice', text: 'Small-batch roasts, cold brew on tap and fresh pastries every morning.' },
+  cyberpulse_music: { header: 'Out now', promoAlt: 'Echoes EP on vinyl', text: 'The new EP “Echoes” — six tracks of late-night synthwave. Out everywhere now.' },
+  glow_skincare: { header: 'Bestseller', promoAlt: 'Glow vitamin C serum', text: 'Clean, botanical formulas — dermatologist tested and cruelty-free.' },
+  devforge_hub: { header: 'How it works', promoAlt: 'DevForge build pipeline', text: 'Ship from your terminal in seconds. Open source and MIT licensed.' },
+  fitapex_coach: { header: 'Your progress', promoAlt: 'Weekly training goals', text: '12-week programs with weekly check-ins, custom macros and form reviews.' },
+  atelier_bistro: { header: 'Signature cocktails', promoAlt: 'Blood orange negroni', text: 'Seasonal tasting menu Tuesday to Sunday from 6 pm. Walk-ins welcome at the bar.' },
+  aura_photography: { header: 'Latest stories', promoAlt: 'Recent wedding portraits', text: 'Now booking 2026–27 weddings and portrait sessions worldwide.' },
+  nexus_web3: { header: 'Fund performance', promoAlt: 'Portfolio growth chart', text: 'Research-driven investments in open, decentralized AI infrastructure.' },
+  elena_books: { header: 'The Silent Isle trilogy', promoAlt: 'The Silent Isle book series', text: 'Book three arrives this autumn. Pre-order now for a signed copy.' },
+  nova_agency: { header: 'Selected work', promoAlt: '3D brand identity showcase', text: 'We design 3D brand worlds and digital products for ambitious teams.' }
+};
+
+function firstHex(val, fallback) {
+  const m = String(val || '').match(/#[0-9a-fA-F]{6}/);
+  return m ? m[0] : fallback;
+}
+
+function cleanLabel(val) {
+  return String(val || '').replace(/[↗→]/g, '').trim();
 }
 
 /** Template (dashboard catalog entry) → starting content for a new page. */
@@ -231,21 +265,29 @@ function contentFromTemplate(t, slug) {
     });
   }
   const socials = Array.isArray(t.socials) ? t.socials : [];
+  const id = String(t.id || '').replace(/[^a-z0-9_-]/gi, '');
+  const extra = TEMPLATE_EXTRAS[id];
+  const art = (name) => (extra ? `/templates/${id}/${name}.svg` : '');
   return sanitizeContent({
     title: t.title,
     tagline: t.tagline,
+    cover: art('cover'),
+    avatar: art('logo'),
     blocks: [
       socials.length ? { id: newBlockId(), type: 'social', items: socials.map((n) => ({ network: n === 'globe' ? 'website' : n, url: '' })) } : null,
-      t.btn1Text ? { id: newBlockId(), type: 'link', label: t.btn1Text, url: t.btn1Url } : null,
-      t.btn2Text ? { id: newBlockId(), type: 'link', label: t.btn2Text, url: t.btn2Url } : null
+      t.btn1Text ? { id: newBlockId(), type: 'link', label: cleanLabel(t.btn1Text), url: t.btn1Url } : null,
+      t.btn2Text ? { id: newBlockId(), type: 'link', label: cleanLabel(t.btn2Text), url: t.btn2Url } : null,
+      extra ? { id: newBlockId(), type: 'header', text: extra.header } : null,
+      extra ? { id: newBlockId(), type: 'image', src: art('promo'), url: '', alt: extra.promoAlt } : null,
+      extra ? { id: newBlockId(), type: 'text', text: extra.text } : null
     ].filter(Boolean),
     design: {
       templateId: t.id,
-      bgColor: t.bgColor,
+      bgColor: firstHex(t.bgColor, DEFAULT_DESIGN.bgColor),
       textColor: t.textColor || '#ffffff',
-      accent: t.accent,
-      btnBg: t.btnBg,
-      btnColor: t.btnColor,
+      accent: firstHex(t.accent, DEFAULT_DESIGN.accent),
+      btnBg: firstHex(t.btnBg, DEFAULT_DESIGN.btnBg),
+      btnColor: firstHex(t.btnColor, '#ffffff'),
       btnStyle: /0 4px 0 /.test(t.btnShadow || '') ? 'shadow' : 'pill',
       font: 'jakarta'
     }
@@ -288,6 +330,8 @@ function socialIconSvg(name, color) {
       return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${c}"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
     case 'linkedin':
       return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${c}"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>`;
+    case 'pinterest':
+      return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${c}"><path d="M12 0C5.373 0 0 5.373 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.631-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>`;
     case 'telegram':
       return `<svg width="20" height="20" viewBox="0 0 24 24" fill="${c}"><path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm5.56 8.16l-1.92 9.07c-.14.65-.53.81-1.08.5l-2.97-2.19-1.43 1.38c-.16.16-.29.29-.6.29l.21-3.03 5.51-4.98c.24-.21-.05-.33-.37-.12l-6.81 4.29-2.94-.92c-.64-.2-.65-.64.13-.95l11.48-4.42c.53-.2 1 .12.8 1.08z"/></svg>`;
     default:
@@ -325,6 +369,9 @@ function renderCss(design) {
 .hb-page{--hb-bg:${d.bgColor};--hb-text:${d.textColor};--hb-accent:${d.accent};background:${d.bgColor};color:${d.textColor};font-family:${f.family};min-height:100%;box-sizing:border-box;padding:40px 18px 28px;text-align:center;-webkit-font-smoothing:antialiased}
 .hb-page *{box-sizing:border-box}
 .hb-wrap{max-width:520px;margin:0 auto}
+.hb-cover{margin:-22px -4px 0;border-radius:22px;overflow:hidden;aspect-ratio:12/5;background:rgba(127,127,127,.15)}
+.hb-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.hb-has-cover .hb-avatar,.hb-has-cover .hb-avatar-fallback{position:relative;margin-top:-52px;border:4px solid ${d.bgColor};box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .hb-avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 14px;border:3px solid ${d.accent}}
 .hb-avatar-fallback{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:32px;font-weight:800;background:${d.accent};color:${isLight(d.accent) ? '#0b132b' : '#ffffff'}}
 .hb-title{font-size:24px;font-weight:800;letter-spacing:-0.4px;margin:0 0 6px;line-height:1.25;word-wrap:break-word}
@@ -421,7 +468,10 @@ function renderBodyHtml(content, opts) {
     ? `<img class="hb-avatar" src="${escapeHtml(c.avatar)}" alt="">`
     : `<div class="hb-avatar-fallback">${initials}</div>`;
 
-  return `<div class="hb-page"><div class="hb-wrap">
+  const cover = c.cover ? `<div class="hb-cover"><img src="${escapeHtml(c.cover)}" alt=""></div>` : '';
+
+  return `<div class="hb-page${c.cover ? ' hb-has-cover' : ''}"><div class="hb-wrap">
+${cover}
 ${avatar}
 <h1 class="hb-title">${escapeHtml(c.title || 'My Page')}</h1>
 ${c.tagline ? `<p class="hb-tagline">${escapeHtml(c.tagline)}</p>` : '<div style="height:18px"></div>'}
@@ -478,6 +528,7 @@ module.exports = {
   SOCIAL_NETWORKS,
   DEFAULT_DESIGN,
   MAX_BLOCKS,
+  TEMPLATE_EXTRAS,
   escapeHtml,
   newBlockId,
   youtubeId,
