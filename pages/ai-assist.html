@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="stylesheet" href="/css/landing.css">
   <style>
     body {
@@ -461,13 +462,13 @@
 
       <div class="chat-messages" id="chatMessages">
         <div class="empty-hero" id="emptyHero">
-          <div style="font-size:2.5rem;margin-bottom:8px;">✨</div>
+          <div style="margin-bottom:8px;"><img src="/images/sparkles-3d.png" alt="" width="56" height="56" style="width:56px;height:56px;object-fit:contain;vertical-align:middle;" /></div>
           <h3>Welcome to HEA Assist</h3>
           <p>Your intelligent assistant for shortening links, analyzing audience traffic, optimizing QR codes, and growing engagement.</p>
           <div class="prompt-pills">
-            <button type="button" class="prompt-pill" data-prompt="List my recent shortlinks">📋 Show my recent links</button>
-            <button type="button" class="prompt-pill" data-prompt="What was my click volume this week?">📊 Account click telemetry</button>
-            <button type="button" class="prompt-pill" data-prompt="Shorten https://store.example.com/summer-sale">⚡ Shorten a URL</button>
+            <button type="button" class="prompt-pill" data-prompt="List my recent shortlinks"><i class="hi hi-copy" aria-hidden="true"></i> Show my recent links</button>
+            <button type="button" class="prompt-pill" data-prompt="What was my click volume this week?"><i class="hi hi-chart" aria-hidden="true"></i> Account click telemetry</button>
+            <button type="button" class="prompt-pill" data-prompt="Shorten https://store.example.com/summer-sale"><i class="hi hi-zap" aria-hidden="true"></i> Shorten a URL</button>
             <button type="button" class="prompt-pill" data-prompt="How do I maximize QR code scans on physical print?">▦ QR Code best practices</button>
           </div>
         </div>
@@ -628,7 +629,7 @@
 
         const avatar = document.createElement('div');
         avatar.className = 'msg-avatar';
-        avatar.textContent = role === 'user' ? '👤' : '✨';
+        avatar.innerHTML = role === 'user' ? '<i class="hi hi-user" aria-hidden="true"></i>' : '<i class="hi hi-sparkles" aria-hidden="true"></i>';
 
         const bubble = document.createElement('div');
         bubble.className = 'msg-bubble';
@@ -654,7 +655,7 @@
         card.className = 'action-card';
 
         card.innerHTML = `
-          <div class="action-card-header">⚡ Pending Action Confirmation</div>
+          <div class="action-card-header"><i class="hi hi-zap" aria-hidden="true"></i> Pending Action Confirmation</div>
           <div class="action-summary">${escapeHtml(action.summary || 'Execute link action')}</div>
           <div class="action-buttons">
             <button type="button" class="btn-confirm" id="btnConfirm_${action.actionId}">✓ Confirm &amp; Execute</button>
@@ -678,9 +679,9 @@
             });
             const d = await res.json();
             if (res.ok) {
-              card.innerHTML = `<div style="color:#10b981;font-weight:700;">✅ Action confirmed: ${escapeHtml(d.summary || '')}</div>`;
+              card.innerHTML = `<div style="color:#10b981;font-weight:700;"><i class="hi hi-check-circle" aria-hidden="true"></i> Action confirmed: ${escapeHtml(d.summary || '')}</div>`;
             } else {
-              card.innerHTML = `<div style="color:#ef4444;">⚠️ ${escapeHtml(d.error || 'Failed to execute')}</div>`;
+              card.innerHTML = `<div style="color:#ef4444;"><i class="hi hi-warning" aria-hidden="true"></i> ${escapeHtml(d.error || 'Failed to execute')}</div>`;
             }
           } catch (e) {
             card.innerHTML = `<div style="color:#ef4444;">Error: ${escapeHtml(e.message)}</div>`;

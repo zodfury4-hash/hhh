@@ -25,7 +25,7 @@ let stripeClient = null;
 if (isStripeConfigured) {
   try {
     stripeClient = require('stripe')(stripeKey);
-    console.log('💳 [Stripe Gateway] Active and Initialized');
+    console.log('[Stripe Gateway] Active and Initialized');
   } catch (err) {
     console.error('Failed to initialize Stripe client:', err.message);
   }
@@ -116,7 +116,7 @@ function notifyUpgrade(email, planName, paymentId) {
     createNotification({
       ownerEmail: email,
       type: 'payment_success',
-      title: 'Plan upgraded 👑',
+      title: 'Plan upgraded',
       body: `Your account is now on ${planName}. Enjoy all premium features!`,
       link: '#settings',
       refId: `payment_${paymentId}`
@@ -255,7 +255,7 @@ router.post('/api/stripe/webhook', async (req, res) => {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
   if (!webhookSecret || webhookSecret.includes('placeholder')) {
-    console.error('🚨 Webhook rejected: STRIPE_WEBHOOK_SECRET is not configured in .env');
+    console.error('Webhook rejected: STRIPE_WEBHOOK_SECRET is not configured in .env');
     return res.status(500).send('Webhook secret is not configured.');
   }
 
@@ -268,7 +268,7 @@ router.post('/api/stripe/webhook', async (req, res) => {
     const rawBody = req.rawBody || req.body;
     event = stripeClient.webhooks.constructEvent(rawBody, sig, webhookSecret);
   } catch (err) {
-    console.error('❌ Webhook signature verification failed:', err.message);
+    console.error('Webhook signature verification failed:', err.message);
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 

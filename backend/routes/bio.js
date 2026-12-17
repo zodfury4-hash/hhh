@@ -122,7 +122,7 @@ function serializeFull(req, page) {
 function legacyLinks(content) {
   return content.blocks
     .filter((b) => b.type === 'link' && b.url && /^https?:/i.test(b.url))
-    .map((b) => ({ label: b.label || b.url, url: b.url, icon: '🔗' }));
+    .map((b) => ({ label: b.label || b.url, url: b.url, icon: 'link' }));
 }
 
 function publishedFields(content) {

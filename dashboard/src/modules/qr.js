@@ -137,7 +137,7 @@ export function renderQr(container, mode) {
 
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
 
-              <span style="color:#0b132b;font-weight:600;font-size:13px;">{ } UTM parameters 👑</span>
+              <span style="color:#0b132b;font-weight:600;font-size:13px;">{ } UTM parameters <i class="hi hi-crown" style="color:#f59e0b" aria-hidden="true"></i></span>
 
               <label class="app-toggle-switch"><input type="checkbox" checked><span class="app-toggle-slider"></span></label>
 
@@ -145,7 +145,7 @@ export function renderQr(container, mode) {
 
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
 
-              <span style="color:#0b132b;font-weight:600;font-size:13px;">⏱️ Code expiration 👑</span>
+              <span style="color:#0b132b;font-weight:600;font-size:13px;"><i class="hi hi-clock" aria-hidden="true"></i> Code expiration <i class="hi hi-crown" style="color:#f59e0b" aria-hidden="true"></i></span>
 
               <label class="app-toggle-switch"><input type="checkbox"><span class="app-toggle-slider"></span></label>
 
@@ -155,7 +155,7 @@ export function renderQr(container, mode) {
 
               <div>
 
-                <div style="color:#0b132b;font-weight:600;font-size:13px;">🔀 Dynamic routing 👑</div>
+                <div style="color:#0b132b;font-weight:600;font-size:13px;"><i class="hi hi-shuffle" aria-hidden="true"></i> Dynamic routing <i class="hi hi-crown" style="color:#f59e0b" aria-hidden="true"></i></div>
 
                 <div style="font-size:11px;color:#94a3b8;">Send visitors to different destinations based on device</div>
 
@@ -409,14 +409,14 @@ export function renderQr(container, mode) {
                   <div class="qr-thumb-label">SCAN ME</div>
                 </div>
                 <div class="qr-details" style="min-width:0;flex:1;">
-                  <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);">🌐 ${item.tag || 'Website'}</span>
+                  <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);"><i class="hi hi-globe" aria-hidden="true"></i> ${item.tag || 'Website'}</span>
                   <h4 style="cursor:pointer;color:#0070f3 !important;margin:6px 0 4px;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;" onclick="window.appShell.navigate('qr-detail', '${item.id}')">${item.title}</h4>
                   <div class="qr-dest-text" title="${item.dest}">↳ ${item.dest}</div>
                   <div class="qr-meta-row">
-                    <span>👑 ${item.scans || 0} scans</span>
-                    <span>📅 ${item.createdAt}</span>
-                    <span title="${shortDisplay}">🔗 ${shortDisplay}</span>
-                    <span>🏷 No tags</span>
+                    <span><i class="hi hi-qr" aria-hidden="true"></i> ${item.scans || 0} scans</span>
+                    <span><i class="hi hi-calendar" aria-hidden="true"></i> ${item.createdAt}</span>
+                    <span title="${shortDisplay}"><i class="hi hi-link" aria-hidden="true"></i> ${shortDisplay}</span>
+                    <span><i class="hi hi-tag" aria-hidden="true"></i> No tags</span>
                   </div>
                 </div>
               </div>
@@ -582,7 +582,7 @@ export function renderQrDetail(container, linkId) {
 
         <h2 style="font-size:22px;font-weight:800;color:#0070f3;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.title}</h2>
 
-        <button class="topbar-icon-btn" style="flex-shrink:0;" title="Edit title" onclick="alert('Editing QR code title')">✏️</button>
+        <button class="topbar-icon-btn" style="flex-shrink:0;" title="Edit title" onclick="alert('Editing QR code title')"><i class="hi hi-edit" aria-hidden="true"></i></button>
 
         <button class="topbar-icon-btn" style="flex-shrink:0;" title="More">···</button>
 
@@ -592,13 +592,13 @@ export function renderQrDetail(container, linkId) {
 
         <button class="auth-submit-btn" style="width:auto;margin:0;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="window.appShell.downloadQrPNG('${item.slug}')">
 
-          <span>📥</span> Download PNG
+          <span><i class="hi hi-download" aria-hidden="true"></i></span> Download PNG
 
         </button>
 
         <button class="sso-btn" style="width:auto;margin:0;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="window.appShell.downloadQrSVG('${item.slug}')">
 
-          <span>📐</span> Download SVG
+          <span><i class="hi hi-vector" aria-hidden="true"></i></span> Download SVG
 
         </button>
 
@@ -622,7 +622,7 @@ export function renderQrDetail(container, linkId) {
 
           <div style="display:flex;align-items:center;gap:8px;color:#0b132b;font-size:14px;font-weight:600;">
 
-            <span>🌐</span> Website / URL
+            <span><i class="hi hi-globe" aria-hidden="true"></i></span> Website / URL
 
           </div>
 
@@ -640,7 +640,7 @@ export function renderQrDetail(container, linkId) {
           <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Short link</div>
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="color:#0070f3;font-size:14px;font-weight:700;">${((item.realShort && item.realShort !== item.dest && item.realShort.length < 60) ? item.realShort : (origin + '/' + (item.slug || 'lnk'))).replace(/^https?:\/\//, '')}</span>
-            <button class="sso-btn" style="width:auto;padding:2px 8px;font-size:11px;" onclick="window.appShell.copy('${((item.realShort && item.realShort !== item.dest && item.realShort.length < 60) ? item.realShort : (origin + '/' + (item.slug || 'lnk')))}')">📋 Copy</button>
+            <button class="sso-btn" style="width:auto;padding:2px 8px;font-size:11px;" onclick="window.appShell.copy('${((item.realShort && item.realShort !== item.dest && item.realShort.length < 60) ? item.realShort : (origin + '/' + (item.slug || 'lnk')))}')"><i class="hi hi-copy" aria-hidden="true"></i> Copy</button>
           </div>
         </div>
 
@@ -648,7 +648,7 @@ export function renderQrDetail(container, linkId) {
 
           <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Tags</div>
 
-          <div style="color:#64748b;font-size:13px;">🏷️ ${item.tag || 'No tags'}</div>
+          <div style="color:#64748b;font-size:13px;"><i class="hi hi-tag" aria-hidden="true"></i> ${item.tag || 'No tags'}</div>
 
         </div>
 
@@ -690,7 +690,7 @@ export function renderQrDetail(container, linkId) {
 
         <button class="sso-btn" style="width:auto;padding:8px 20px;color:#0070f3;border-color:rgba(0,112,243,0.3);font-weight:600;margin-bottom:14px;" onclick="window.appShell.toast('Custom QR design saved!')">
 
-          🎨 Customize frame &amp; colors
+          <i class="hi hi-palette" aria-hidden="true"></i> Customize frame &amp; colors
 
         </button>
 
@@ -746,15 +746,15 @@ export function renderQrDetail(container, linkId) {
 
         <div class="qr-analytics-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
 
-          <button class="sso-btn" style="width:auto;padding:6px 14px;font-size:13px;">📅 Time Period: Last 7 days</button>
+          <button class="sso-btn" style="width:auto;padding:6px 14px;font-size:13px;"><i class="hi hi-calendar" aria-hidden="true"></i> Time Period: Last 7 days</button>
 
           <button class="sso-btn" style="width:auto;padding:6px 14px;font-size:13px;color:#fbbf24;border-color:rgba(251,191,36,0.3);">
 
-            👑 Compare to a QR Code ↗
+            <i class="hi hi-crown" style="color:#f59e0b" aria-hidden="true"></i> Compare to a QR Code ↗
 
           </button>
 
-          <button class="topbar-icon-btn" title="Export data">📥</button>
+          <button class="topbar-icon-btn" title="Export data"><i class="hi hi-download" aria-hidden="true"></i></button>
 
         </div>
 
@@ -764,7 +764,7 @@ export function renderQrDetail(container, linkId) {
 
         <span style="font-size:14px;font-weight:700;color:#0b132b;">Scans over time</span>
 
-        <span class="verified-tag" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3);font-size:10px;padding:3px 8px;">👑 UPGRADE</span>
+        <span class="verified-tag" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3);font-size:10px;padding:3px 8px;"><i class="hi hi-crown" aria-hidden="true"></i> UPGRADE</span>
 
       </div>
 

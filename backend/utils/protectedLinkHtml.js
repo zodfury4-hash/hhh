@@ -1,3 +1,7 @@
+'use strict';
+
+const { ico } = require('./icons');
+
 /**
  * Render modern, responsive HTML for password-protected links.
  * @param {object} params
@@ -12,7 +16,7 @@ function renderPasswordChallengeHtml({ slug, error = '' }) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
   const safeError = error
-    ? `<div class="err-banner" role="alert"><span class="err-icon">⚠️</span> ${String(error)
+    ? `<div class="err-banner" role="alert"><span class="err-icon">${ico('warning', 18)}</span> ${String(error)
         .replace(/&/g, '&amp;')
         .replace(/"/g, '&quot;')
         .replace(/</g, '&lt;')
@@ -155,7 +159,7 @@ function renderPasswordChallengeHtml({ slug, error = '' }) {
 </head>
 <body>
   <div class="card">
-    <div class="icon-wrap">🔒</div>
+    <div class="icon-wrap"><img src="/images/lock-3d.png" alt="" width="52" height="52" /></div>
     <h1>Password Protected Link</h1>
     <p class="sub">This short link is encrypted with a passcode by its owner. Enter the password below to access the destination.</p>
     ${safeError}
@@ -182,7 +186,7 @@ function renderPasswordChallengeHtml({ slug, error = '' }) {
  */
 function renderExpiredLinkHtml({ reason = 'date' } = {}) {
   const isClicks = reason === 'clicks';
-  const icon = isClicks ? '📊' : '⏳';
+  const icon = `<img src="/images/${isClicks ? 'clicks-3d.png' : 'calendar-3d.png'}" alt="" width="52" height="52" />`;
   const heading = isClicks ? 'Click Limit Reached' : 'This Link Has Expired';
   const message = isClicks
     ? 'This link has reached its maximum allowable click capacity configured by the creator.'

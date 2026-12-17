@@ -57,7 +57,7 @@ export async function renderNotifications(container) {
     if (filtered.length === 0) {
       listContainer.innerHTML = `
         <div class="notif-empty-state">
-          <div class="notif-empty-icon">🔔</div>
+          <div class="notif-empty-icon"><img src="/images/bell-3d.svg" alt="" width="56" height="56" style="width:56px;height:56px;object-fit:contain;vertical-align:middle;" /></div>
           <h3 style="font-size:16px;color:#0f172a;margin:0 0 6px 0;">No notifications found</h3>
           <p style="font-size:13px;color:#64748b;margin:0;">You are completely caught up! We will notify you when new clicks or alerts occur.</p>
         </div>
@@ -124,7 +124,7 @@ export async function renderNotifications(container) {
     <div class="notif-page-wrap card-3d-reveal">
       <div class="notif-header-card">
         <div class="notif-header-info">
-          <div class="notif-bell-icon-large">🔔</div>
+          <div class="notif-bell-icon-large"><img src="/images/bell-3d.svg" alt="" width="44" height="44" style="width:44px;height:44px;object-fit:contain;vertical-align:middle;" /></div>
           <div>
             <div class="notif-title-row">
               <h2 class="notif-page-title">Notifications Center</h2>
@@ -138,7 +138,7 @@ export async function renderNotifications(container) {
             ✓ Mark all as read
           </button>
           <button type="button" class="notif-action-btn" id="clearAllNotifsBtn">
-            🗑 Clear all
+            <i class="hi hi-trash" aria-hidden="true"></i> Clear all
           </button>
         </div>
       </div>
@@ -175,7 +175,7 @@ export async function renderNotifications(container) {
             return {
               id: n.id,
               category: isLink ? 'links' : (isDomain || isPay ? 'system' : 'system'),
-              icon: isLink ? '🔥' : (isDomain ? '🌐' : (isPay ? '👑' : '🔔')),
+              icon: isLink ? '<i class="hi hi-trending" aria-hidden="true"></i>' : (isDomain ? '<i class="hi hi-globe" aria-hidden="true"></i>' : (isPay ? '<i class="hi hi-crown" aria-hidden="true"></i>' : '<i class="hi hi-bell" aria-hidden="true"></i>')),
               iconBg: isLink ? '#e0f2fe' : (isDomain ? '#dcfce7' : (isPay ? '#fef3c7' : '#f1f5f9')),
               iconColor: isLink ? '#0A6CFF' : (isDomain ? '#10b981' : (isPay ? '#d97706' : '#64748b')),
               title: n.title,

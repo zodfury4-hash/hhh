@@ -70,7 +70,7 @@ async function handleChatTurn({ user, message, conversationId, onEvent = () => {
       }
     } else if (lower.includes('analytics') || lower.includes('traffic') || lower.includes('clicks')) {
       const stats = await executeAssistTool('get_account_analytics', { range: '7d' }, user);
-      replyText = `📊 **Account Overview (Last 7 Days)**:\n- Total links: **${stats.totalLinks}**\n- Total recorded clicks: **${stats.totalClicks}**\n- Average per link: **${stats.averageClicksPerLink}** clicks`;
+      replyText = `**Account Overview (Last 7 Days)**:\n- Total links: **${stats.totalLinks}**\n- Total recorded clicks: **${stats.totalClicks}**\n- Average per link: **${stats.averageClicksPerLink}** clicks`;
     } else {
       replyText = `Hello! I am **HEA Assist**. I can help you with:\n- Viewing your links and click analytics\n- Proposing new shortlinks and custom QR codes\n- Generating high-CTR slugs and UTM tracking parameters.\n\n*Notice: Operating in heuristic mode while ANTHROPIC_API_KEY is in standby.*`;
     }
@@ -260,7 +260,7 @@ async function confirmAction({ actionId, user }) {
   conv.pendingAction.status = 'confirmed';
   conv.messages.push({
     role: 'system',
-    content: `✅ Action confirmed and executed successfully: ${conv.pendingAction.summary}`,
+    content: `Action confirmed and executed successfully: ${conv.pendingAction.summary}`,
     createdAt: new Date()
   });
 
@@ -301,7 +301,7 @@ async function cancelAction({ actionId, user }) {
   conv.pendingAction.status = 'rejected';
   conv.messages.push({
     role: 'system',
-    content: `❌ Action cancelled by user: ${conv.pendingAction.summary}`,
+    content: `Action cancelled by user: ${conv.pendingAction.summary}`,
     createdAt: new Date()
   });
 

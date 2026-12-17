@@ -22,7 +22,7 @@
   <div class="checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
     <div class="checkout-header">
       <div style="display:flex;align-items:center;gap:12px;">
-        <div class="checkout-crown-icon">👑</div>
+        <div class="checkout-crown-icon"><img src="/images/crown-3d.svg" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;" /></div>
         <div>
           <h3 class="checkout-title" id="checkoutModalTitle">Upgrade your HEA Link plan</h3>
           <p class="checkout-sub">More links, QR codes, bio pages, longer analytics and team features.</p>
@@ -77,13 +77,13 @@
       <div class="checkout-form" id="checkoutPaymentForm">
         <p id="checkoutSummary" style="font-size:13px;color:#0b132b;font-weight:600;margin:4px 0 12px;text-align:center;"></p>
         <button type="button" class="checkout-submit-btn" id="btnStripeCheckout" style="background:linear-gradient(135deg,#6366f1,#4f46e5);margin-bottom:10px;box-shadow:0 4px 20px rgba(99,102,241,0.4);border:1px solid rgba(255,255,255,0.2);color:#ffffff !important;">
-          <span style="display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;">🔒 Continue to secure payment</span>
+          <span style="display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;"><i class="hi hi-lock" aria-hidden="true"></i> Continue to secure payment</span>
         </button>
         <button type="button" class="checkout-submit-btn" id="btnSandboxPay" hidden style="background:#0f766e;color:#ffffff !important;margin-bottom:10px;">
-          <span style="color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;">🧪 Simulate payment (test server only)</span>
+          <span style="color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;"><i class="hi hi-flask" aria-hidden="true"></i> Simulate payment (test server only)</span>
         </button>
         <div class="checkout-guarantee">
-          <span>🛡️</span>
+          <span><i class="hi hi-shield" aria-hidden="true"></i></span>
           <span>Card details are entered on Stripe's secure page — HEA Link never sees them. One-time payment, no automatic renewal.</span>
         </div>
       </div>

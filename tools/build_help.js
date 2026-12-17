@@ -81,10 +81,10 @@ function buildSearchIndex(articles) {
 // 2. Build /pages/help-home.html
 function buildHelpHome(articles) {
   const categoryMeta = {
-    'getting-started': { title: 'Getting Started', icon: '🚀', desc: 'Core shortening, QR codes, and mobile bio pages.' },
-    'link-management': { title: 'Link Management', icon: '🔗', desc: 'Bulk shortening, organizing tags, and destination safety.' },
-    'analytics-telemetry': { title: 'Analytics & Telemetry', icon: '📊', desc: 'Unique visitors, real-time SSE stream, and geo attribution.' },
-    'account-billing': { title: 'Account & Billing', icon: '💳', desc: 'Tier comparisons, Stripe billing, GDPR, and data retention.' }
+    'getting-started': { title: 'Getting Started', icon: 'velocity-3d.png', desc: 'Core shortening, QR codes, and mobile bio pages.' },
+    'link-management': { title: 'Link Management', icon: 'link-3d.png', desc: 'Bulk shortening, organizing tags, and destination safety.' },
+    'analytics-telemetry': { title: 'Analytics & Telemetry', icon: 'growth-3d.png', desc: 'Unique visitors, real-time SSE stream, and geo attribution.' },
+    'account-billing': { title: 'Account & Billing', icon: 'card-3d.svg', desc: 'Tier comparisons, Stripe billing, GDPR, and data retention.' }
   };
 
   const categories = Object.keys(categoryMeta);
@@ -99,7 +99,7 @@ function buildHelpHome(articles) {
 
     categoryCardsHtml += `
       <div class="help-cat-card">
-        <div class="help-cat-icon">${meta.icon}</div>
+        <div class="help-cat-icon"><img src="/images/${meta.icon}" alt="" width="48" height="48" style="width:48px;height:48px;object-fit:contain;" /></div>
         <h3>${meta.title}</h3>
         <p>${meta.desc}</p>
         <ul class="help-cat-links">
@@ -118,6 +118,7 @@ function buildHelpHome(articles) {
   <title>Help Center &amp; Documentation | HEA Link</title>
   <meta name="description" content="Explore user guides, developer tutorials, API references, and FAQs for HEA Link URL shortener and QR studio.">
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -253,7 +254,7 @@ function buildHelpHome(articles) {
     <h1>How can we help you today?</h1>
     <p>Search guides, tutorials, and answers from our support team.</p>
     <div class="search-box">
-      <span class="search-icon">🔍</span>
+      <span class="search-icon"><i class="hi hi-search" aria-hidden="true"></i></span>
       <input type="text" id="searchInput" class="search-input" placeholder="Search topics (e.g., short links, QR codes, bio pages, billing)...">
       <div id="searchResults" class="search-results"></div>
     </div>
@@ -350,6 +351,7 @@ function buildArticlePages(articles) {
   <title>${article.title} | HEA Link Help</title>
   <meta name="description" content="${article.summary}">
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -490,8 +492,8 @@ function buildArticlePages(articles) {
       <div class="feedback-box" id="feedbackBox">
         <h4>Was this article helpful?</h4>
         <div class="feedback-btns" id="fbBtnRow">
-          <button type="button" class="fb-btn" id="fbYes">👍 Yes</button>
-          <button type="button" class="fb-btn" id="fbNo">👎 No</button>
+          <button type="button" class="fb-btn" id="fbYes"><i class="hi hi-thumbs-up" aria-hidden="true"></i> Yes</button>
+          <button type="button" class="fb-btn" id="fbNo"><i class="hi hi-thumbs-down" aria-hidden="true"></i> No</button>
         </div>
         <div class="feedback-comment" id="fbCommentWrap">
           <textarea id="fbCommentText" rows="3" placeholder="Tell us how we can improve this guide (optional)..."></textarea>
@@ -609,6 +611,7 @@ function buildFaqPage(faqData) {
   <title>Frequently Asked Questions (FAQ) | HEA Link</title>
   <meta name="description" content="Answers to common questions about HEA Link URL shortener, custom domains, vector QR codes, API access, and billing.">
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -742,6 +745,7 @@ function buildHelpContact() {
   <title>Contact Engineering Support | HEA Link Help</title>
   <meta name="description" content="Submit a support inquiry or report an issue directly to the HEA Link engineering and customer operations team.">
   <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -930,7 +934,7 @@ function buildHelpContact() {
 }
 
 function buildAll() {
-  console.log('🚀 [build_help] Building Help Center, FAQ, and Documentation...');
+  console.log('<i class="hi hi-rocket" aria-hidden="true"></i> [build_help] Building Help Center, FAQ, and Documentation...');
   const articles = getAllArticles();
   const faqData = getFaqData();
 
@@ -939,7 +943,7 @@ function buildAll() {
   buildArticlePages(articles);
   buildFaqPage(faqData);
   buildHelpContact();
-  console.log('✅ [build_help] Help Center build complete!\n');
+  console.log('<i class="hi hi-check-circle" aria-hidden="true"></i> [build_help] Help Center build complete!\n');
 }
 
 if (require.main === module) {

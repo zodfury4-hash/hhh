@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Zap, QrCode, Smartphone, BarChart3, ArrowRight, ShieldCheck, Sparkles, Copy, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Zap, QrCode, Smartphone, BarChart3, ArrowRight, ShieldCheck, Sparkles, Copy, Check, Lock, Flame, ShoppingBag, MessageCircle, Video, Camera, Github } from 'lucide-react';
 
 interface Slide {
   badgeIcon: React.ReactNode;
@@ -63,15 +63,15 @@ function ShortlinksVisual() {
         <div className="grid grid-cols-3 gap-2 pt-1 text-center">
           <div className="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
             <span className="block text-[10px] text-slate-400 font-medium">Protection</span>
-            <span className="text-xs font-bold text-slate-700">🔒 AES-256</span>
+            <span className="text-xs font-bold text-slate-700"><Lock className="w-3 h-3 inline-block align-[-2px]" /> AES-256</span>
           </div>
           <div className="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
             <span className="block text-[10px] text-slate-400 font-medium">Device Route</span>
-            <span className="text-xs font-bold text-slate-700">📱 Smart iOS</span>
+            <span className="text-xs font-bold text-slate-700"><Smartphone className="w-3 h-3 inline-block align-[-2px]" /> Smart iOS</span>
           </div>
           <div className="p-2 rounded-xl bg-white border border-slate-100 shadow-xs">
             <span className="block text-[10px] text-slate-400 font-medium">Clicks</span>
-            <span className="text-xs font-bold text-blue-600">2,480 🔥</span>
+            <span className="text-xs font-bold text-blue-600">2,480 <Flame className="w-3 h-3 inline-block align-[-2px]" /></span>
           </div>
         </div>
       </div>
@@ -142,7 +142,7 @@ function BioVisual() {
           {/* Avatar & Profile */}
           <div className="relative mx-auto w-13 h-13 rounded-full bg-gradient-to-tr from-[#0070f3] to-[#00d2ff] p-0.5 shadow-sm">
             <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-lg">
-              ✨
+              <Sparkles className="w-5 h-5 text-[#0070f3]" />
             </div>
             <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-blue-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">
               ✓
@@ -159,7 +159,7 @@ function BioVisual() {
           <div className="space-y-2 pt-0.5 text-xs">
             <div className="p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-white shadow-xs flex items-center justify-between font-semibold text-slate-700 hover:scale-[1.02] transition-transform">
               <span className="flex items-center gap-1.5">
-                <span>🛍️</span> Summer Drop 2026
+                <ShoppingBag className="w-3.5 h-3.5 text-[#0070f3]" /> Summer Drop 2026
               </span>
               <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
                 1.4k
@@ -168,7 +168,7 @@ function BioVisual() {
 
             <div className="p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-white shadow-xs flex items-center justify-between font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">
-                <span>💬</span> Discord Community
+                <MessageCircle className="w-3.5 h-3.5 text-[#0070f3]" /> Discord Community
               </span>
               <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
                 Join
@@ -177,7 +177,7 @@ function BioVisual() {
 
             <div className="p-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-white shadow-xs flex items-center justify-between font-semibold text-slate-700">
               <span className="flex items-center gap-1.5">
-                <span>🎥</span> New YouTube Video
+                <Video className="w-3.5 h-3.5 text-[#0070f3]" /> New YouTube Video
               </span>
               <span className="text-[10px] text-slate-400">Watch</span>
             </div>
@@ -186,8 +186,8 @@ function BioVisual() {
           {/* Social Icons Strip */}
           <div className="flex items-center justify-center gap-3 pt-1 text-slate-400 text-xs">
             <span className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-[10px]">𝕏</span>
-            <span className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-[10px]">📷</span>
-            <span className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-[10px]">🐙</span>
+            <span className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-[10px]"><Camera className="w-3 h-3" /></span>
+            <span className="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-slate-700 font-bold text-[10px]"><Github className="w-3 h-3" /></span>
           </div>
         </div>
       </div>
@@ -267,11 +267,11 @@ function AnalyticsVisual() {
           <div className="p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/60 space-y-1.5">
             <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Top Geo</span>
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-600 font-medium">🇺🇸 United States</span>
+              <span className="text-slate-600 font-medium"><span className="inline-flex items-center justify-center min-w-[20px] h-[14px] px-1 mr-1 rounded-[3px] bg-blue-50 text-[#0070f3] text-[8.5px] font-extrabold tracking-wide align-[1px]">US</span>United States</span>
               <span className="font-bold text-slate-800">42%</span>
             </div>
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-600 font-medium">🇬🇧 United Kingdom</span>
+              <span className="text-slate-600 font-medium"><span className="inline-flex items-center justify-center min-w-[20px] h-[14px] px-1 mr-1 rounded-[3px] bg-blue-50 text-[#0070f3] text-[8.5px] font-extrabold tracking-wide align-[1px]">GB</span>United Kingdom</span>
               <span className="font-bold text-slate-800">28%</span>
             </div>
           </div>

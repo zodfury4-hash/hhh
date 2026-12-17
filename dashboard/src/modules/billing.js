@@ -156,7 +156,7 @@ export function recordFreeCreation() {
   localStorage.setItem('hea_free_creations', next.toString());
   if (next >= 100) {
     setTimeout(() => {
-      toast('⚠️ Free limit reached. Upgrade to Pro for unlimited creation!');
+      toast('Free limit reached. Upgrade to Pro for unlimited creation!');
       if (typeof window.openCheckoutModal === 'function') {
         window.openCheckoutModal('pro');
       }
@@ -361,7 +361,7 @@ async function finishUpgrade(d) {
   } catch (_e) {}
   setProStatus(d.plan);
   const until = d.planExpiresAt ? ` until ${new Date(d.planExpiresAt).toLocaleDateString()}` : '';
-  toast(`🎉 Payment confirmed — ${d.plan} is active${until}.`);
+  toast(`Payment confirmed — ${d.plan} is active${until}.`);
 }
 
 export function setupCheckoutModal() {
@@ -429,7 +429,7 @@ export function setupCheckoutModal() {
   btnStripe?.addEventListener('click', async () => {
     const origText = btnStripe.innerHTML;
     btnStripe.disabled = true;
-    btnStripe.innerHTML = '<span style="color:#fff">⏳ Opening secure payment…</span>';
+    btnStripe.innerHTML = '<span style="color:#fff"><i class="hi hi-hourglass" aria-hidden="true"></i> Opening secure payment…</span>';
     try {
       const res = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',

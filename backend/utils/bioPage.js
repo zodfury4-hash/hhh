@@ -22,6 +22,8 @@
  * }
  */
 
+const icons = require('./icons');
+
 const BLOCK_TYPES = ['link', 'social', 'header', 'text', 'image', 'youtube'];
 const BUTTON_STYLES = ['pill', 'rounded', 'square', 'outline', 'shadow'];
 const MAX_BLOCKS = 50;
@@ -444,7 +446,7 @@ function renderBodyHtml(content, opts) {
           ? `<p class="hb-text">${escapeHtml(b.text).replace(/\n/g, '<br>')}</p>`
           : preview ? '<div class="hb-placeholder">Text</div>' : '';
       case 'image': {
-        if (!b.src) return preview ? '<div class="hb-placeholder">🖼️ Image</div>' : '';
+        if (!b.src) return preview ? '<div class="hb-placeholder">' + icons.ico('image', 22) + ' Image</div>' : '';
         const img = `<img src="${escapeHtml(b.src)}" alt="${escapeHtml(b.alt)}" loading="lazy">`;
         return b.url && !preview
           ? `<a class="hb-image" href="${escapeHtml(href(b))}" ${linkAttrs(b.url)}>${img}</a>`

@@ -52,7 +52,7 @@ export function updateDrawerForTab(tab) {
     if (drawerAi) drawerAi.hidden = false;
     if (drawerForm) drawerForm.style.display = '';
     if (drawerSettings) drawerSettings.hidden = true;
-    if (drawerTitle) drawerTitle.innerHTML = '<span>✨</span> HEA Assist';
+    if (drawerTitle) drawerTitle.innerHTML = '<span><i class="hi hi-sparkles" aria-hidden="true"></i></span> HEA Assist';
     if (drawerClose) drawerClose.style.display = '';
     if (drawerEl) {
       drawerEl.hidden = true;
@@ -232,7 +232,7 @@ function sectionShell() {
       <div class="header-title-col">
         <div style="display:flex;align-items:center;gap:10px;">
           <h2>Settings &amp; Workspace</h2>
-          <span class="view-header-badge" style="background:rgba(100,116,139,0.1);color:#475569;border:1px solid rgba(100,116,139,0.25);"><span>⚙️</span> Account</span>
+          <span class="view-header-badge" style="background:rgba(100,116,139,0.1);color:#475569;border:1px solid rgba(100,116,139,0.25);"><span><i class="hi hi-settings" aria-hidden="true"></i></span> Account</span>
         </div>
         <p class="view-subtitle">Manage your profile, security, team, plan and personal data. Changes save instantly.</p>
       </div>
@@ -347,7 +347,7 @@ function sectionShell() {
           <div id="setSectionAuditLogs" class="settings-content-section">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:10px;">
               <h3 style="${H3}margin:0;">Workspace audit logs</h3>
-              <button type="button" id="btnExportAuditLogs" class="sso-btn" style="width:auto;font-size:12px;padding:6px 14px;">📥 Export CSV</button>
+              <button type="button" id="btnExportAuditLogs" class="sso-btn" style="width:auto;font-size:12px;padding:6px 14px;"><i class="hi hi-download" aria-hidden="true"></i> Export CSV</button>
             </div>
             <p style="${SUB}">Member, role and security events in the selected workspace.</p>
             <div id="auditLogsContainer" style="${CARD}"><div style="${NOTE}">Loading…</div></div>
@@ -386,7 +386,7 @@ function renderPlanPill() {
   const ov = S.overview;
   if (!el || !ov) return;
   const free = ov.entitlements.planKey === 'free' && !ov.user.isAdmin;
-  el.innerHTML = ov.user.isAdmin ? '<span>🛡️</span> Admin · Unlimited' : `<span>${free ? '🌱' : '👑'}</span> ${escapeHtml(ov.entitlements.name)} plan`;
+  el.innerHTML = ov.user.isAdmin ? '<span><i class="hi hi-shield" aria-hidden="true"></i></span> Admin · Unlimited' : `<span>${free ? '<i class="hi hi-sprout" aria-hidden="true"></i>' : '<i class="hi hi-crown" aria-hidden="true"></i>'}</span> ${escapeHtml(ov.entitlements.name)} plan`;
   el.style.background = free ? 'rgba(100,116,139,0.1)' : 'rgba(245,158,11,0.1)';
   el.style.color = free ? '#475569' : '#b45309';
 }
@@ -462,7 +462,7 @@ function renderSessions() {
     el.innerHTML = `<div style="${NOTE}">No sessions recorded yet. Sessions appear after your next sign-in.</div>`;
     return;
   }
-  const icon = (t) => (t === 'mobile' ? '📱' : t === 'tablet' ? '📲' : '💻');
+  const icon = (t) => (t === 'mobile' ? '<i class="hi hi-phone" aria-hidden="true"></i>' : t === 'tablet' ? '<i class="hi hi-tablet" aria-hidden="true"></i>' : '<i class="hi hi-monitor" aria-hidden="true"></i>');
   const reasonText = {
     signed_out: 'Signed out', revoked_by_user: 'Signed out from Settings', signed_out_elsewhere: 'Signed out from another device',
     password_changed: 'Ended by password change', password_reset: 'Ended by password reset', email_changed: 'Ended by email change'
@@ -535,7 +535,7 @@ function renderEmailPrefs() {
   if (warn) {
     warn.innerHTML = ov.emailServiceConfigured
       ? ''
-      : `<div style="${CARD}background:#fffbeb;border-color:#fde68a;color:#92400e;font-size:13px;margin-bottom:12px;">⚠️ Email delivery is not configured on this server (SMTP / EMAIL_PROVIDER), so emails are not being sent. Your choices are still saved.</div>`;
+      : `<div style="${CARD}background:#fffbeb;border-color:#fde68a;color:#92400e;font-size:13px;margin-bottom:12px;"><i class="hi hi-warning" aria-hidden="true"></i> Email delivery is not configured on this server (SMTP / EMAIL_PROVIDER), so emails are not being sent. Your choices are still saved.</div>`;
   }
   const p = ov.user.emailPreferences;
   const items = [

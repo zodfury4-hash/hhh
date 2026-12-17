@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Smartphone, Instagram, Youtube, ShoppingBag, Music2, ArrowUpRight, Palette } from 'lucide-react';
+import { Smartphone, Instagram, Youtube, ShoppingBag, Music2, ArrowUpRight, Palette, Rocket, Zap } from 'lucide-react';
 import { TiltCard } from '../components/TiltCard';
 
 const THEMES = [
@@ -26,7 +26,7 @@ export function BioPagesSection() {
                 <div className="space-y-2 pt-4">
                   <div className="w-20 h-20 rounded-full mx-auto p-1 bg-white/30 backdrop-blur-md">
                     <div className="w-full h-full rounded-full bg-gradient-to-tr from-sky-300 to-blue-600 flex items-center justify-center text-2xl font-bold">
-                      🚀
+                      <Rocket className="w-8 h-8 text-white" strokeWidth={2.2} />
                     </div>
                   </div>
                   <div>
@@ -87,7 +87,7 @@ export function BioPagesSection() {
                 </div>
 
                 <div className="pt-2 text-[10px] text-white/60 font-semibold tracking-wider uppercase">
-                  ⚡ Powered by hea.link
+                  <Zap className="w-3 h-3 inline-block align-[-2px]" /> Powered by hea.link
                 </div>
               </div>
             </TiltCard>

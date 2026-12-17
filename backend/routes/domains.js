@@ -214,7 +214,7 @@ router.post('/api/domains/:id/verify', authMiddleware, async (req, res) => {
         createNotification({
           ownerEmail: dom.ownerEmail,
           type: 'domain_verified',
-          title: 'Custom Domain Verified! 🌐',
+          title: 'Custom Domain Verified!',
           body: `Your custom branded domain ${dom.domain} is verified and active.`,
           link: '#domains',
           refId: `dom_${dom.domain}_verified`
@@ -226,7 +226,7 @@ router.post('/api/domains/:id/verify', authMiddleware, async (req, res) => {
         verified: true,
         status: 'active',
         method: result.method,
-        message: '🎉 Custom domain verified and active!',
+        message: 'Custom domain verified and active!',
         domain: dom
       });
     }

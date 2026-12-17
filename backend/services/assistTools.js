@@ -351,7 +351,7 @@ async function executeAssistTool(toolName, params, user) {
         expiresAt: new Date(Date.now() + 10 * 60 * 1000),
         status: 'pending'
       },
-      message: `⚠️ **Caution:** You are about to permanently delete **${params.slug}**.\nPlease confirm this action.`
+      message: `**Caution:** You are about to permanently delete **${params.slug}**.\nPlease confirm this action.`
     };
   }
 

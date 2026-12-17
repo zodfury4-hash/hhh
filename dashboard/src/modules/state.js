@@ -288,14 +288,14 @@ export function setAppUser(u) {
   const topbarBadge = $('#topbarProBadge');
   if (topbarBadge) {
     if (state.appUser.isPro) {
-      topbarBadge.innerHTML = `<span>👑</span> ${state.appUser.plan || 'Pro Active'}`;
+      topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${state.appUser.plan || 'Pro Active'}`;
       topbarBadge.onclick = null;
       topbarBadge.style.cursor = 'default';
       topbarBadge.style.background = '';
       topbarBadge.style.color = '';
       topbarBadge.style.borderColor = '';
     } else {
-      topbarBadge.innerHTML = `<span>👑</span> Free Plan · Upgrade`;
+      topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
       topbarBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
       topbarBadge.style.color = '#ffffff';
       topbarBadge.style.borderColor = 'transparent';
@@ -614,7 +614,7 @@ export function renderProLockScreen(container, featureName, featureDescription) 
 
       <div style="width:76px;height:76px;border-radius:22px;background:#eff6ff;border:1.5px solid #bfdbfe;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 8px 24px rgba(0,112,243,0.12);">
 
-        🔒
+        <img src="/images/lock-3d.png" alt="" width="48" height="48" style="width:48px;height:48px;object-fit:contain;vertical-align:middle;" />
 
       </div>
 
@@ -632,7 +632,7 @@ export function renderProLockScreen(container, featureName, featureDescription) 
 
         <button type="button" class="btn" style="width:100%;max-width:320px;background:linear-gradient(135deg, #0050d0, #0070f3);color:#ffffff;font-weight:800;font-size:15.5px;padding:14px 32px;border-radius:99px;cursor:pointer;border:none;box-shadow:0 8px 24px rgba(0,112,243,0.35);transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px;" onclick="window.openCheckoutModal('pro')">
 
-          ⚡ Upgrade to Pro Now
+          <i class="hi hi-zap" aria-hidden="true"></i> Upgrade to Pro Now
 
         </button>
 
@@ -1049,13 +1049,13 @@ export function setProStatus(planName = 'Core PRO') {
 
   if (orgEl) {
 
-    orgEl.innerHTML = `${(state.appUser.name || 'User').split(' ')[0]}'s Workspace <span style="background:linear-gradient(135deg,#eab308,#f59e0b);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:4px;">PRO 👑</span>`;
+    orgEl.innerHTML = `${(state.appUser.name || 'User').split(' ')[0]}'s Workspace <span style="background:linear-gradient(135deg,#eab308,#f59e0b);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:4px;">PRO <i class="hi hi-crown" aria-hidden="true"></i></span>`;
 
   }
 
   const topbarBadge = $('#topbarProBadge');
   if (topbarBadge) {
-    topbarBadge.innerHTML = `<span>👑</span> ${escapeHtml(planName)}`;
+    topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(planName)}`;
     topbarBadge.onclick = null;
     topbarBadge.style.background = '';
     topbarBadge.style.color = '';
@@ -1065,7 +1065,7 @@ export function setProStatus(planName = 'Core PRO') {
 
   $$('.topbar-upgrade-btn').forEach(b => {
 
-    b.innerHTML = '👑 PRO Active';
+    b.innerHTML = '<i class="hi hi-crown" aria-hidden="true"></i> PRO Active';
 
     b.style.background = 'linear-gradient(135deg, #eab308, #ca8a04)';
 

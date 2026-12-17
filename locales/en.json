@@ -21,7 +21,7 @@
       "install": "Install",
       "back": "Back",
       "back_to_dashboard": "← Back to Dashboard",
-      "upgrade_to_pro": "⚡ Upgrade to Pro Now",
+      "upgrade_to_pro": "Upgrade to Pro Now",
       "view_plans": "View our plans",
       "learn_more": "Learn more →",
       "submit": "Submit",
@@ -250,7 +250,7 @@
     },
     "topbar": {
       "search_placeholder": "Search links, codes, campaigns, or domains...",
-      "upgrade_btn": "👑 Upgrade to PRO",
+      "upgrade_btn": "Upgrade to PRO",
       "notifications": "Notifications",
       "help": "Help & Docs",
       "profile": "My Profile",
@@ -260,8 +260,8 @@
       "welcome_banner": {
         "simplify_title": "Simplify your workflow",
         "simplify_desc": "Explore smarter ways to create links.",
-        "chip_personalize": "🔗 Personalize a short link",
-        "chip_unique_post": "⭐ Make a unique link for every post"
+        "chip_personalize": "Personalize a short link",
+        "chip_unique_post": "Make a unique link for every post"
       },
       "connect_account": {
         "title": "Connect your account",
@@ -286,7 +286,7 @@
       "getting_started": {
         "title": "get started with HEA Link",
         "step1": "Shorten a URL",
-        "step1_btn": "🔗 Let's make a link",
+        "step1_btn": "Let's make a link",
         "step2": "Collect 10 clicks or scans",
         "step3": "Analytics preview"
       },
@@ -305,7 +305,7 @@
       "search_placeholder": "Search links by title, slug, tag, or destination...",
       "all_tags": "All tags",
       "empty": "No links created yet. Click 'Create link' to shorten your first URL!",
-      "copy_btn": "📋 Copy",
+      "copy_btn": "Copy",
       "qr_btn": "▦ QR",
       "delete_btn": "Delete link"
     },
@@ -326,25 +326,25 @@
         "title_label": "Title (optional)",
         "title_placeholder": "e.g. Table 4 Menu or Conference Flyer",
         "advanced_settings": "Advanced settings",
-        "utm_label": "{ } UTM parameters 👑"
+        "utm_label": "{ } UTM parameters"
       },
       "detail_view": {
         "details": "Details",
         "scan_dest": "Scan destination",
-        "website_url": "🌐 Website / URL",
+        "website_url": "Website / URL",
         "destination": "Destination",
         "short_link": "Short link",
         "tags": "Tags",
         "created_on": "Created on",
         "brand_color": "Brand Color:",
-        "customize_btn": "🎨 Customize frame & colors",
+        "customize_btn": "Customize frame & colors",
         "dynamic_routing": "Dynamic routing",
         "dynamic_routing_desc": "Automatically route visitors to different destinations based on device, location, and more.",
         "add_rules_btn": "+ Add rules",
         "code_analytics": "Code analytics",
         "scans_over_time": "Scans over time",
-        "download_png": "📥 Download PNG",
-        "download_svg": "📐 Download SVG"
+        "download_png": "Download PNG",
+        "download_svg": "Download SVG"
       }
     },
     "bio_pages": {
@@ -362,7 +362,7 @@
         "qr_code": "QR Code",
         "code_color": "Code color",
         "logo": "Logo",
-        "add_logo_btn": "Add Logo 👑",
+        "add_logo_btn": "Add Logo",
         "preview": "Preview",
         "preview_note": "More customizations are available after creating"
       }
@@ -370,11 +370,11 @@
     "analytics": {
       "title": "Analytics Overview",
       "metric_links": "TOTAL SHORTENED LINKS",
-      "metric_links_note": "🟢 Active & tracked in MongoDB",
+      "metric_links_note": "Active & tracked in MongoDB",
       "metric_clicks": "TOTAL LIVE CLICKS",
       "metric_clicks_note": "↗ Real-time click tracking",
       "metric_scans": "TOTAL QR SCANS",
-      "metric_scans_note": "📱 Dynamic code scans",
+      "metric_scans_note": "Dynamic code scans",
       "step1_title": "Create links and codes",
       "step1_desc": "Transform any long URL into a short, trackable link or QR Code. It's quick, easy, and takes seconds.",
       "step1_btn": "Create a link →",
@@ -383,7 +383,7 @@
       "step2_btn": "Tips to drive engagement →",
       "step3_title": "Come back for insights",
       "step3_desc": "Bring your analytics to life—from weekly insights to detailed dashboards about clicks and audience.",
-      "step3_btn": "Export report 📥",
+      "step3_btn": "Export report",
       "top_channels_title": "Top Traffic Channels",
       "device_split_title": "Device & Platform Split",
       "channel_direct": "Direct / SMS / WhatsApp",
@@ -427,7 +427,7 @@
       "is_locked": "{feature} is locked",
       "pages_desc": "Free plan does not include custom landing pages or link-in-bio builders. Upgrade to HEA Link Pro to unlock all 12 mobile templates, custom branding, and social showcases!",
       "domains_desc": "Free plan does not include custom domains. Connect your own brand URL (e.g. brand.link/drop) to increase trust and clicks by 2x. Upgrade to Pro!",
-      "upgrade_btn": "⚡ Upgrade to Pro Now",
+      "upgrade_btn": "Upgrade to Pro Now",
       "back_btn": "← Back to Dashboard"
     }
   },
@@ -448,8 +448,8 @@
       "card_placeholder": "4242 •••• •••• 4242",
       "exp_date": "MM / YY",
       "cvc": "CVC",
-      "guarantee": "🔒 Encrypted with 256-Bit SSL • 14-day money-back guarantee • Cancel anytime",
-      "submit_btn": "⚡ Activate PRO Plan Instantly"
+      "guarantee": "Encrypted with 256-Bit SSL • 14-day money-back guarantee • Cancel anytime",
+      "submit_btn": "Activate PRO Plan Instantly"
     }
   }
 }

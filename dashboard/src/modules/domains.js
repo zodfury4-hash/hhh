@@ -18,13 +18,13 @@ export function renderDomains(container) {
 
           <button class="home-type-tab ${domainTab === 'search' ? 'active' : ''}" type="button" id="tabDomainSearch" style="padding:8px 20px;font-size:14px;">
 
-            🔍 Search for a domain
+            <i class="hi hi-search" aria-hidden="true"></i> Search for a domain
 
           </button>
 
           <button class="home-type-tab ${domainTab === 'ai' ? 'active' : ''}" type="button" id="tabDomainAi" style="padding:8px 20px;font-size:14px;">
 
-            ✨ Find a domain with AI
+            <i class="hi hi-sparkles" aria-hidden="true"></i> Find a domain with AI
 
           </button>
 
@@ -66,7 +66,7 @@ export function renderDomains(container) {
 
             <button class="auth-submit-btn" id="btnGenerateAiDomains" style="width:auto;margin:0;padding:12px 26px;display:flex;align-items:center;gap:8px;">
 
-              ✨ Generate
+              <i class="hi hi-sparkles" aria-hidden="true"></i> Generate
 
             </button>
 
@@ -182,7 +182,7 @@ export function renderDomains(container) {
 
                     <div style="display:flex;align-items:center;gap:12px;">
 
-                      <span style="font-size:18px;color:#0070f3;">🌐</span>
+                      <span style="font-size:18px;color:#0070f3;"><i class="hi hi-globe" aria-hidden="true"></i></span>
 
                       <div>
 
@@ -257,7 +257,7 @@ export function renderDomains(container) {
       content.innerHTML = `
         <!-- Add Domain Card -->
         <div class="dash-white-card" style="margin-bottom:24px;padding:24px;">
-          <h3 style="color:#0b132b;margin-top:0;font-size:18px;font-weight:700;">🌐 Connect a Custom Domain</h3>
+          <h3 style="color:#0b132b;margin-top:0;font-size:18px;font-weight:700;"><i class="hi hi-globe" aria-hidden="true"></i> Connect a Custom Domain</h3>
           <p style="color:#64748b;font-size:13px;margin-bottom:16px;">
             Point a CNAME record from your DNS registrar (GoDaddy, Cloudflare, Namecheap) to
             <code style="color:#0070f3;background:rgba(0,112,243,0.08);padding:2px 6px;border-radius:4px;font-weight:600;">cname.healink.store</code>
@@ -353,10 +353,10 @@ export function renderDomains(container) {
             const isActive = dom.status === 'active';
             const isFailed = dom.status === 'failed';
             const statusBadge = isActive
-              ? `<span style="background:rgba(16,185,129,0.15);color:#10b981;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;">🟢 Active</span>`
+              ? `<span style="background:rgba(16,185,129,0.15);color:#10b981;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;"><i class="hi-dot" style="color:#10b981" aria-hidden="true"></i> Active</span>`
               : isFailed
-              ? `<span style="background:rgba(239,68,68,0.12);color:#ef4444;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;">🔴 Verification Failed</span>`
-              : `<span style="background:rgba(245,158,11,0.12);color:#d97706;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;">🟡 Pending DNS</span>`;
+              ? `<span style="background:rgba(239,68,68,0.12);color:#ef4444;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;"><i class="hi-dot" style="color:#ef4444" aria-hidden="true"></i> Verification Failed</span>`
+              : `<span style="background:rgba(245,158,11,0.12);color:#d97706;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;"><i class="hi-dot" style="color:#f59e0b" aria-hidden="true"></i> Pending DNS</span>`;
 
             return `
               <div style="padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;display:flex;flex-direction:column;gap:10px;">
@@ -372,7 +372,7 @@ export function renderDomains(container) {
                     ${statusBadge}
                     ${!isActive ? `
                       <button class="sso-btn btn-verify-dns" data-id="${domId}" style="width:auto;padding:5px 12px;font-size:12px;color:#0070f3;font-weight:700;">
-                        ⚡ Verify DNS
+                        <i class="hi hi-zap" aria-hidden="true"></i> Verify DNS
                       </button>
                     ` : ''}
                     <button class="sso-btn btn-delete-domain" data-id="${domId}" style="width:auto;padding:5px 10px;font-size:12px;color:#ef4444;" title="Remove domain">
@@ -382,7 +382,7 @@ export function renderDomains(container) {
                 </div>
                 ${dom.lastError ? `
                   <div style="font-size:11.5px;color:#ef4444;background:#fef2f2;padding:6px 10px;border-radius:6px;border:1px solid #fee2e2;">
-                    ⚠️ ${dom.lastError}
+                    <i class="hi hi-warning" aria-hidden="true"></i> ${dom.lastError}
                   </div>
                 ` : ''}
               </div>
@@ -403,9 +403,9 @@ export function renderDomains(container) {
                 });
                 const vData = await vRes.json();
                 if (vData.verified) {
-                  toast('🎉 Domain verified and active!');
+                  toast('Domain verified and active!');
                 } else {
-                  toast('⚠️ ' + (vData.error || 'Verification check failed. Check DNS propagation.'));
+                  toast((vData.error || 'Verification check failed. Check DNS propagation.'));
                 }
                 loadUserDomains();
               } catch (vErr) {

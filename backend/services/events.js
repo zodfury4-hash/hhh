@@ -92,9 +92,9 @@ async function validateUrlForSsrf(targetUrl) {
  */
 function formatSlackPayload(event, data) {
   const title = event === 'link.created'
-    ? '🔗 New Shortlink Created'
+    ? 'New Shortlink Created'
     : event === 'milestone.reached'
-      ? '🚀 Campaign Click Milestone Achieved'
+      ? 'Campaign Click Milestone Achieved'
       : `HEA Link Notification: ${event}`;
 
   const destUrl = data.dest || 'https://hea.link';
@@ -169,7 +169,7 @@ function formatDiscordPayload(event, data) {
     content: null,
     embeds: [
       {
-        title: event === 'link.created' ? '🔗 Short Link Created' : `HEA Link Event: ${event}`,
+        title: event === 'link.created' ? 'Short Link Created' : `HEA Link Event: ${event}`,
         description: `Your shortened URL is now live and tracking visitors.`,
         url: shortUrl,
         color: 0x0070F3,
@@ -272,7 +272,7 @@ const eventsService = {
           try {
             await this.dispatchToIntegration(integ.integrationId, event, data, userEmail);
           } catch (err) {
-            logger.warn(`⚠️ Webhook delivery failed for integration ${integ.integrationId}: ${err.message}`);
+            logger.warn(`Webhook delivery failed for integration ${integ.integrationId}: ${err.message}`);
           }
         }
       });

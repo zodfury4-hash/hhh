@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link2, QrCode, ArrowRight, Check, Copy, ExternalLink, Loader2, Download } from 'lucide-react';
+import { Link2, QrCode, ArrowRight, Check, Copy, ExternalLink, Loader2, Download, Sparkles, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { shortenUrl, ShortenResult } from '../lib/api';
 import { MagneticButton } from './MagneticButton';
@@ -299,7 +299,7 @@ export function ShortenBox() {
                   className="w-16 h-16 rounded-lg object-contain border border-slate-100"
                 />
                 <div className="space-y-1.5 text-left">
-                  <div className="text-[11px] font-bold text-[#0070f3]">✨ Dynamic Vector QR</div>
+                  <div className="text-[11px] font-bold text-[#0070f3] flex items-center gap-1"><Sparkles className="w-3 h-3" /> Dynamic Vector QR</div>
                   <div className="flex items-center gap-2">
                     <a
                       id="heroQrDlBtn"
@@ -315,7 +315,7 @@ export function ShortenBox() {
                       onClick={handleQrCopy}
                       className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg"
                     >
-                      {qrCopied ? 'Copied! ✓' : 'Copy 📋'}
+                      {qrCopied ? 'Copied! ✓' : <span className="inline-flex items-center gap-1"><Copy className="w-3 h-3" /> Copy</span>}
                     </button>
                   </div>
                 </div>
@@ -348,7 +348,7 @@ export function ShortenBox() {
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                   <span id="bulkLinkCounter" className="font-semibold text-slate-500">
-                    ⚡ {bulkLines.length} links detected
+                    <Zap className="w-3 h-3 inline-block align-[-2px]" /> {bulkLines.length} links detected
                   </span>
                   <button
                     id="bulkFillSampleBtn"

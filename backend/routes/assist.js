@@ -154,7 +154,7 @@ router.post('/api/assist/generate', assistLimiter, (req, res) => {
   let utm = null;
 
   if (p.includes('title') || p.includes('catchy')) {
-    answer = `✨ Here are 3 high-converting title suggestions for your link:\n1. "Exclusive Summer Drop 2026 — Limited VIP Access"\n2. "The Ultimate Resource Guide (Free Instant Download)"\n3. "Join 10,000+ Creators Scaling with HEA Link"`;
+    answer = `Here are 3 high-converting title suggestions for your link:\n1. "Exclusive Summer Drop 2026 — Limited VIP Access"\n2. "The Ultimate Resource Guide (Free Instant Download)"\n3. "Join 10,000+ Creators Scaling with HEA Link"`;
   } else if (p.includes('utm') || p.includes('campaign') || p.includes('tag') || p.includes('facebook') || p.includes('ad')) {
     let source = 'facebook';
     let medium = 'cpc';
@@ -189,9 +189,9 @@ router.post('/api/assist/generate', assistLimiter, (req, res) => {
       utm_campaign: campaign,
       utm_content: content
     };
-    answer = `🚀 Suggested Campaign Architecture:\n- Source: ${source}\n- Medium: ${medium}\n- Campaign: ${campaign}\n- Content Tag: ${content}\n\nAppended seamlessly to your shortlink!`;
+    answer = `Suggested Campaign Architecture:\n- Source: ${source}\n- Medium: ${medium}\n- Campaign: ${campaign}\n- Content Tag: ${content}\n\nAppended seamlessly to your shortlink!`;
   } else if (p.includes('qr') || p.includes('design') || p.includes('color')) {
-    answer = `🎨 QR Best Practices:\n- Minimum contrast ratio 4.5:1 for crisp camera recognition\n- Embed a transparent central brand badge\n- High error correction level (H) for printed physical media`;
+    answer = `QR Best Practices:\n- Minimum contrast ratio 4.5:1 for crisp camera recognition\n- Embed a transparent central brand badge\n- High error correction level (H) for printed physical media`;
   } else {
     answer = `I am HEA Assist Copilot. I analyze traffic anomalies, suggest campaign UTMs, optimize QR scan contrast, and auto-generate readable link back-halves. Ask me anything about scaling your audience!`;
   }

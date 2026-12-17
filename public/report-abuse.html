@@ -140,6 +140,7 @@
       font-size: 0.85rem;
     }
   </style>
+  <link rel="stylesheet" href="/css/icons.css">
 </head>
 <body>
   <header class="header">
@@ -148,7 +149,7 @@
   </header>
 
   <main class="container">
-    <h1>🚨 Report Malicious Link</h1>
+    <h1><img src="/images/shield-3d.png" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;" /> Report Malicious Link</h1>
     <p>HEA Link takes platform abuse and cyber threats seriously. If you have encountered a short link redirecting to phishing, malware, scams, or illegal material, please submit a report below. Our Trust &amp; Safety team investigates reports promptly.</p>
 
     <div id="alertBox" class="alert-msg"></div>
@@ -242,17 +243,17 @@
         const data = await res.json();
         if (res.ok && data.ok) {
           alertBox.className = 'alert-msg alert-success';
-          alertBox.textContent = '✅ ' + (data.message || 'Thank you for your report. Our security team has received the alert and will investigate immediately.');
+          alertBox.textContent = (data.message || 'Thank you for your report. Our security team has received the alert and will investigate immediately.');
           alertBox.style.display = 'block';
           form.reset();
         } else {
           alertBox.className = 'alert-msg alert-error';
-          alertBox.textContent = '❌ ' + (data.error || 'Failed to submit report. Please try again.');
+          alertBox.textContent = (data.error || 'Failed to submit report. Please try again.');
           alertBox.style.display = 'block';
         }
       } catch (err) {
         alertBox.className = 'alert-msg alert-error';
-        alertBox.textContent = '❌ Network error while submitting report. Please check your connection.';
+        alertBox.textContent = 'Network error while submitting report. Please check your connection.';
         alertBox.style.display = 'block';
       } finally {
         submitBtn.disabled = false;

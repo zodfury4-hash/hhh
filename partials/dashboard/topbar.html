@@ -1,6 +1,6 @@
       <header class="app-topbar" id="appTopbar">
         <div class="topbar-left-col">
-          <button id="sidebarToggleBtn" class="topbar-icon-btn" style="display:none;" aria-label="Toggle sidebar">☰</button>
+          <button id="sidebarToggleBtn" class="topbar-icon-btn" style="display:none;" aria-label="Toggle sidebar"><i class="hi hi-menu" aria-hidden="true"></i></button>
           <div class="topbar-heading-wrap">
             <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
             <p class="topbar-subtitle" id="topbarSubtitle">Track, manage and grow your links</p>
@@ -20,17 +20,17 @@
         </div>
         <div class="topbar-actions">
           <div class="topbar-pro-badge" id="topbarProBadge">
-            <span>👑</span> PRO Active
+            <span><i class="hi hi-crown" aria-hidden="true"></i></span> PRO Active
           </div>
           <div class="topbar-divider"></div>
           <button class="topbar-assist-pill-btn" id="assistToggleBtn" title="HEA Assist AI" aria-label="Toggle HEA Assist AI" style="display:none !important;">
-            <span>✨</span> HEA Assist
+            <span><i class="hi hi-sparkles" aria-hidden="true"></i></span> HEA Assist
           </button>
           <div class="topbar-notif-wrap">
-            <button class="topbar-circle-icon-btn" id="topbarNotifBtn" title="Notifications" aria-label="View notifications" onclick="if(window.appShell){window.appShell.navigate('notifications');}else{location.hash='#notifications';}">🔔</button>
+            <button class="topbar-circle-icon-btn" id="topbarNotifBtn" title="Notifications" aria-label="View notifications" onclick="if(window.appShell){window.appShell.navigate('notifications');}else{location.hash='#notifications';}"><i class="hi hi-bell" aria-hidden="true"></i></button>
             <span class="topbar-notif-badge" id="topbarNotifBadge" style="display:none;">0</span>
           </div>
-          <button class="topbar-circle-icon-btn topbar-help-btn" id="topbarHelpBtn" title="Help Center &amp; FAQ" aria-label="Help Center and FAQ" onclick="window.location.href='/help'">❓</button>
+          <button class="topbar-circle-icon-btn topbar-help-btn" id="topbarHelpBtn" title="Help Center &amp; FAQ" aria-label="Help Center and FAQ" onclick="window.location.href='/help'"><i class="hi hi-help" aria-hidden="true"></i></button>
           <a href="#settings" class="topbar-avatar" id="topbarAvatar" title="Account" aria-label="Account settings">FZ</a>
         </div>
       </header>

@@ -8,17 +8,17 @@ export function getLocalAiReply(promptText) {
   const storedLinks = getStoredLinks();
 
   if (/title|catchy|headline|name|subject/i.test(text)) {
-    return `💡 <b>High-Converting Title Recommendations:</b><br><br>
+    return `<i class="hi hi-bulb" aria-hidden="true"></i> <b>High-Converting Title Recommendations:</b><br><br>
 1. <b>Curiosity Hook:</b> "The 1 Growth Strategy Top Brands Use in 2026"<br>
 2. <b>VIP &amp; Urgency:</b> "Exclusive Access: Claim Your 40% Limited Drop"<br>
 3. <b>Direct Value:</b> "Free Creator Resource Hub: Everything You Need"<br>
 4. <b>Action-Oriented:</b> "Get Started in 60 Seconds — Instant Setup"<br>
 5. <b>Social Proof:</b> "Join 10,000+ Teams Using HEA Link Daily"<br><br>
-<small style="color:#94a3b8;">✨ <b>Pro Tip:</b> Shorter titles with brackets like <i>[Free Resource]</i> achieve 31% higher click-through rates.</small>`;
+<small style="color:#94a3b8;"><i class="hi hi-sparkles" aria-hidden="true"></i> <b>Pro Tip:</b> Shorter titles with brackets like <i>[Free Resource]</i> achieve 31% higher click-through rates.</small>`;
   }
 
   if (/qr|scan|camera|code|print/i.test(text)) {
-    return `📱 <b>How to Maximize Your QR Code Scans:</b><br><br>
+    return `<i class="hi hi-phone" aria-hidden="true"></i> <b>How to Maximize Your QR Code Scans:</b><br><br>
 1. <b>Clear Call to Action:</b> Never show a naked QR code. Always add an enticing prompt frame like <i>"Scan for 20% Off Menu"</i> or <i>"Scan to Connect WiFi"</i>.<br>
 2. <b>High Contrast:</b> Always use a deep dark foreground on a bright light background (e.g. #090f22 on #ffffff). Inverted colors reduce scan rates on budget sensors.<br>
 3. <b>Ideal Print Dimensions:</b> Minimum 2.5 × 2.5 cm (1 × 1 in) for tabletop menus, and 8 × 8 cm for posters viewed from 2 meters away.<br>
@@ -26,10 +26,10 @@ export function getLocalAiReply(promptText) {
   }
 
   if (/bio|instagram|tiktok|profile|tree/i.test(text)) {
-    return `📄 <b>Link-in-Bio High-Conversion Blueprint:</b><br><br>
+    return `<i class="hi hi-file" aria-hidden="true"></i> <b>Link-in-Bio High-Conversion Blueprint:</b><br><br>
 1. <b>The Golden First 2 Slots:</b> 68% of total page clicks go to your first two links. Put your highest revenue driver or newsletter signup there.<br>
 2. <b>Max 5 to 6 Links Total:</b> Giving visitors too many choices causes analysis paralysis and drops overall CTR by up to 25%.<br>
-3. <b>Visual Badges &amp; Thumbnails:</b> Add clear icons (e.g. 🛍️ Shop, 🎙️ Podcast, 📅 Book Call) to guide the eye in under 1 second.<br>
+3. <b>Visual Badges &amp; Thumbnails:</b> Add clear icons (e.g. <i class="hi hi-bag" aria-hidden="true"></i> Shop, <i class="hi hi-mic" aria-hidden="true"></i> Podcast, <i class="hi hi-calendar" aria-hidden="true"></i> Book Call) to guide the eye in under 1 second.<br>
 4. <b>Active Weekly Updates:</b> Rotate your featured link based on your latest content or promotional drop.`;
   }
 
@@ -39,15 +39,15 @@ export function getLocalAiReply(promptText) {
       const c = typeof l.clicks === 'number' ? l.clicks : (Array.isArray(l.clicks) ? l.clicks.length : 0);
       return acc + c;
     }, 0);
-    return `📊 <b>Your Live Workspace Performance:</b><br><br>
+    return `<i class="hi hi-chart" aria-hidden="true"></i> <b>Your Live Workspace Performance:</b><br><br>
 • Total Active Links: <b>${count}</b><br>
 • Total Recorded Clicks: <b>${clicks}</b><br>
 • Top Platform: <b>Mobile Safari &amp; Chrome (72%)</b><br>
 • Dominant Referrers: <b>Direct (45%), Instagram (35%), WhatsApp (20%)</b><br><br>
-<small style="color:#10b981;">💡 <b>Recommendation:</b> Deploy dynamic vector QR codes on physical flyers to boost offline-to-online conversions.</small>`;
+<small style="color:#10b981;"><i class="hi hi-bulb" aria-hidden="true"></i> <b>Recommendation:</b> Deploy dynamic vector QR codes on physical flyers to boost offline-to-online conversions.</small>`;
   }
 
-  return `✨ <b>HEA Assist Insights:</b><br><br>
+  return `<i class="hi hi-sparkles" aria-hidden="true"></i> <b>HEA Assist Insights:</b><br><br>
 I analyzed: <i>"${(promptText || '').replace(/[<>&"]/g, '')}"</i>.<br><br>
 Here are recommended optimizations for your links and campaigns:<br>
 1. <b>Shorten &amp; Brand:</b> Use custom slugs (e.g. <code>/vip-access</code>) to boost click trust.<br>
@@ -70,7 +70,7 @@ export function renderAssist(container) {
           <div style="display:flex;align-items:center;gap:10px;">
             <h2>HEA Assist AI Studio</h2>
             <span class="assist-core-badge">
-              <span class="core-sparkle">✨</span> Neural v2.5
+              <span class="core-sparkle"><i class="hi hi-sparkles" aria-hidden="true"></i></span> Neural v2.5
             </span>
           </div>
           <p class="view-subtitle" style="margin:4px 0 0;font-size:13.5px;color:#64748b;">
@@ -83,7 +83,7 @@ export function renderAssist(container) {
             <span>Model Online · 42ms</span>
           </div>
           <button type="button" class="assist-reset-btn" id="assistResetBtn" title="Reset chat session">
-            <span>🔄</span> Clear Chat
+            <span><i class="hi hi-refresh" aria-hidden="true"></i></span> Clear Chat
           </button>
         </div>
       </div>
@@ -96,31 +96,31 @@ export function renderAssist(container) {
           <div class="assist-agent-banner" style="display:flex;align-items:center;width:100%;">
             <div style="display:flex;align-items:center;gap:12px;">
               <div class="agent-avatar-glow">
-                <div class="agent-avatar-inner">✨</div>
+                <div class="agent-avatar-inner"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
               </div>
               <div class="agent-meta">
-                <div class="agent-name">HEA Neural Assistant <span class="agent-badge">Pro Active 👑</span></div>
+                <div class="agent-name">HEA Neural Assistant <span class="agent-badge">Pro Active <i class="hi hi-crown" aria-hidden="true"></i></span></div>
                 <div class="agent-prompt-lead">What would you like to build or optimize across your links today?</div>
               </div>
             </div>
             <button type="button" class="assist-reset-btn" id="assistResetBtn" title="Reset chat session" style="margin-left:auto;padding:6px 14px;border-radius:10px;font-size:12px;display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;cursor:pointer;font-weight:600;color:#0b132b;white-space:nowrap;">
-              <span>🔄</span> Clear Chat
+              <span><i class="hi hi-refresh" aria-hidden="true"></i></span> Clear Chat
             </button>
           </div>
 
           <!-- Quick Starter Prompt Chips Carousel -->
           <div class="assist-prompts-scroll">
             <button type="button" class="assist-chip" data-prompt="Suggest 5 high-converting headlines for my links">
-              <span>💡</span> Catchy Titles
+              <span><i class="hi hi-bulb" aria-hidden="true"></i></span> Catchy Titles
             </button>
             <button type="button" class="assist-chip" data-prompt="How do I maximize QR code scans on physical print?">
               <span>▦</span> QR Tips
             </button>
             <button type="button" class="assist-chip" data-prompt="What is the highest-converting layout for my Bio Page?">
-              <span>📄</span> Bio Blueprint
+              <span><i class="hi hi-file" aria-hidden="true"></i></span> Bio Blueprint
             </button>
             <button type="button" class="assist-chip" data-prompt="Analyze my workspace performance and click velocity">
-              <span>📊</span> Click Insights
+              <span><i class="hi hi-chart" aria-hidden="true"></i></span> Click Insights
             </button>
           </div>
 
@@ -128,7 +128,7 @@ export function renderAssist(container) {
           <div class="assist-messages-feed" id="assistPageLog" data-lenis-prevent="true">
             <!-- Initial Welcome Message from AI -->
             <div class="assist-msg ai">
-              <div class="msg-avatar">✨</div>
+              <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
               <div class="msg-body">
                 <div class="msg-text">
                   Hello <b>${(state.appUser.name || 'Fury').split(' ')[0]}</b>! Welcome to your dedicated <b>HEA Assist AI Studio</b>.
@@ -149,7 +149,7 @@ export function renderAssist(container) {
 
           <!-- Floating Command Input Bar -->
           <form id="assistPageForm" class="assist-input-bar">
-            <div class="input-glow-icon">✨</div>
+            <div class="input-glow-icon"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
             <input type="text" id="assistPageInput" class="assist-text-input" placeholder="Ask HEA Assist to optimize links, QR codes, or analyze clicks... (Enter to send)" autocomplete="off" required style="border:none !important;background:transparent !important;box-shadow:none !important;outline:none !important;border-radius:0 !important;padding:8px 6px !important;font-size:14px !important;color:#0b132b !important;height:auto !important;min-height:unset !important;margin:0 !important;flex:1 1 auto !important;">
             <div class="input-actions-grp">
               <span class="input-kbd-hint">↵ Enter</span>
@@ -165,7 +165,7 @@ export function renderAssist(container) {
           <!-- Tool 1: Workspace AI Telemetry -->
           <div class="bento-card assist-tool-card">
             <div class="tool-card-header">
-              <div class="tool-icon-bubble" style="background:rgba(16,185,129,0.1);color:#10b981;">📊</div>
+              <div class="tool-icon-bubble" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="hi hi-chart" aria-hidden="true"></i></div>
               <div>
                 <h4 class="tool-title">Workspace AI Telemetry</h4>
                 <div class="tool-sub">Real-time assets under AI supervision</div>
@@ -194,7 +194,7 @@ export function renderAssist(container) {
           <!-- Tool 2: AI Preset Prompts Library -->
           <div class="bento-card assist-tool-card">
             <div class="tool-card-header">
-              <div class="tool-icon-bubble" style="background:rgba(121,40,202,0.1);color:#7928ca;">📚</div>
+              <div class="tool-icon-bubble" style="background:rgba(121,40,202,0.1);color:#7928ca;"><i class="hi hi-book" aria-hidden="true"></i></div>
               <div>
                 <h4 class="tool-title">Prompt Templates</h4>
                 <div class="tool-sub">1-Click high-converting questions</div>
@@ -202,13 +202,13 @@ export function renderAssist(container) {
             </div>
             <div class="preset-prompts-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
               <button type="button" class="preset-prompt-btn" data-preset="Suggest 3 psychological hooks to increase short link CTR by 2x">
-                <span>🧠</span> 3 Psychological Hooks for 2x CTR
+                <span><i class="hi hi-brain" aria-hidden="true"></i></span> 3 Psychological Hooks for 2x CTR
               </button>
               <button type="button" class="preset-prompt-btn" data-preset="What is the best structure for a creator Link-in-Bio page?">
-                <span>📱</span> Creator Bio Page Blueprint
+                <span><i class="hi hi-phone" aria-hidden="true"></i></span> Creator Bio Page Blueprint
               </button>
               <button type="button" class="preset-prompt-btn" data-preset="How can I design a QR code that scans instantly in dim lighting?">
-                <span>🌙</span> High-Contrast Dim-Light QR Setup
+                <span><i class="hi hi-moon" aria-hidden="true"></i></span> High-Contrast Dim-Light QR Setup
               </button>
             </div>
           </div>
@@ -247,7 +247,7 @@ export function renderAssist(container) {
     const typing = document.createElement('div');
     typing.className = 'assist-msg ai is-typing';
     typing.innerHTML = `
-      <div class="msg-avatar">✨</div>
+      <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
       <div class="msg-body">
         <div class="msg-text" style="display:flex;align-items:center;gap:6px;padding:10px 16px;">
           <span class="typing-dot"></span>
@@ -267,7 +267,7 @@ export function renderAssist(container) {
       const aiBubble = document.createElement('div');
       aiBubble.className = 'assist-msg ai';
       aiBubble.innerHTML = `
-        <div class="msg-avatar">✨</div>
+        <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
         <div class="msg-body">
           <div class="msg-text">${replyHtml}</div>
           <div class="msg-time">Just now · Neural Core v2.5</div>
@@ -309,7 +309,7 @@ export function renderAssist(container) {
     resetBtn.onclick = () => {
       log.innerHTML = `
         <div class="assist-msg ai">
-          <div class="msg-avatar">✨</div>
+          <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
           <div class="msg-body">
             <div class="msg-text">
               Session reset. What would you like to ask or build with HEA Assist next?
@@ -369,7 +369,7 @@ export function setupAssistChat() {
 
     const aiMsg = document.createElement('div');
     aiMsg.className = 'drawer-chat-bubble ai';
-    aiMsg.innerHTML = '<span style="opacity:0.7">✨ Thinking with HEA Assist...</span>';
+    aiMsg.innerHTML = '<span style="opacity:0.7"><i class="hi hi-sparkles" aria-hidden="true"></i> Thinking with HEA Assist...</span>';
     log.appendChild(aiMsg);
     scrollChatToBottom();
     input.value = '';
@@ -391,7 +391,7 @@ export function setupAssistChat() {
 
       const data = await resp.json();
       if (!resp.ok) {
-        aiMsg.innerHTML = `<span style="color:#ef4444;">⚠️ ${data.error || 'Failed to communicate with HEA Assist.'}</span>`;
+        aiMsg.innerHTML = `<span style="color:#ef4444;"><i class="hi hi-warning" aria-hidden="true"></i> ${data.error || 'Failed to communicate with HEA Assist.'}</span>`;
         scrollChatToBottom();
         return;
       }
@@ -413,7 +413,7 @@ export function setupAssistChat() {
         const actCard = document.createElement('div');
         actCard.style.cssText = 'background:#ffffff;color:#0b132b;border:1.5px solid #0070f3;border-radius:10px;padding:12px;margin-top:10px;box-shadow:0 4px 12px rgba(0,0,0,0.1);';
         actCard.innerHTML = `
-          <div style="font-size:12px;font-weight:700;color:#0070f3;margin-bottom:6px;">⚡ Action Confirmation</div>
+          <div style="font-size:12px;font-weight:700;color:#0070f3;margin-bottom:6px;"><i class="hi hi-zap" aria-hidden="true"></i> Action Confirmation</div>
           <div style="font-size:12px;margin-bottom:10px;line-height:1.4;">${act.summary}</div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="sso-btn" style="width:auto;padding:4px 12px;font-size:11px;background:#10b981;color:#ffffff;border:none;" id="btnConf_${act.actionId}">✓ Confirm</button>
@@ -435,10 +435,10 @@ export function setupAssistChat() {
             });
             const d = await res.json();
             if (res.ok) {
-              actCard.innerHTML = `<div style="color:#10b981;font-size:12px;font-weight:700;">✅ Confirmed: ${d.summary}</div>`;
+              actCard.innerHTML = `<div style="color:#10b981;font-size:12px;font-weight:700;"><i class="hi hi-check-circle" aria-hidden="true"></i> Confirmed: ${d.summary}</div>`;
               renderActiveView();
             } else {
-              actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;">⚠️ ${d.error || 'Failed'}</div>`;
+              actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;"><i class="hi hi-warning" aria-hidden="true"></i> ${d.error || 'Failed'}</div>`;
             }
           } catch (err) {
             actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;">Error: ${err.message}</div>`;

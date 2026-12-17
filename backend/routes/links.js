@@ -452,7 +452,7 @@ const handleRedirect = async (req, res, next) => {
           <head><title>Domain Not Active - HEA Link</title><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0b132b;color:#f8fafc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;padding:20px;text-align:center;} .card{max-width:440px;background:#1c2541;padding:32px;border-radius:16px;border:1px solid #3a506b;} h1{color:#38bdf8;font-size:22px;margin:0 0 12px;} p{color:#94a3b8;font-size:14px;line-height:1.6;margin:0 0 20px;} a{color:#0070f3;text-decoration:none;font-weight:600;}</style></head>
           <body>
             <div class="card">
-              <h1>🌐 Custom Domain Not Active</h1>
+              <img src="/images/globe-3d.png" alt="" width="64" height="64" style="display:block;margin:0 auto 12px;" /><h1>Custom Domain Not Active</h1>
               <p>The domain <strong>${reqHost}</strong> is pointing to HEA Link, but has not been verified or activated.</p>
               <a href="https://healink.store">Go to HEA Link Homepage →</a>
             </div>
@@ -560,7 +560,7 @@ const handleRedirect = async (req, res, next) => {
                 ownerEmail: email,
                 userId: link.userId,
                 type: 'link_milestone',
-                title: `Link Milestone: ${clicksNow} Clicks! 🔥`,
+                title: `Link Milestone: ${clicksNow} Clicks!`,
                 body: `Your short link /${slug} just reached ${clicksNow} total clicks.`,
                 link: `/${slug}`,
                 refId: `link_${slug}_milestone_${clicksNow}`

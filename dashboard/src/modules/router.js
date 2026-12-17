@@ -487,12 +487,12 @@ export function init() {
             drawerAi.hidden = false;
             if (drawerForm) drawerForm.style.display = '';
             if (drawerSettings) drawerSettings.hidden = true;
-            if (drawerTitle) drawerTitle.innerHTML = '<span>✨</span> HEA Assist';
+            if (drawerTitle) drawerTitle.innerHTML = '<span><i class="hi hi-sparkles" aria-hidden="true"></i></span> HEA Assist';
           } else {
             if (drawerAi) drawerAi.hidden = true;
             if (drawerForm) drawerForm.style.display = 'none';
             if (drawerSettings) drawerSettings.hidden = false;
-            if (drawerTitle) drawerTitle.innerHTML = '<span>⚙️</span> Settings';
+            if (drawerTitle) drawerTitle.innerHTML = '<span><i class="hi hi-settings" aria-hidden="true"></i></span> Settings';
           }
         }
       } else {
@@ -566,13 +566,13 @@ export function init() {
 
     if (orgEl) {
 
-      orgEl.innerHTML = `${(state.appUser.name || 'User').split(' ')[0]}'s Workspace <span style="background:linear-gradient(135deg,#eab308,#f59e0b);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:4px;">PRO 👑</span>`;
+      orgEl.innerHTML = `${(state.appUser.name || 'User').split(' ')[0]}'s Workspace <span style="background:linear-gradient(135deg,#eab308,#f59e0b);color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:4px;">PRO <i class="hi hi-crown" aria-hidden="true"></i></span>`;
 
     }
 
     $$('.topbar-upgrade-btn').forEach(b => {
 
-      b.innerHTML = '👑 PRO Active';
+      b.innerHTML = '<i class="hi hi-crown" aria-hidden="true"></i> PRO Active';
 
       b.style.background = 'linear-gradient(135deg, #eab308, #ca8a04)';
 

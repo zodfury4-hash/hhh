@@ -1,12 +1,14 @@
+import { img3d } from './icons.js';
+
 export function renderIntegrations(container) {
 
   const apps = [
-    { name: 'Adobe Express', cat: 'Creative', desc: 'Add short links and QR Codes to your designs without switching apps', icon: '🎨' },
-    { name: 'Authvia', cat: 'CRM & Sales', desc: 'Turn text messages into a payment channel with trackable short links', icon: '💳' },
-    { name: 'HEA app for Android', cat: 'Mobile App', desc: 'Create and share short links from your Android phone', icon: '🤖' },
-    { name: 'HEA app for iPhone', cat: 'Mobile App', desc: 'Create, share, and track from your iPhone or iPad', icon: '🍏' },
-    { name: 'HEA Model Context Protocol (MCP)', cat: 'AI', desc: 'Get the full power of HEA Link inside any AI assistant', icon: '⚙️' },
-    { name: 'Blog2Social', cat: 'Automation', desc: 'Automatically generate short links for your social posts and manage in one place', icon: '🔄' }
+    { name: 'Adobe Express', cat: 'Creative', desc: 'Add short links and QR Codes to your designs without switching apps', icon: img3d('media-3d.png', 44) },
+    { name: 'Authvia', cat: 'CRM & Sales', desc: 'Turn text messages into a payment channel with trackable short links', icon: img3d('card-3d.svg', 44) },
+    { name: 'HEA app for Android', cat: 'Mobile App', desc: 'Create and share short links from your Android phone', icon: img3d('ai-robot-3d.png', 44) },
+    { name: 'HEA app for iPhone', cat: 'Mobile App', desc: 'Create, share, and track from your iPhone or iPad', icon: img3d('bio-page-3d.png', 44) },
+    { name: 'HEA Model Context Protocol (MCP)', cat: 'AI', desc: 'Get the full power of HEA Link inside any AI assistant', icon: img3d('api-chip-3d.png', 44) },
+    { name: 'Blog2Social', cat: 'Automation', desc: 'Automatically generate short links for your social posts and manage in one place', icon: img3d('bolt-3d.png', 44) }
   ];
 
   const categories = ['All', 'AI', 'Automation', 'Creative', 'CRM & Sales', 'Mobile App'];
@@ -22,7 +24,7 @@ export function renderIntegrations(container) {
 
       <div class="shopify-cream-banner">
         <div>
-          <div style="font-size:28px;font-weight:900;color:#0070f3;margin-bottom:12px;">🛍️ shopify</div>
+          <div style="font-size:28px;font-weight:900;color:#0070f3;margin-bottom:12px;"><img src="/images/retail-3d.png" alt="" width="30" height="30" style="width:30px;height:30px;object-fit:contain;vertical-align:middle;" /> shopify</div>
           <h3 style="font-size:22px;font-weight:800;color:#0070f3;margin:0 0 10px;">Automatically attribute orders to specific HEA links</h3>
           <p style="color:#334155;font-size:13px;line-height:1.5;margin:0 0 18px;">
             Shorten links to products, collections, and more directly from Shopify to identify which campaigns generate real ROI.
@@ -52,7 +54,7 @@ export function renderIntegrations(container) {
       <div class="dash-grid-3 integrations-grid" style="display:grid;grid-template-columns:repeat(3, 1fr);gap:20px;">
         ${visibleApps.map((a) => `
           <div class="integration-card-white" style="cursor:pointer;" onclick="window.location.href='/integrations'">
-            <div style="font-size:28px;margin-bottom:12px;">${a.icon}</div>
+            <div style="margin-bottom:12px;">${a.icon}</div>
             <h4 style="font-size:16px;font-weight:700;color:#0b132b;margin:0 0 6px;">${a.name}</h4>
             <p style="color:#64748b;font-size:13px;line-height:1.4;margin:0;">${a.desc}</p>
           </div>

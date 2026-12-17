@@ -80,7 +80,7 @@ function channelsMarkup(topReferrers) {
   if (!Array.isArray(topReferrers) || topReferrers.length === 0) {
     return `
       <div style="text-align:center;padding:24px 12px;color:#64748b;font-size:13px;">
-        <div style="font-size:24px;margin-bottom:6px;">📊</div>
+        <div style="margin-bottom:6px;"><img src="/images/overview-3d.png" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;" /></div>
         <b>No traffic channels yet</b>
         <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Share your short links across social, email or QR to begin tracking channel telemetry.</p>
       </div>
@@ -111,7 +111,7 @@ function devicesMarkup(d) {
   if (!rows.some((r) => r.value > 0)) {
     return `
       <div style="text-align:center;padding:24px 12px;color:#64748b;font-size:13px;">
-        <div style="font-size:24px;margin-bottom:6px;">📱</div>
+        <div style="margin-bottom:6px;"><img src="/images/laptop-3d.png" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;" /></div>
         <b>No device data yet</b>
         <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Visitor device classifications (Mobile, Desktop, Tablet) will automatically render here as clicks arrive.</p>
       </div>
@@ -170,7 +170,7 @@ export async function renderAnalytics(container) {
         <span id="analyticsLastUpdated" aria-live="polite" style="font-size:11.5px;color:#64748b;font-weight:500;">${hasSession ? '· Loading live data…' : '· Updated just now'}</span>
       </div>
       <button class="header-secondary-btn" id="btnExportCSV" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;color:#0b132b;font-size:13px;font-weight:700;cursor:pointer;">
-        <span>📥</span> Export CSV Report
+        <span><i class="hi hi-download" aria-hidden="true"></i></span> Export CSV Report
       </button>
     </div>
 
@@ -179,7 +179,7 @@ export async function renderAnalytics(container) {
       <div class="dash-white-card">
         <div style="font-size:13px;color:#64748b;margin-bottom:6px;">TOTAL SHORTENED LINKS</div>
         <div style="font-size:32px;font-weight:800;color:#0070f3;">${fmt(links.length)}</div>
-        <div style="font-size:12px;color:#10b981;margin-top:6px;">🟢 Active &amp; tracked in MongoDB</div>
+        <div style="font-size:12px;color:#10b981;margin-top:6px;"><i class="hi-dot" style="color:#10b981" aria-hidden="true"></i> Active &amp; tracked in MongoDB</div>
       </div>
       <div class="dash-white-card">
         <div style="font-size:13px;color:#64748b;margin-bottom:6px;">TOTAL LIVE CLICKS</div>
@@ -193,7 +193,7 @@ export async function renderAnalytics(container) {
         <div style="font-size:32px;font-weight:800;color:#ff007f;min-height:40px;" id="analyticsTotalScans">
           ${hasSession ? skel('90px', '34px') : fmt(metrics.totalScans)}
         </div>
-        <div style="font-size:12px;color:#ff007f;margin-top:6px;">📱 Dynamic code scans</div>
+        <div style="font-size:12px;color:#ff007f;margin-top:6px;"><i class="hi hi-phone" aria-hidden="true"></i> Dynamic code scans</div>
       </div>
     </div>
 
@@ -226,7 +226,7 @@ export async function renderAnalytics(container) {
           <p style="color:#64748b;font-size:12px;line-height:1.5;margin:0 0 16px;">Bring your analytics to life—from weekly insights to detailed dashboards about clicks and audience.</p>
         </div>
         <button class="auth-submit-btn" style="width:100%;margin:0;padding:8px;font-size:12px;" onclick="window.appShell.exportAnalyticsCSV()">
-          Export report 📥
+          Export report <i class="hi hi-download" aria-hidden="true"></i>
         </button>
       </div>
     </div>

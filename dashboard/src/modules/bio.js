@@ -1,6 +1,7 @@
 import { $, $$, state, getStoredPages, toast } from './state.js';
 import bioLib from '../../../backend/utils/bioPage.js';
 import { openBioEditor, bioApi, flushActiveBioEditor } from './bioEditor.js';
+import { ico, img3d } from './bioIcons.js';
 
 const esc = bioLib.escapeHtml;
 
@@ -13,13 +14,13 @@ const esc = bioLib.escapeHtml;
 const session = { mode: 'list', slug: null, goal: '', category: null };
 
 const GOALS = [
-  { id: 'audience', icon: '📣', title: 'Grow my audience', desc: 'Creators, artists and influencers', category: 'Creator & Music' },
-  { id: 'sell', icon: '🛍️', title: 'Sell products', desc: 'Shops, brands and ecommerce', category: 'Retail & Ecommerce' },
-  { id: 'business', icon: '🏢', title: 'Promote my business', desc: 'Services, hotels, agencies', category: 'Business & Hospitality' },
-  { id: 'food', icon: '🍽️', title: 'Restaurant or café', desc: 'Menus, orders and bookings', category: 'Food & Drink' },
-  { id: 'fitness', icon: '💪', title: 'Health & fitness', desc: 'Coaches, gyms and wellness', category: 'Health & Fitness' },
-  { id: 'tech', icon: '💻', title: 'Tech or product launch', desc: 'Apps, startups and Web3', category: 'Tech & Web3' },
-  { id: 'other', icon: '✨', title: 'Something else', desc: 'Show me all templates', category: 'All templates' }
+  { id: 'audience', icon: 'growth-3d.png', title: 'Grow my audience', desc: 'Creators, artists and influencers', category: 'Creator & Music' },
+  { id: 'sell', icon: 'retail-3d.png', title: 'Sell products', desc: 'Shops, brands and ecommerce', category: 'Retail & Ecommerce' },
+  { id: 'business', icon: 'enterprise-3d.png', title: 'Promote my business', desc: 'Services, hotels, agencies', category: 'Business & Hospitality' },
+  { id: 'food', icon: 'food-3d.svg', title: 'Restaurant or café', desc: 'Menus, orders and bookings', category: 'Food & Drink' },
+  { id: 'fitness', icon: 'health-3d.png', title: 'Health & fitness', desc: 'Coaches, gyms and wellness', category: 'Health & Fitness' },
+  { id: 'tech', icon: 'laptop-3d.png', title: 'Tech or product launch', desc: 'Apps, startups and Web3', category: 'Tech & Web3' },
+  { id: 'other', icon: 'sparkles-3d.png', title: 'Something else', desc: 'Show me all templates', category: 'All templates' }
 ];
 
 /** Re-render after a background sync, but never interrupt the create flow or the editor. */
@@ -318,7 +319,7 @@ export function renderPages(container, initialMode, param) {
 
       btnShadow: '0 4px 18px rgba(212, 255, 36, 0.35)',
 
-      btn1Text: 'GitHub Repository (★ 18.4k)',
+      btn1Text: 'GitHub Repository · 18.4k stars',
 
       btn1Url: 'https://github.com/devforge',
 
@@ -616,7 +617,7 @@ export function renderPages(container, initialMode, param) {
           <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;
             background:${i === active ? '#0070f3' : i < active ? '#e0f2fe' : '#f1f5f9'};
             color:${i === active ? '#ffffff' : i < active ? '#0369a1' : '#64748b'};">
-            <b style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:${i === active ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'};">${i < active ? '✓' : i + 1}</b>${s}
+            <b style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:${i === active ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'};">${i < active ? ico('check', 11) : i + 1}</b>${s}
           </span>`).join('')}
       </div>`;
   }
@@ -626,7 +627,7 @@ export function renderPages(container, initialMode, param) {
   function flowHeader(title, subtitle, backLabel) {
     return `
       <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:0 0 16px;">
-        ${backLabel ? `<button class="sso-btn" id="btnFlowBack" style="width:auto;padding:8px 16px;flex-shrink:0;">${backLabel}</button>` : ''}
+        ${backLabel ? `<button class="sso-btn" id="btnFlowBack" style="width:auto;padding:8px 16px;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;">${ico('back', 15)}${backLabel.replace(/^←\s*/, '')}</button>` : ''}
         <div style="min-width:0;">
           <h2 style="margin:0 0 4px;font-size:22px;color:#0b132b;">${title}</h2>
           <p style="color:#64748b;font-size:14px;margin:0;">${subtitle}</p>
@@ -722,7 +723,7 @@ export function renderPages(container, initialMode, param) {
         if (lastChecked !== slug) return undefined;
         available = !!r.available;
         createBtn.disabled = !available;
-        return setStatus(available ? `✓ <b>${esc(window.location.host)}/m/${esc(slug)}</b> is available` : `✕ ${esc(r.reason || 'Not available')}`, available ? '#15803d' : '#dc2626');
+        return setStatus(available ? `${ico('check', 14)} <b>${esc(window.location.host)}/m/${esc(slug)}</b> is available` : `${ico('x', 14)} ${esc(r.reason || 'Not available')}`, available ? '#15803d' : '#dc2626');
       } catch (err) {
         available = false;
         createBtn.disabled = true;
@@ -764,7 +765,7 @@ export function renderPages(container, initialMode, param) {
           createBtn.disabled = false;
           return;
         }
-        setStatus('✕ ' + esc(err.message || 'Could not create the page'), '#dc2626');
+        setStatus(ico('alert', 14) + ' ' + esc(err.message || 'Could not create the page'), '#dc2626');
         createBtn.disabled = false;
       }
     };
@@ -781,7 +782,7 @@ export function renderPages(container, initialMode, param) {
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;max-width:900px;">
         ${GOALS.map((g) => `
           <button class="goal-card" data-goal="${g.id}" style="text-align:left;padding:18px;border-radius:16px;border:2px solid ${session.goal === g.id ? '#0070f3' : '#e2e8f0'};background:${session.goal === g.id ? '#eff6ff' : '#ffffff'};cursor:pointer;font-family:inherit;">
-            <div style="font-size:26px;margin-bottom:8px;">${g.icon}</div>
+            <div style="margin-bottom:10px;">${img3d(g.icon, 40)}</div>
             <div style="font-weight:800;color:#0b132b;font-size:15px;margin-bottom:3px;">${g.title}</div>
             <div style="color:#64748b;font-size:12.5px;">${g.desc}</div>
           </button>`).join('')}
@@ -850,7 +851,7 @@ export function renderPages(container, initialMode, param) {
       </div>
       <div class="template-grid" id="templateGrid">
         <div class="template-card template-card-light" id="btnStartScratch" style="border:2px dashed #93c5fd;background:#f8fbff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:320px;padding:24px;cursor:pointer;">
-          <div style="width:64px;height:64px;border-radius:50%;background:#e0f2fe;display:grid;place-items:center;font-size:30px;color:#0070f3;margin-bottom:14px;">＋</div>
+          <div style="width:64px;height:64px;border-radius:50%;background:#e0f2fe;display:grid;place-items:center;color:#0070f3;margin-bottom:14px;">${ico('plus', 30)}</div>
           <h4 style="margin:0 0 6px;color:#0b132b;font-size:16px;font-weight:800;">Start from scratch</h4>
           <p style="font-size:12.5px;color:#64748b;line-height:1.5;margin:0 0 16px;">A clean page — add your own links, socials, images and videos.</p>
           <span class="auth-submit-btn" style="width:auto;margin:0;padding:10px 20px;font-size:13px;">Start blank →</span>
@@ -971,10 +972,10 @@ export function renderPages(container, initialMode, param) {
     if (pages.length === 0) {
       container.innerHTML = `${header}
         <div style="text-align:center;padding:50px 24px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:16px;max-width:560px;margin:32px auto;">
-          <div style="font-size:36px;margin-bottom:12px;">📱</div>
+          <div style="margin-bottom:12px;">${img3d('bio-page-3d.png', 64)}</div>
           <h3 style="color:#0070f3;font-size:18px;font-weight:800;margin:0 0 8px;">No bio pages created yet</h3>
           <p style="color:#64748b;font-size:14px;margin:0 0 20px;line-height:1.6;">Build one mobile page for all your links, social profiles, images, videos and offers — then share it everywhere.</p>
-          <button class="auth-submit-btn" id="btnEmptyCreateBio" style="width:auto;margin:0 auto;padding:12px 28px;">+ Create your first page</button>
+          <button class="auth-submit-btn" id="btnEmptyCreateBio" style="width:auto;margin:0 auto;padding:12px 28px;display:inline-flex;align-items:center;gap:6px;">${ico('plus', 16)} Create your first page</button>
         </div>`;
       $('#btnCreatePage').onclick = startCreate;
       $('#btnEmptyCreateBio').onclick = startCreate;
@@ -990,7 +991,7 @@ export function renderPages(container, initialMode, param) {
         </div>
         <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
           <span class="page-count-badge">${pages.length} page${pages.length === 1 ? '' : 's'} · ${liveCount} live</span>
-          <button class="auth-submit-btn" id="btnCreatePageVisible" style="width:auto;margin:0;padding:10px 20px;font-size:13.5px;">+ Create page</button>
+          <button class="auth-submit-btn" id="btnCreatePageVisible" style="width:auto;margin:0;padding:10px 20px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;">${ico('plus', 16)} Create page</button>
         </div>
       </div>
       <div id="pagesListContainer">
@@ -1020,17 +1021,17 @@ export function renderPages(container, initialMode, param) {
                 </h3>
                 <div class="page-row-tagline">Created ${esc(formatDate(p.createdAt))}${p.publishedAt ? ' · Published ' + esc(formatDate(p.publishedAt)) : ''}</div>
                 <div class="page-row-stats">
-                  <span>👁️ <b>${p.views || 0}</b> views</span>
-                  <span>🎯 <b>${p.engagements || 0}</b> clicks</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;">${ico('eye', 15)} <b>${p.views || 0}</b> views</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;">${ico('click', 15)} <b>${p.engagements || 0}</b> clicks</span>
                 </div>
               </div>
             </div>
             <div class="page-row-actions">
-              <button class="auth-submit-btn page-live-btn" data-edit="${esc(p.slug)}" style="border:none;cursor:pointer;">✏️ Edit page</button>
-              ${isLive ? `<a class="sso-btn" style="width:auto;padding:8px 14px;text-decoration:none;" href="${esc(bioUrl)}" target="_blank" rel="noopener">View ↗</a>` : ''}
-              <button class="topbar-icon-btn" title="Copy page link" data-copy="${esc(bioUrl)}">📋</button>
-              ${isLive ? `<button class="topbar-icon-btn" title="Share QR" data-qr="${esc(p.slug)}">▦</button>` : ''}
-              <button class="topbar-icon-btn" style="color:#ef4444;" title="Delete Page" data-delete="${esc(p.slug)}">🗑️</button>
+              <button class="auth-submit-btn page-live-btn" data-edit="${esc(p.slug)}" style="border:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;">${ico('edit', 15)} Edit page</button>
+              ${isLive ? `<a class="sso-btn" style="width:auto;padding:8px 14px;text-decoration:none;" href="${esc(bioUrl)}" target="_blank" rel="noopener"><span style="display:inline-flex;align-items:center;gap:6px;">View ${ico('external', 14)}</span></a>` : ''}
+              <button class="topbar-icon-btn" title="Copy page link" data-copy="${esc(bioUrl)}" style="color:#0070f3;">${ico('copy', 17)}</button>
+              ${isLive ? `<button class="topbar-icon-btn" title="Share QR" data-qr="${esc(p.slug)}" style="color:#0070f3;">${ico('qr', 17)}</button>` : ''}
+              <button class="topbar-icon-btn" style="color:#ef4444;" title="Delete Page" data-delete="${esc(p.slug)}">${ico('trash', 17)}</button>
             </div>
           </div>`;
         }).join('')}
@@ -1114,7 +1115,7 @@ export async function addLinkToPage(url, title) {
     <div style="background:#fff;border-radius:18px;max-width:440px;width:100%;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.25);font-family:inherit;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
         <h3 style="margin:0;font-size:18px;color:#0b132b;">Add to a page</h3>
-        <button data-close style="border:0;background:transparent;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
+        <button data-close style="border:0;background:transparent;font-size:18px;cursor:pointer;color:#64748b;">${ico('x', 18)}</button>
       </div>
       <p style="margin:0 0 14px;color:#64748b;font-size:13px;line-height:1.5;">“${esc(title || url)}” will be added as a button. Open the page and publish to make it live.</p>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;">

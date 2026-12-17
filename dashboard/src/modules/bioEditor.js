@@ -3,6 +3,7 @@
 // you see here is exactly what visitors get after publishing.
 import bioLib from '../../../backend/utils/bioPage.js';
 import { getAuthToken, handleUnauthorizedSession, toast, copy } from './state.js';
+import { ico, img3d } from './bioIcons.js';
 
 const {
   renderBodyHtml,
@@ -91,13 +92,13 @@ const EDITOR_CSS = `
 .hbe-avatar img{width:100%;height:100%;object-fit:cover}
 .hbe-avatar-actions{display:flex;gap:6px;margin-top:6px;justify-content:center}
 .hbe-add-wrap{position:relative;margin:4px 0 14px}
-.hbe-add-btn{width:100%;padding:12px;border-radius:12px;border:1.5px dashed #93c5fd;background:#eff6ff;color:var(--hbe-blue);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.hbe-add-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:12px;border:1.5px dashed #93c5fd;background:#eff6ff;color:var(--hbe-blue);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
 .hbe-add-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--hbe-line);border-radius:14px;box-shadow:0 18px 40px rgba(15,23,42,.14);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;z-index:10}
 .hbe-add-menu button{display:flex;align-items:center;gap:10px;padding:11px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;font-family:inherit}
 .hbe-add-menu button:hover{background:var(--hbe-soft)}
 .hbe-add-menu b{display:block;font-size:13.5px;color:var(--hbe-ink)}
 .hbe-add-menu small{display:block;font-size:11.5px;color:var(--hbe-muted)}
-.hbe-add-menu .ico{font-size:20px;width:28px;text-align:center}
+.hbe-add-menu .ico{width:34px;display:inline-flex;justify-content:center}
 .hbe-blocks{display:flex;flex-direction:column;gap:10px}
 .hbe-block{border:1px solid var(--hbe-line);border-radius:14px;background:#fff;transition:box-shadow .15s ease,opacity .15s ease}
 .hbe-block.open{border-color:#93c5fd;box-shadow:0 6px 20px rgba(0,112,243,.08)}
@@ -105,8 +106,8 @@ const EDITOR_CSS = `
 .hbe-block.drop-before{box-shadow:0 -3px 0 var(--hbe-blue)}
 .hbe-block.drop-after{box-shadow:0 3px 0 var(--hbe-blue)}
 .hbe-block-head{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;user-select:none}
-.hbe-drag{cursor:grab;color:#94a3b8;font-size:16px;letter-spacing:-3px;padding:0 4px}
-.hbe-type{font-size:17px;width:24px;text-align:center}
+.hbe-drag{cursor:grab;color:#94a3b8;display:inline-flex;padding:0 2px}
+.hbe-type{width:26px;display:inline-flex;justify-content:center}
 .hbe-summary{flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbe-summary small{display:block;font-weight:500;font-size:12px;color:var(--hbe-muted);overflow:hidden;text-overflow:ellipsis}
 .hbe-ibtn{border:0;background:transparent;cursor:pointer;width:30px;height:30px;border-radius:8px;font-size:14px;color:var(--hbe-muted);display:inline-grid;place-items:center;font-family:inherit}
@@ -214,12 +215,12 @@ function pickImage(maxSide) {
 /* ------------------------------------------------------------------ */
 
 const BLOCK_META = {
-  link: { icon: '🔗', name: 'Link', desc: 'A button to any URL' },
-  social: { icon: '💬', name: 'Social icons', desc: 'Instagram, TikTok, WhatsApp…' },
-  header: { icon: '🔠', name: 'Header', desc: 'Section title' },
-  text: { icon: '📝', name: 'Text', desc: 'A short paragraph' },
-  image: { icon: '🖼️', name: 'Image', desc: 'Upload a photo or banner' },
-  youtube: { icon: '▶️', name: 'YouTube video', desc: 'Embed a video' }
+  link: { icon: 'link-3d.png', name: 'Link', desc: 'A button to any URL' },
+  social: { icon: 'team-3d.png', name: 'Social icons', desc: 'Instagram, TikTok, WhatsApp…' },
+  header: { icon: 'heading-3d.svg', name: 'Header', desc: 'Section title' },
+  text: { icon: 'text-3d.svg', name: 'Text', desc: 'A short paragraph' },
+  image: { icon: 'image-3d.svg', name: 'Image', desc: 'Upload a photo or banner' },
+  youtube: { icon: 'media-3d.png', name: 'YouTube video', desc: 'Embed a video' }
 };
 
 function newBlock(type) {
@@ -326,20 +327,20 @@ export async function openBioEditor(container, slug, opts = {}) {
   container.innerHTML = `
     <div class="hbe" id="hbeRoot">
       <div class="hbe-top">
-        <button class="hbe-btn small" id="hbeBack">← Pages</button>
+        <button class="hbe-btn small" id="hbeBack">${ico('back', 14)} Pages</button>
         <div class="hbe-grow">
           <span class="hbe-url" title="${esc(liveUrl)}">${esc(liveUrl.replace(/^https?:\/\//, ''))}</span>
           <div class="hbe-sub"><span id="hbeStatus"></span><span id="hbeSaveState"></span></div>
         </div>
-        <button class="hbe-btn small" id="hbeCopy" title="Copy page link">📋 Copy link</button>
-        <a class="hbe-btn small" id="hbeViewLive" href="${esc(liveUrl)}" target="_blank" rel="noopener">View live ↗</a>
+        <button class="hbe-btn small" id="hbeCopy" title="Copy page link">${ico('copy', 14)} Copy link</button>
+        <a class="hbe-btn small" id="hbeViewLive" href="${esc(liveUrl)}" target="_blank" rel="noopener">View live ${ico('external', 13)}</a>
         <button class="hbe-btn small danger" id="hbeDiscard" title="Throw away unpublished changes">Discard changes</button>
         <button class="hbe-btn primary" id="hbePublish">Publish</button>
       </div>
       <div id="hbeShare"></div>
       <div class="hbe-mobile-toggle">
-        <button class="hbe-tab active" data-mview="edit">✏️ Edit</button>
-        <button class="hbe-tab" data-mview="preview">📱 Preview</button>
+        <button class="hbe-tab active" data-mview="edit" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;">${ico('edit', 15)} Edit</button>
+        <button class="hbe-tab" data-mview="preview" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;">${ico('phone', 15)} Preview</button>
       </div>
       <div class="hbe-body">
         <div class="hbe-panel">
@@ -369,7 +370,7 @@ export async function openBioEditor(container, slug, opts = {}) {
     else st.innerHTML = '<span class="hbe-pill live">● Live</span>';
 
     const ss = q('#hbeSaveState');
-    ss.textContent = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? '⚠ Not saved — will retry' : dirty ? 'Unsaved…' : 'All changes saved';
+    ss.innerHTML = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? `${ico('alert', 13)} Not saved — will retry` : dirty ? 'Unsaved…' : `${ico('check', 13)} All changes saved`;
     ss.style.color = saveState === 'error' ? '#dc2626' : '';
 
     const pub = q('#hbePublish');
@@ -379,11 +380,11 @@ export async function openBioEditor(container, slug, opts = {}) {
     q('#hbeViewLive').style.display = status === 'published' ? '' : 'none';
 
     q('#hbeShare').innerHTML = justPublished
-      ? `<div class="hbe-share"><b>✅ Your page is live!</b><span style="flex:1;min-width:160px;overflow:hidden;text-overflow:ellipsis;">${esc(liveUrl)}</span>
-         <button class="hbe-btn small" data-share="copy">📋 Copy</button>
-         <a class="hbe-btn small" href="${esc(liveUrl)}" target="_blank" rel="noopener">Open ↗</a>
-         <button class="hbe-btn small" data-share="qr">▦ QR Code</button>
-         <button class="hbe-ibtn" data-share="close" title="Close">✕</button></div>`
+      ? `<div class="hbe-share"><b style="display:inline-flex;align-items:center;gap:6px;">${ico('checkCircle', 17)} Your page is live!</b><span style="flex:1;min-width:160px;overflow:hidden;text-overflow:ellipsis;">${esc(liveUrl)}</span>
+         <button class="hbe-btn small" data-share="copy">${ico('copy', 14)} Copy</button>
+         <a class="hbe-btn small" href="${esc(liveUrl)}" target="_blank" rel="noopener">Open ${ico('external', 13)}</a>
+         <button class="hbe-btn small" data-share="qr">${ico('qr', 14)} QR Code</button>
+         <button class="hbe-ibtn" data-share="close" title="Close">${ico('x', 15)}</button></div>`
       : '';
   }
 
@@ -512,7 +513,7 @@ export async function openBioEditor(container, slug, opts = {}) {
                 ${Object.keys(SOCIAL_NETWORKS).map((n) => `<option value="${n}" ${n === it.network ? 'selected' : ''}>${esc(SOCIAL_NETWORKS[n].label)}</option>`).join('')}
               </select>
               <input type="url" data-k="itemUrl" data-i="${i}" value="${esc(it.url)}" placeholder="${esc((SOCIAL_NETWORKS[it.network] || {}).placeholder || 'https://')}">
-              <button class="hbe-ibtn del" data-act="removeItem" data-i="${i}" title="Remove">✕</button>
+              <button class="hbe-ibtn del" data-act="removeItem" data-i="${i}" title="Remove">${ico('x', 15)}</button>
             </div>`).join('')}
           <button class="hbe-btn small" data-act="addItem" ${(b.items || []).length >= 12 ? 'disabled' : ''}>+ Add icon</button>`;
       case 'header':
@@ -523,7 +524,7 @@ export async function openBioEditor(container, slug, opts = {}) {
         return `
           <div class="hbe-img-row" style="margin-top:12px;">
             ${b.src ? `<img src="${esc(b.src)}" alt="">` : ''}
-            <button class="hbe-btn small" data-act="uploadImage">${b.src ? 'Replace image' : '⬆ Upload image'}</button>
+            <button class="hbe-btn small" data-act="uploadImage">${ico('upload', 14)} ${b.src ? 'Replace image' : 'Upload image'}</button>
             ${b.src ? '<button class="hbe-btn small danger" data-act="removeImage">Remove</button>' : ''}
           </div>
           <div class="hbe-field"><label>…or image URL</label><input type="url" data-k="src" value="${esc(/^data:/.test(b.src) ? '' : b.src)}" placeholder="https://…/photo.jpg"></div>
@@ -533,7 +534,7 @@ export async function openBioEditor(container, slug, opts = {}) {
       case 'youtube': {
         const ok = youtubeId(b.url);
         return `<div class="hbe-field"><label>YouTube link</label><input type="url" data-k="url" value="${esc(b.url)}" placeholder="https://youtu.be/…">
-          <div class="${ok ? 'hbe-ok' : 'hbe-warn'}" data-warn="yt">${b.url ? (ok ? '✓ Video found' : 'This does not look like a YouTube video link.') : ''}</div></div>`;
+          <div class="${ok ? 'hbe-ok' : 'hbe-warn'}" data-warn="yt">${b.url ? (ok ? 'Video found ✓' : 'This does not look like a YouTube video link.') : ''}</div></div>`;
       }
       default:
         return '';
@@ -541,21 +542,21 @@ export async function openBioEditor(container, slug, opts = {}) {
   }
 
   function blockCardHtml(b) {
-    const meta = BLOCK_META[b.type] || { icon: '•' };
+    const meta = BLOCK_META[b.type] || { icon: '' };
     const s = blockSummary(b);
     const open = openId === b.id;
     const clicks = blockClicks[b.id];
     return `
       <div class="hbe-block ${open ? 'open' : ''}" data-bid="${esc(b.id)}" draggable="true">
         <div class="hbe-block-head" data-act="toggle">
-          <span class="hbe-drag" title="Drag to reorder">⋮⋮</span>
-          <span class="hbe-type">${meta.icon}</span>
+          <span class="hbe-drag" title="Drag to reorder">${ico('grip', 16)}</span>
+          <span class="hbe-type">${meta.icon ? img3d(meta.icon, 24) : ''}</span>
           <div class="hbe-summary" data-summary><span>${esc(s.main)}</span><small>${esc(s.sub)}</small></div>
           ${clicks ? `<span class="hbe-clicks" title="Clicks on the live page">${clicks} click${clicks === 1 ? '' : 's'}</span>` : ''}
-          <button class="hbe-ibtn ${b.pinned ? 'on' : ''}" data-act="pin" title="${b.pinned ? 'Unpin' : 'Pin to top'}">📌</button>
-          <button class="hbe-ibtn" data-act="up" title="Move up">↑</button>
-          <button class="hbe-ibtn" data-act="down" title="Move down">↓</button>
-          <button class="hbe-ibtn del" data-act="delete" title="Delete">🗑</button>
+          <button class="hbe-ibtn ${b.pinned ? 'on' : ''}" data-act="pin" title="${b.pinned ? 'Unpin' : 'Pin to top'}">${ico('pin', 16)}</button>
+          <button class="hbe-ibtn" data-act="up" title="Move up">${ico('up', 16)}</button>
+          <button class="hbe-ibtn" data-act="down" title="Move down">${ico('down', 16)}</button>
+          <button class="hbe-ibtn del" data-act="delete" title="Delete">${ico('trash', 16)}</button>
         </div>
         ${open ? `<div class="hbe-block-body">${blockBodyHtml(b)}</div>` : ''}
       </div>`;
@@ -572,12 +573,12 @@ export async function openBioEditor(container, slug, opts = {}) {
   function renderBuild() {
     const avatar = content.avatar
       ? `<img src="${esc(content.avatar)}" alt="">`
-      : '<span>⬆<br>Photo</span>';
+      : `<span style="display:flex;flex-direction:column;align-items:center;gap:3px;">${ico('upload', 18)}Logo</span>`;
     q('#hbePanel').innerHTML = `
       <div class="hbe-section">
         <p class="hbe-h">Profile</p>
         <div class="hbe-cover-edit" data-act="uploadCover" title="Upload a cover image">
-          ${content.cover ? `<img src="${esc(content.cover)}" alt=""><span class="hbe-cover-hint">⬆ Change cover</span>` : '<span>⬆ Add a cover image (optional)</span>'}
+          ${content.cover ? `<img src="${esc(content.cover)}" alt=""><span class="hbe-cover-hint" style="display:inline-flex;align-items:center;gap:6px;">${ico('upload', 14)} Change cover</span>` : `<span style="display:inline-flex;align-items:center;gap:8px;">${img3d('image-3d.svg', 28)} Add a cover image (optional)</span>`}
         </div>
         ${content.cover ? '<div style="display:flex;justify-content:flex-end;margin:-2px 0 12px;"><button class="hbe-btn small danger" data-act="removeCover">Remove cover</button></div>' : ''}
         <div class="hbe-profile">
@@ -594,10 +595,10 @@ export async function openBioEditor(container, slug, opts = {}) {
       <div class="hbe-section">
         <p class="hbe-h">Content</p>
         <div class="hbe-add-wrap">
-          <button class="hbe-add-btn" data-act="openAdd">+ Add</button>
+          <button class="hbe-add-btn" data-act="openAdd">${ico('plus', 18)} Add content</button>
           <div class="hbe-add-menu" id="hbeAddMenu" hidden>
             ${Object.keys(BLOCK_META).map((t) => `
-              <button data-add="${t}"><span class="ico">${BLOCK_META[t].icon}</span><span><b>${BLOCK_META[t].name}</b><small>${BLOCK_META[t].desc}</small></span></button>`).join('')}
+              <button data-add="${t}"><span class="ico">${img3d(BLOCK_META[t].icon, 30)}</span><span><b>${BLOCK_META[t].name}</b><small>${BLOCK_META[t].desc}</small></span></button>`).join('')}
           </div>
         </div>
         <div class="hbe-blocks" id="hbeBlocks"></div>
@@ -713,7 +714,7 @@ export async function openBioEditor(container, slug, opts = {}) {
     if (yt && b.type === 'youtube') {
       const ok = youtubeId(b.url);
       yt.className = ok ? 'hbe-ok' : 'hbe-warn';
-      yt.textContent = b.url ? (ok ? '✓ Video found' : 'This does not look like a YouTube video link.') : '';
+      yt.textContent = b.url ? (ok ? 'Video found ✓' : 'This does not look like a YouTube video link.') : '';
     }
     if (k === 'network') {
       const urlIn = card.querySelector(`[data-k="itemUrl"][data-i="${el.dataset.i}"]`);

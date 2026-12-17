@@ -180,13 +180,13 @@ export function renderHome(container) {
               <span class="live-more-text" id="homeLiveMoreText" style="display:none;"></span>
             </div>
             <div class="core-pro-badge" id="homePlanBadge" onclick="window.openCheckoutModal && window.openCheckoutModal('pro')" style="cursor:pointer;">
-              <span>👑</span> Pro Active
+              <span><i class="hi hi-crown" aria-hidden="true"></i></span> Pro Active
             </div>
           </div>
 
           <div class="hero-main-row">
             <div class="hero-text-block">
-              <h2 class="hero-greeting-title">${greeting}, ${firstName}! 🚀</h2>
+              <h2 class="hero-greeting-title">${greeting}, ${firstName}! <i class="hi hi-rocket" aria-hidden="true"></i></h2>
               <p class="hero-greeting-sub">Shorten your links, track performance and grow your audience with ease.</p>
             </div>
             
@@ -513,12 +513,12 @@ export function renderHome(container) {
     const elPlanBadge = $('#homePlanBadge');
     if (elPlanBadge && d.plan) {
       if (d.plan.isPaid) {
-        elPlanBadge.innerHTML = `<span>👑</span> ${escapeHtml(d.plan.badge || d.plan.name)}`;
+        elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(d.plan.badge || d.plan.name)}`;
         elPlanBadge.style.background = '';
         elPlanBadge.style.color = '';
         elPlanBadge.style.borderColor = '';
       } else {
-        elPlanBadge.innerHTML = `<span>👑</span> Free Plan · Upgrade`;
+        elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
         elPlanBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
         elPlanBadge.style.color = '#ffffff';
         elPlanBadge.style.borderColor = 'transparent';
@@ -775,7 +775,7 @@ export function renderHome(container) {
       html += `
         <div class="recent-link-row-item">
           <div class="recent-left-meta">
-            <div class="recent-link-icon-box">🔗</div>
+            <div class="recent-link-icon-box"><i class="hi hi-link" aria-hidden="true"></i></div>
             <div class="recent-link-titles">
               <span class="recent-dest-title" title="${escapeHtml(dest)}">${escapeHtml(dest)}</span>
               <a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener" class="recent-short-slug">${escapeHtml(shortDisplay)}</a>
@@ -786,7 +786,7 @@ export function renderHome(container) {
             <svg width="42" height="18" viewBox="0 0 42 18" fill="none">
               <path d="${sparkPath}" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
             </svg>
-            <button type="button" class="recent-more-btn" title="Copy Link" data-copy="${escapeHtml(shortUrl)}">📋</button>
+            <button type="button" class="recent-more-btn" title="Copy Link" data-copy="${escapeHtml(shortUrl)}"><i class="hi hi-copy" aria-hidden="true"></i></button>
           </div>
         </div>
       `;
