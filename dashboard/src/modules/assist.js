@@ -160,59 +160,26 @@ export function renderAssist(container) {
           </form>
         </div>
 
-        <!-- RIGHT: AI Utilities Sidebar Bento -->
-        <div class="assist-tools-col">
-          <!-- Tool 1: Workspace AI Telemetry -->
-          <div class="bento-card assist-tool-card">
-            <div class="tool-card-header">
-              <div class="tool-icon-bubble" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="hi hi-chart" aria-hidden="true"></i></div>
-              <div>
-                <h4 class="tool-title">Workspace AI Telemetry</h4>
-                <div class="tool-sub">Real-time assets under AI supervision</div>
-              </div>
+        <!-- RIGHT: Gemini-style White Recent Chats Sidebar -->
+        <aside class="assist-tools-col assist-recent-sidebar bento-card">
+          <div class="recent-sidebar-top">
+            <div class="recent-sidebar-brand">
+              <span class="recent-brand-spark"><i class="hi hi-sparkles" aria-hidden="true"></i></span>
+              <span>Recent Chats</span>
             </div>
-            <div class="tool-stat-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-              <div class="tool-stat-row">
-                <span class="tool-stat-label">Active Monitored Links</span>
-                <span class="tool-stat-val">${storedLinks.length}</span>
-              </div>
-              <div class="tool-stat-row">
-                <span class="tool-stat-label">Total Clicks Evaluated</span>
-                <span class="tool-stat-val" style="color:#0A6CFF;font-weight:700;">${totalClicks.toLocaleString()}</span>
-              </div>
-              <div class="tool-stat-row">
-                <span class="tool-stat-label">Top Traffic Segment</span>
-                <span class="tool-stat-val" style="color:#10b981;font-weight:700;">Direct &amp; Social</span>
-              </div>
-              <div class="tool-stat-row">
-                <span class="tool-stat-label">AI Health Score</span>
-                <span class="tool-stat-val" style="color:#00c8ff;font-weight:700;">99.4%</span>
-              </div>
+            <button type="button" class="recent-new-chat-btn" id="assistNewChatBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              <span>New chat</span>
+            </button>
+            <div class="recent-search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="assistRecentSearch" class="recent-search-input" placeholder="Search chats..." autocomplete="off">
             </div>
           </div>
 
-          <!-- Tool 2: AI Preset Prompts Library -->
-          <div class="bento-card assist-tool-card">
-            <div class="tool-card-header">
-              <div class="tool-icon-bubble" style="background:rgba(121,40,202,0.1);color:#7928ca;"><i class="hi hi-book" aria-hidden="true"></i></div>
-              <div>
-                <h4 class="tool-title">Prompt Templates</h4>
-                <div class="tool-sub">1-Click high-converting questions</div>
-              </div>
-            </div>
-            <div class="preset-prompts-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-              <button type="button" class="preset-prompt-btn" data-preset="Suggest 3 psychological hooks to increase short link CTR by 2x">
-                <span><i class="hi hi-brain" aria-hidden="true"></i></span> 3 Psychological Hooks for 2x CTR
-              </button>
-              <button type="button" class="preset-prompt-btn" data-preset="What is the best structure for a creator Link-in-Bio page?">
-                <span><i class="hi hi-phone" aria-hidden="true"></i></span> Creator Bio Page Blueprint
-              </button>
-              <button type="button" class="preset-prompt-btn" data-preset="How can I design a QR code that scans instantly in dim lighting?">
-                <span><i class="hi hi-moon" aria-hidden="true"></i></span> High-Contrast Dim-Light QR Setup
-              </button>
-            </div>
-          </div>
-        </div>
+          <div class="recent-chats-section-label">All</div>
+          <div class="recent-chats-list" id="assistRecentChatsList"></div>
+        </aside>
       </div>
     </div>
   `;
@@ -222,6 +189,108 @@ export function renderAssist(container) {
   const input = $('#assistPageInput');
   const log = $('#assistPageLog');
   const resetBtn = $('#assistResetBtn');
+  const newChatBtn = $('#assistNewChatBtn');
+  const recentListEl = $('#assistRecentChatsList');
+  const recentSearchEl = $('#assistRecentSearch');
+  const CHATS_KEY = 'hea_assist_recent_chats_v1';
+
+  const loadChats = () => {
+    try {
+      const raw = localStorage.getItem(CHATS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_e) {
+      return [];
+    }
+  };
+  const saveChats = (list) => {
+    try { localStorage.setItem(CHATS_KEY, JSON.stringify(list.slice(0, 30))); } catch (_e) {}
+  };
+
+  let chats = loadChats();
+  let activeChatId = chats[0]?.id || null;
+  let searchQuery = '';
+  const initialWelcomeHtml = log ? log.innerHTML : '';
+
+  const renderChatLog = (chat) => {
+    if (!log) return;
+    if (!chat || !Array.isArray(chat.messages) || chat.messages.length === 0) {
+      log.innerHTML = initialWelcomeHtml;
+      return;
+    }
+    log.innerHTML = chat.messages.map((m) => (m.role === 'user' ? `
+      <div class="assist-msg user">
+        <div class="msg-avatar">${(state.appUser.name || 'FZ').slice(0, 2).toUpperCase()}</div>
+        <div class="msg-body">
+          <div class="msg-text">${m.html}</div>
+          <div class="msg-time">${m.time || 'Just now'} · You</div>
+        </div>
+      </div>` : `
+      <div class="assist-msg ai">
+        <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
+        <div class="msg-body">
+          <div class="msg-text">${m.html}</div>
+          <div class="msg-time">${m.time || 'Just now'} · Neural Core v2.5</div>
+        </div>
+      </div>`)).join('');
+    if (log) log.scrollTop = log.scrollHeight;
+  };
+
+  const renderRecentList = () => {
+    if (!recentListEl) return;
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q ? chats.filter((c) => (c.title || '').toLowerCase().includes(q)) : chats;
+    if (filtered.length === 0) {
+      recentListEl.innerHTML = `<div class="recent-chats-empty">${q ? 'No matching chats' : 'No recent chats yet.<br>Ask HEA Assist to start one!'}</div>`;
+      return;
+    }
+    recentListEl.innerHTML = filtered.map((c) => `
+      <div class="recent-chat-item ${c.id === activeChatId ? 'active' : ''}" data-chat-id="${c.id}">
+        <span class="recent-chat-title">${(c.title || 'New chat').replace(/[<>&"]/g, '')}</span>
+        <button type="button" class="recent-chat-del" data-del-id="${c.id}" title="Delete chat" aria-label="Delete chat">✕</button>
+      </div>
+    `).join('');
+    recentListEl.querySelectorAll('.recent-chat-item').forEach((row) => {
+      row.onclick = (e) => {
+        if (e.target.closest('.recent-chat-del')) return;
+        activeChatId = row.dataset.chatId;
+        renderChatLog(chats.find((c) => c.id === activeChatId));
+        renderRecentList();
+      };
+    });
+    recentListEl.querySelectorAll('.recent-chat-del').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.delId;
+        chats = chats.filter((c) => c.id !== delId);
+        saveChats(chats);
+        if (activeChatId === delId) {
+          activeChatId = chats[0]?.id || null;
+          renderChatLog(chats[0] || null);
+        }
+        renderRecentList();
+        toast('Chat removed');
+      };
+    });
+  };
+
+  if (activeChatId) renderChatLog(chats.find((c) => c.id === activeChatId));
+  renderRecentList();
+
+  if (recentSearchEl) {
+    recentSearchEl.oninput = () => {
+      searchQuery = recentSearchEl.value || '';
+      renderRecentList();
+    };
+  }
+  if (newChatBtn) {
+    newChatBtn.onclick = () => {
+      activeChatId = null;
+      renderChatLog(null);
+      renderRecentList();
+      if (input) input.focus();
+    };
+  }
 
   const scrollChat = () => {
     if (log) log.scrollTop = log.scrollHeight;
@@ -229,6 +298,22 @@ export function renderAssist(container) {
 
   function handleAssistPagePrompt(promptText) {
     if (!promptText || !log) return;
+    const safePrompt = promptText.replace(/[<>&"]/g, '');
+    let chat = chats.find((c) => c.id === activeChatId);
+    if (!chat) {
+      const cleanTitle = safePrompt.trim();
+      chat = {
+        id: 'chat_' + Date.now(),
+        title: cleanTitle.length > 36 ? cleanTitle.slice(0, 36) + '…' : cleanTitle,
+        messages: []
+      };
+      chats.unshift(chat);
+      activeChatId = chat.id;
+    }
+    if (chat.messages.length === 0) log.innerHTML = '';
+    chat.messages.push({ role: 'user', html: safePrompt, time: 'Just now' });
+    saveChats(chats);
+    renderRecentList();
 
     // 1. Render User Message
     const userBubble = document.createElement('div');
@@ -263,6 +348,11 @@ export function renderAssist(container) {
     setTimeout(() => {
       if (typing.parentNode) typing.parentNode.removeChild(typing);
       const replyHtml = getLocalAiReply(promptText);
+      const curChat = chats.find((c) => c.id === activeChatId);
+      if (curChat) {
+        curChat.messages.push({ role: 'ai', html: replyHtml, time: 'Just now' });
+        saveChats(chats);
+      }
 
       const aiBubble = document.createElement('div');
       aiBubble.className = 'assist-msg ai';
