@@ -7028,9 +7028,9 @@ body.app-mode #appShell {
   display: flex;
   flex-direction: column;
   min-height: 360px;
-  height: calc(100vh - 340px);
-  height: calc(100dvh - 340px);
-  max-height: 460px;
+  height: calc(100vh - 155px);
+  height: calc(100dvh - 155px);
+  max-height: 620px;
   border-radius: 24px;
   background: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.85);
