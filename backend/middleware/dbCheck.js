@@ -1,3 +1,4 @@
+const dns = require('dns');
 const mongoose = require('mongoose');
 const config = require('../config');
 const logger = require('../utils/logger');
@@ -23,6 +24,32 @@ let connectPromise = null;
 let retryTimer = null;
 let attempt = 0;
 
+/**
+ * mongodb+srv:// needs a DNS SRV lookup. Some local resolvers (VPN/adblock DNS proxies on
+ * 127.0.0.1, some routers/ISPs) refuse SRV queries, so the driver fails with
+ * "querySrv ECONNREFUSED" and never connects. If the system resolver can't answer the SRV
+ * query, switch Node's resolver to public DNS (override with MONGO_DNS_SERVERS=ip,ip).
+ */
+let srvDnsChecked = false;
+async function ensureSrvDns() {
+  if (srvDnsChecked || !/^mongodb\+srv:\/\//i.test(MONGODB_URI)) return;
+  srvDnsChecked = true;
+  const host = MONGODB_URI.replace(/^mongodb\+srv:\/\/(?:[^@/]*@)?/i, '').split(/[/?]/)[0];
+  if (!host) return;
+  try {
+    await dns.promises.resolveSrv(`_mongodb._tcp.${host}`);
+  } catch (err) {
+    const servers = (process.env.MONGO_DNS_SERVERS || '8.8.8.8,1.1.1.1')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    try {
+      dns.setServers(servers);
+      logger.warn(`⚠️ [MongoDB] System DNS could not resolve SRV (${err.code || err.message}); using ${servers.join(', ')}.`);
+    } catch (_e) {}
+  }
+}
+
 function connectDb() {
   if (isDbConnected()) return Promise.resolve(true);
   if (connectPromise) return connectPromise;
@@ -31,12 +58,12 @@ function connectDb() {
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
   attempt += 1;
 
-  connectPromise = mongoose
-    .connect(MONGODB_URI, {
+  connectPromise = ensureSrvDns()
+    .then(() => mongoose.connect(MONGODB_URI, {
       serverSelectionTimeoutMS: 8000,
       maxPoolSize: IS_SERVERLESS ? 5 : 20,
       retryWrites: true
-    })
+    }))
     .then(() => {
       attempt = 0;
       const sanitizedUri = MONGODB_URI.replace(/:([^@]+)@/, ':****@');
@@ -70,8 +97,9 @@ async function waitForDb(timeoutMs = 9000) {
   const timeout = new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); });
 
   let ready;
-  if (everConnected && !connectPromise) {
+  if (everConnected) {
     // Was connected before: the driver reconnects on its own, just wait for it.
+    // (connectPromise stays resolved after the first success, so it can't be used here.)
     ready = new Promise((resolve) => {
       onConnected = resolve;
       mongoose.connection.once('connected', onConnected);
