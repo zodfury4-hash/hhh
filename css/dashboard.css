@@ -7025,12 +7025,12 @@ body.app-mode #appShell {
 
 /* LEFT CHAT CARD */
 .assist-chat-card {
-  display: flex;
-  flex-direction: column;
-  min-height: 360px;
-  height: calc(100vh - 155px);
-  height: calc(100dvh - 155px);
-  max-height: 620px;
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 340px !important;
+  height: calc(100vh - 200px) !important;
+  height: calc(100dvh - 200px) !important;
+  max-height: 500px !important;
   border-radius: 24px;
   background: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.85);
