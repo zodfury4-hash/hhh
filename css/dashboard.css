@@ -4910,7 +4910,9 @@ body.app-mode {
   background: var(--bg-app-ambient, #f2f7fc) !important;
   background-attachment: fixed !important;
   margin: 0 !important;
-  padding: var(--padding-frame, 14px) !important;
+  padding: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
   height: 100dvh !important;
   min-height: 100dvh !important;
   max-height: 100dvh !important;
@@ -12329,11 +12331,15 @@ body.app-mode .configure-card label {
   background-color: #ffffff !important;
 }
 
-/* Remove perspective containing block on body.app-mode so fixed overlays (#checkoutModal) cover 100% of viewport with zero top/left white border */
+/* Remove padding & perspective containing block on html/body.app-mode so dashboard & fixed overlays (#checkoutModal) span 100% edge-to-edge with zero top/left white border */
 html,
+html:has(body.app-mode),
 body.app-mode {
   perspective: none !important;
   margin: 0 !important;
+  padding: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
 }
 
 /* Paywall Overlay & Card matching Landing Homescreen PricingSection */
