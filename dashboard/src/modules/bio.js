@@ -616,8 +616,9 @@ export function renderPages(container, initialMode, param) {
         ${STEPS.map((s, i) => `
           <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:700;
             background:${i === active ? '#0070f3' : i < active ? '#e0f2fe' : '#f1f5f9'};
-            color:${i === active ? '#ffffff' : i < active ? '#0369a1' : '#64748b'};">
-            <b style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:${i === active ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'};">${i < active ? ico('check', 11) : i + 1}</b>${s}
+            color:${i === active ? '#ffffff !important' : i < active ? '#0369a1 !important' : '#64748b !important'};
+            -webkit-text-fill-color:${i === active ? '#ffffff !important' : i < active ? '#0369a1 !important' : '#64748b !important'};">
+            <b style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;background:${i === active ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.06)'};color:${i === active ? '#ffffff !important' : i < active ? '#0369a1 !important' : '#64748b !important'};-webkit-text-fill-color:${i === active ? '#ffffff !important' : i < active ? '#0369a1 !important' : '#64748b !important'};">${i < active ? ico('check', 11) : i + 1}</b>${s}
           </span>`).join('')}
       </div>`;
   }
