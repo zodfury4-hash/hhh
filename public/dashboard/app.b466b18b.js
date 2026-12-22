@@ -190,16 +190,14 @@
           <input type="text" class="dash-search-input" id="linksSearchInput" placeholder="Search links by title, slug, tag, or destination..." autocomplete="off">
         </div>
 
-        <select id="linksTagSelect" class="dash-filter-select">
+        <select id="linksTagSelect" class="dash-filter-select" hidden style="display:none !important;" aria-hidden="true">
           <option value="">All tags</option>
           <option value="Website">Website</option>
           <option value="Social">Social</option>
           <option value="Campaign">Campaign</option>
         </select>
-      </div>
 
-      <div class="links-create-row">
-        <button class="header-primary-btn" onclick="window.appShell.navigate('create-link')" style="background:#0A6CFF;color:#ffffff !important;border:none;border-radius:99px;padding:10px 24px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 14px rgba(10,108,255,0.25);">
+        <button class="header-primary-btn" onclick="window.appShell.navigate('create-link')" style="flex-shrink:0;white-space:nowrap;background:#0A6CFF;color:#ffffff !important;border:none;border-radius:99px;padding:10px 22px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 14px rgba(10,108,255,0.25);">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
