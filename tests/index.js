@@ -34,7 +34,8 @@ const testSuites = [
   'phase5-ux-seo.test.js',
   'phase7-observability.test.js',
   'settings.test.js',
-  'billing-checkout.test.js'
+  'billing-checkout.test.js',
+  'billing-safepay.test.js'
 ];
 
 const results = [];

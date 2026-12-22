@@ -9,6 +9,7 @@ const { PLANS, resolvePlanKey } = require('../config/plans');
 const memStore = require('../utils/memStore');
 const { createNotification } = require('../services/notificationService');
 const { recordAuditLog } = require('../services/auditService');
+const safepay = require('../services/safepay');
 
 /* =========================================================
    STRIPE PAYMENT GATEWAY & SECURE PRO CHECKOUT ENGINE
@@ -32,11 +33,14 @@ if (isStripeConfigured) {
 }
 
 // 1. Get Public Stripe Configuration
+// Safepay (Pakistan) takes priority when its keys are set; Stripe stays as the fallback gateway.
 router.get('/api/stripe/config', (req, res) => {
-  const isReady = isStripeConfigured && !!stripeClient;
+  const useSafepay = safepay.isConfigured();
+  const isReady = useSafepay || (isStripeConfigured && !!stripeClient);
   res.json({
     configured: isReady,
     isConfigured: isReady,
+    provider: useSafepay ? 'safepay' : isStripeConfigured ? 'stripe' : null,
     publishableKey: isStripeConfigured ? process.env.STRIPE_PUBLISHABLE_KEY || '' : ''
   });
 });
@@ -135,6 +139,22 @@ router.post('/api/stripe/create-checkout-session', authMiddleware, async (req, r
     const userEmail = req.user.email.toLowerCase().trim();
     const { planObj, currency, unitAmount } = quote(planKey, cycle);
 
+    if (safepay.isConfigured()) {
+      if (safepayOrderId(userEmail, planKey, cycle).length > 255) {
+        return res.status(400).json({ error: 'This email address is too long for online checkout. Please contact billing.', code: 'EMAIL_TOO_LONG' });
+      }
+      const origin = req.headers.origin || `${req.protocol}://${req.get('host')}`;
+      const checkout = await safepay.createCheckout({
+        amountMinor: unitAmount,
+        currency,
+        // Safepay only accepts the metadata keys order_id and source, so the order is packed into order_id.
+        metadata: { order_id: safepayOrderId(userEmail, planKey, cycle) },
+        redirectUrl: `${origin}/api/safepay/return`,
+        cancelUrl: `${origin}/app.html#dashboard`
+      });
+      return res.json({ ok: true, demoMode: false, provider: 'safepay', url: checkout.url, sessionId: checkout.tracker });
+    }
+
     if (!isStripeConfigured || !stripeClient) {
       if (process.env.NODE_ENV !== 'production') {
         return res.json({
@@ -198,7 +218,20 @@ router.get('/api/stripe/verify-session/:sessionId', authMiddleware, async (req, 
     let amount = 0;
     let customerId = null;
 
-    if (isStripeConfigured && stripeClient) {
+    if (/^track_/.test(sessionId) && safepay.isConfigured()) {
+      const pay = await safepay.fetchPayment(sessionId);
+      if (!pay.paid) {
+        return res.status(402).json({ error: 'Payment is not complete yet.', code: 'PAYMENT_PENDING', state: pay.state });
+      }
+      const checked = checkSafepayPayment(pay);
+      if (checked && checked.email !== me) {
+        return res.status(403).json({ error: 'This payment belongs to a different account.', code: 'PAYMENT_ACCOUNT_MISMATCH' });
+      }
+      if (!checked) return res.status(400).json({ error: 'Payment amount does not match the plan price.', code: 'PAYMENT_AMOUNT_MISMATCH' });
+      planKey = checked.planKey;
+      cycle = checked.cycle;
+      amount = pay.amountMinor;
+    } else if (isStripeConfigured && stripeClient) {
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       if (session.payment_status !== 'paid') {
         return res.status(402).json({ error: 'Payment is not complete yet.', code: 'PAYMENT_PENDING' });
@@ -230,7 +263,7 @@ router.get('/api/stripe/verify-session/:sessionId', authMiddleware, async (req, 
       paymentId: sessionId,
       amount,
       customerId,
-      source: isStripeConfigured ? 'verify_session' : 'sandbox'
+      source: /^sandbox_/.test(sessionId) ? 'sandbox' : 'verify_session'
     });
     if (result.applied) notifyUpgrade(me, PLANS[planKey].name, sessionId);
 
@@ -246,6 +279,65 @@ router.get('/api/stripe/verify-session/:sessionId', authMiddleware, async (req, 
   } catch (err) {
     console.error('Stripe verification error:', err);
     return res.status(500).json({ error: 'Could not confirm the payment. If you were charged, contact support.' });
+  }
+});
+
+/**
+ * A Safepay payment is only trusted when the tracker Safepay reports matches the plan's
+ * server-side price exactly (amount and currency), so metadata alone can never buy a plan.
+ */
+function safepayOrderId(email, planKey, cycle) {
+  return `hea:${planKey}:${cycle}:${email}`; // Safepay keeps at most 255 characters
+}
+
+function checkSafepayPayment(pay) {
+  const m = /^hea:([a-z]+):(monthly|annual):(.+)$/.exec(String(pay.metadata.order_id || ''));
+  if (!m) return null;
+  const planKey = resolvePlanKey(m[1]);
+  if (!planKey || !PURCHASABLE.has(planKey)) return null;
+  const cycle = m[2];
+  const expected = quote(planKey, cycle);
+  if (pay.amountMinor !== expected.unitAmount || pay.currency !== expected.currency.toUpperCase()) return null;
+  return { planKey, cycle, email: m[3].toLowerCase().trim() };
+}
+
+// Safepay sends the shopper back here (GET ?tracker=… or a form POST). We only bounce them to the
+// dashboard, which confirms the payment through verify-session with their own login.
+router.all('/api/safepay/return', (req, res) => {
+  const tracker = String((req.query && req.query.tracker) || (req.body && req.body.tracker) || '');
+  if (!/^track_[A-Za-z0-9-]{8,80}$/.test(tracker)) return res.redirect(302, '/app.html#dashboard');
+  return res.redirect(302, `/app.html#checkout-success?session_id=${encodeURIComponent(tracker)}`);
+});
+
+// Safepay webhook. The payload is never trusted on its own: the tracker is re-fetched from
+// Safepay with our secret key and the plan is applied only when Safepay says it is paid.
+router.post('/api/safepay/webhook', async (req, res) => {
+  if (!safepay.isConfigured()) return res.status(503).send('Safepay is not configured.');
+  const data = (req.body && req.body.data) || {};
+  const tracker = String(data.tracker || '');
+  if (!/^track_[A-Za-z0-9-]{8,80}$/.test(tracker)) return res.status(400).json({ received: false, error: 'Missing tracker.' });
+  try {
+    const pay = await safepay.fetchPayment(tracker);
+    if (!pay.paid) return res.json({ received: true, applied: false, state: pay.state });
+    const checked = checkSafepayPayment(pay);
+    const email = checked ? checked.email : '';
+    if (!checked) {
+      console.error('Safepay webhook: paid tracker failed plan/amount check', tracker);
+      return res.json({ received: true, applied: false });
+    }
+    const result = await applyPaidPlan({
+      email,
+      planKey: checked.planKey,
+      cycle: checked.cycle,
+      paymentId: tracker,
+      amount: pay.amountMinor,
+      source: 'webhook'
+    });
+    if (result.applied) notifyUpgrade(email, PLANS[checked.planKey].name, tracker);
+    return res.json({ received: true, applied: !!result.applied });
+  } catch (err) {
+    console.error('Safepay webhook error:', err.message);
+    return res.status(500).json({ received: false, error: 'Could not apply payment; please retry.' });
   }
 });
 

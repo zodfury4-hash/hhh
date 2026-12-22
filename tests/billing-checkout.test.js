@@ -9,6 +9,9 @@ process.env.NODE_ENV = 'test';
 process.env.AUTH_RATE_LIMIT_MAX = '200';
 process.env.STRIPE_SECRET_KEY = 'sk_test_fake_for_suite';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_fake_for_suite';
+// Safepay wins over Stripe when configured; keep this suite on Stripe even if .env has Safepay keys.
+process.env.SAFEPAY_PUBLIC_KEY = '';
+process.env.SAFEPAY_SECRET_KEY = '';
 
 const assert = require('assert');
 const http = require('http');
