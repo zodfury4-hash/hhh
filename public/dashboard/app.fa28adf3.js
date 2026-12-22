@@ -220,8 +220,8 @@
           <p style="color:#64748b;font-size:14px;max-width:440px;margin:0 auto 24px;line-height:1.6;">
             Shorten long URLs with custom back-halves and track your visitor analytics in real-time.
           </p>
-          <button class="auth-submit-btn" onclick="window.appShell.navigate('create-link')" style="width:auto;display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:14px;font-weight:700;border-radius:9999px;background:#0070f3;color:#ffffff;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,112,243,0.3);margin:0 auto;">
-            <span>+ Create your first link</span>
+          <button class="auth-submit-btn" onclick="window.appShell.navigate('create-link')" style="width:auto;display:inline-flex;align-items:center;gap:8px;padding:12px 28px;font-size:14px;font-weight:700;border-radius:9999px;background:#0070f3;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,112,243,0.3);margin:0 auto;">
+            <span style="color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;">+ Create your first link</span>
           </button>
         </div>
       `:t.map(s=>{let l=s.realShort&&s.realShort!==s.dest&&s.realShort.length<60?s.realShort:`${i}/${s.slug||"lnk"}`,c=l.replace(/^https?:\/\//,"");return`
