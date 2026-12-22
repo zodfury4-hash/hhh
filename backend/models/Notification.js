@@ -37,7 +37,18 @@ const notificationSchema = new mongoose.Schema(
         'payment.failed',
         'plan.limit_warning',
         'plan.limit_reached',
-        'system.announcement'
+        'system.announcement',
+        // Types the routes already send. They were missing here, so MongoDB rejected every one
+        // of these notifications (link created, milestones, payments, domains) without a trace.
+        'system',
+        'link_milestone',
+        'payment_success',
+        'domain_verified',
+        'domain_failed',
+        // Visitor activity
+        'link.click',
+        'qr.scan',
+        'bio.view'
       ]
     },
     title: {

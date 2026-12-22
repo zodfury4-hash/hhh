@@ -146,7 +146,7 @@ export async function renderNotifications(container) {
       <div class="notif-filter-bar">
         <button type="button" class="notif-filter-pill active" data-filter="all">All (0)</button>
         <button type="button" class="notif-filter-pill" data-filter="unread">Unread (0)</button>
-        <button type="button" class="notif-filter-pill" data-filter="links">Links &amp; Clicks</button>
+        <button type="button" class="notif-filter-pill" data-filter="links">Links, Scans &amp; Visits</button>
         <button type="button" class="notif-filter-pill" data-filter="system">Security &amp; System</button>
       </div>
 
@@ -169,15 +169,24 @@ export async function renderNotifications(container) {
         const d = await res.json();
         if (Array.isArray(d.notifications)) {
           items = d.notifications.map(n => {
-            const isLink = n.type.includes('link');
-            const isDomain = n.type.includes('domain');
-            const isPay = n.type.includes('payment');
+            const type = String(n.type || '');
+            // Visitor activity: link clicks, QR scans and bio page visits
+            const visit = type === 'link.click'
+              ? { icon: 'hi-click', bg: '#e0f2fe', color: '#0A6CFF' }
+              : type === 'qr.scan'
+                ? { icon: 'hi-qr', bg: '#ede9fe', color: '#7c3aed' }
+                : type === 'bio.view'
+                  ? { icon: 'hi-eye', bg: '#fce7f3', color: '#db2777' }
+                  : null;
+            const isLink = !!visit || type.includes('link');
+            const isDomain = type.includes('domain');
+            const isPay = type.includes('payment');
             return {
               id: n.id,
-              category: isLink ? 'links' : (isDomain || isPay ? 'system' : 'system'),
-              icon: isLink ? '<i class="hi hi-trending" aria-hidden="true"></i>' : (isDomain ? '<i class="hi hi-globe" aria-hidden="true"></i>' : (isPay ? '<i class="hi hi-crown" aria-hidden="true"></i>' : '<i class="hi hi-bell" aria-hidden="true"></i>')),
-              iconBg: isLink ? '#e0f2fe' : (isDomain ? '#dcfce7' : (isPay ? '#fef3c7' : '#f1f5f9')),
-              iconColor: isLink ? '#0A6CFF' : (isDomain ? '#10b981' : (isPay ? '#d97706' : '#64748b')),
+              category: isLink ? 'links' : 'system',
+              icon: visit ? `<i class="hi ${visit.icon}" aria-hidden="true"></i>` : isLink ? '<i class="hi hi-trending" aria-hidden="true"></i>' : (isDomain ? '<i class="hi hi-globe" aria-hidden="true"></i>' : (isPay ? '<i class="hi hi-crown" aria-hidden="true"></i>' : '<i class="hi hi-bell" aria-hidden="true"></i>')),
+              iconBg: visit ? visit.bg : isLink ? '#e0f2fe' : (isDomain ? '#dcfce7' : (isPay ? '#fef3c7' : '#f1f5f9')),
+              iconColor: visit ? visit.color : isLink ? '#0A6CFF' : (isDomain ? '#10b981' : (isPay ? '#d97706' : '#64748b')),
               title: n.title,
               desc: n.body,
               time: timeAgo(n.createdAt),

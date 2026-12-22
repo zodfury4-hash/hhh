@@ -26,7 +26,7 @@ const { isSlugAuthorized, setSlugCookie } = require('../utils/cookieAuth');
 const { renderPasswordChallengeHtml, renderExpiredLinkHtml } = require('../utils/protectedLinkHtml');
 const { generateCryptoSlug } = require('../utils/slugGenerator');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
-const { createNotification } = require('../services/notificationService');
+const { createNotification, notifyVisit } = require('../services/notificationService');
 const {
   shortenOnlineHandler,
   shortenLegacyHandler,
@@ -544,6 +544,15 @@ const handleRedirect = async (req, res, next) => {
       runInBackground(async () => {
         try {
           await recordClick({ link, slug, req, isQr, skipCounterIncrement });
+          if (!isBotVisit) {
+            await notifyVisit({
+              ownerEmail: link.ownerEmail || link.userEmail || link.email,
+              userId: link.userId,
+              kind: isQr ? 'scan' : 'click',
+              slug,
+              req
+            }).catch((e) => console.warn('[Visit notification warn]', e.message));
+          }
           if (!isBotVisit && [10, 50, 100, 500, 1000, 5000, 10000].includes(clicksNow)) {
             const email = link.ownerEmail || link.userEmail || link.email;
             // Respect Settings → Email preferences → "Link milestones".

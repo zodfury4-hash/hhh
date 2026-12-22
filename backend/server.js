@@ -18,7 +18,19 @@ const { requireDatabase, connectDb } = require('./middleware/dbCheck');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
-app.set('trust proxy', config.trustProxy);
+// Env vars are strings: Express only treats a *number* as a hop count, so TRUST_PROXY=1 used to
+// trust nobody and req.ip was the proxy's address for every visitor. Convert it.
+const trustProxySetting = String(config.trustProxy).trim();
+app.set(
+  'trust proxy',
+  /^\d+$/.test(trustProxySetting)
+    ? Number(trustProxySetting)
+    : trustProxySetting === 'true'
+      ? true
+      : trustProxySetting === 'false'
+        ? false
+        : trustProxySetting
+);
 const PORT = config.port;
 const projectRoot = path.join(__dirname, '..');
 

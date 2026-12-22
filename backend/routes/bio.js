@@ -6,6 +6,7 @@ const memStore = require('../utils/memStore');
 const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } = require('../middleware/dbCheck');
 const { authMiddleware } = require('../middleware/auth');
 const { runInBackground } = require('../utils/background');
+const { notifyVisit } = require('../services/notificationService');
 const { validate, bioPageSchema, RESERVED_SLUGS } = require('../middleware/validation');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const bio = require('../utils/bioPage');
@@ -481,6 +482,9 @@ router.get(['/m/:slug', '/bio/:slug'], async (req, res) => {
       } else if (isMemStoreAllowed()) {
         page.views = (page.views || 0) + 1;
       }
+      await notifyVisit({ ownerEmail: page.ownerEmail, kind: 'bio', slug, req }).catch((e) =>
+        console.warn('[Visit notification warn]', e.message)
+      );
     });
 
     allowYoutubeFrames(res);

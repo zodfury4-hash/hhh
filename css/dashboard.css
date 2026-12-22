@@ -12902,3 +12902,134 @@ body.app-mode {
     transform: none !important;
   }
 }
+
+/* Calendar week widget: week navigation, filter menu, per-day click counts */
+#homeCalendarWidget .cal-nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+#homeCalendarWidget .cal-nav-btn {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #475569 !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+}
+#homeCalendarWidget .cal-nav-btn:hover:not(:disabled) {
+  border-color: #0A6CFF !important;
+  color: #0A6CFF !important;
+}
+#homeCalendarWidget .cal-nav-btn:disabled {
+  opacity: 0.35 !important;
+  cursor: default !important;
+}
+#homeCalendarWidget .cal-filter-wrap {
+  position: relative !important;
+}
+#homeCalendarWidget .cal-filter-menu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  right: 0 !important;
+  z-index: 60 !important;
+  min-width: 170px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12) !important;
+  padding: 6px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+#homeCalendarWidget .cal-filter-menu[hidden] {
+  display: none !important;
+}
+#homeCalendarWidget .cal-filter-menu button {
+  text-align: left !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 7px 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+  cursor: pointer !important;
+}
+#homeCalendarWidget .cal-filter-menu button:hover {
+  background: #f1f5f9 !important;
+  color: #0A6CFF !important;
+}
+body.app-mode #homeCalendarWidget .cal-filter-date {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 7px 10px 4px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  margin-top: 2px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #64748b !important;
+}
+#homeCalendarWidget .cal-filter-date input {
+  font-size: 12px !important;
+  padding: 4px 6px !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+}
+#homeCalGrid {
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  outline: none !important;
+}
+#homeCalGrid .cal-day-col {
+  cursor: pointer !important;
+}
+#homeCalGrid .cal-day-muted {
+  opacity: 0.45 !important;
+}
+body.app-mode #homeCalGrid .cal-day-count {
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  margin-top: 2px !important;
+}
+body.app-mode #homeCalGrid .cal-day-col.active .cal-day-count {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+body.app-mode #homeCalendarWidget .cal-week-foot {
+  margin-top: 8px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  text-align: center !important;
+}
+
+/* Match Bio Pages "Create page" & "Edit page" buttons to Paywall primary solid blue (#0070f3) */
+body.app-mode #btnCreatePageVisible,
+body.app-mode .page-live-btn {
+  background: #0070f3 !important;
+  background-color: #0070f3 !important;
+  background-image: none !important;
+  border: 1px solid #0070f3 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(0, 112, 243, 0.28) !important;
+}
+
+body.app-mode #btnCreatePageVisible:hover,
+body.app-mode .page-live-btn:hover {
+  background: #005ad1 !important;
+  background-color: #005ad1 !important;
+  border-color: #005ad1 !important;
+  box-shadow: 0 10px 24px rgba(0, 112, 243, 0.36) !important;
+}

@@ -1,3 +1,4 @@
+
 import {
   $, $$, state, getAuthToken, handleUnauthorizedSession, escapeHtml, toast, copy
 } from './state.js';
@@ -616,6 +617,18 @@ function renderSso() {
     </div>`;
 }
 
+// Row for creating a workspace. Shown in both team views: before, it vanished once the user had
+// one workspace, so a second workspace could never be created from Settings.
+function createWsRow(ov) {
+  const max = ov.entitlements.workspaces > 0 ? ov.entitlements.workspaces + 1 : 1; // same rule as POST /api/workspaces
+  const owned = S.workspaces.filter((w) => w.userRole === 'owner' || w.ownerEmail === ov.user.email).length;
+  const atLimit = !ov.user.isAdmin && owned >= max;
+  const usage = ov.user.isAdmin ? '' : `${owned} of ${max} workspace${max === 1 ? '' : 's'} used on the ${escapeHtml(ov.entitlements.name)} plan.`;
+  return `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="setNewWsName" maxlength="60" placeholder="Workspace name, e.g. Acme Marketing" style="max-width:280px;" ${atLimit ? 'disabled' : ''}><button type="button" class="auth-submit-btn" id="btnCreateWs" style="margin:0;padding:8px 16px;width:auto;" ${atLimit ? 'disabled' : ''}>Create workspace</button></div>
+    ${usage || atLimit ? `<div style="${NOTE}">${usage}${atLimit ? ' Upgrade to Agency or Enterprise to add client workspaces.' : ''}</div>` : ''}`;
+}
+
 function renderTeam() {
   const el = $('#setTeamBlock');
   if (!el || !S.overview) return;
@@ -627,7 +640,7 @@ function renderTeam() {
         <div><div style="font-weight:700;color:#0b132b;font-size:14px;">${escapeHtml(ov.user.name || ov.user.email)} <span style="font-size:11px;color:#10b981;font-weight:700;background:#dcfce7;padding:2px 6px;border-radius:4px;margin-left:6px;">Owner</span></div>
           <div style="font-size:12px;color:#64748b;">${escapeHtml(ov.user.email)} · personal account</div></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="setNewWsName" maxlength="60" placeholder="Workspace name, e.g. Acme Marketing" style="max-width:280px;"><button type="button" class="auth-submit-btn" id="btnCreateWs" style="margin:0;padding:8px 16px;width:auto;">Create workspace</button></div>
+      ${createWsRow(ov)}
       <div style="${NOTE}">Your ${escapeHtml(ov.user.isAdmin ? 'admin' : ov.entitlements.name)} plan includes ${seats} seat${seats === 1 ? '' : 's'} per workspace${seats === 1 ? ' — <a href="#" id="lnkTeamUpgrade">upgrade</a> to invite teammates' : ''}.</div>`;
     if ($('#btnCreateWs')) $('#btnCreateWs').onclick = createWorkspace;
     if ($('#lnkTeamUpgrade')) $('#lnkTeamUpgrade').onclick = (ev) => { ev.preventDefault(); window.openCheckoutModal && window.openCheckoutModal('pro'); };
@@ -669,7 +682,9 @@ function renderTeam() {
         <input id="setInviteEmail" type="email" placeholder="teammate@company.com" style="max-width:260px;">
         <select id="setInviteRole" class="settings-select" style="max-width:130px;"><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
         <button type="button" class="auth-submit-btn" id="btnInvite" style="margin:0;padding:8px 16px;width:auto;">Send invite</button>
-      </div>` : `<div style="${NOTE}">Only owners and admins can invite or change members.</div>`}`;
+      </div>` : `<div style="${NOTE}">Only owners and admins can invite or change members.</div>`}
+    <h4 style="font-size:13px;font-weight:700;color:#475569;text-transform:uppercase;margin:20px 0 8px;">New workspace</h4>
+    ${createWsRow(ov)}`;
 
   $('#setWsSelect').onchange = (ev) => {
     S.wsId = ev.target.value;
@@ -680,6 +695,7 @@ function renderTeam() {
   el.querySelectorAll('.set-remove-member').forEach((b) => (b.onclick = () => removeMember(b)));
   el.querySelectorAll('.set-revoke-invite').forEach((b) => (b.onclick = () => revokeInvite(b)));
   if ($('#btnInvite')) $('#btnInvite').onclick = sendInvite;
+  if ($('#btnCreateWs')) $('#btnCreateWs').onclick = createWorkspace;
 }
 
 /* ---------------------------- loaders ---------------------------- */
@@ -985,6 +1001,7 @@ async function createWorkspace() {
   setBusy(btn, false);
   if (!r.ok) return toast(errText(r, 'Could not create workspace'));
   S.wsId = String(r.data.workspace?._id || r.data.workspace?.id || '');
+  try { localStorage.setItem('hea_settings_ws', S.wsId); } catch (_e) {}
   toast('Workspace created');
   loadWorkspaces();
   loadOverview();

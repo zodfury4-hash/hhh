@@ -546,4 +546,89 @@ router.get('/api/dashboard/summary', apiLimiter, authMiddleware, async (req, res
   }
 });
 
+// ---------------------------------------------------------------------------
+// Calendar week widget: daily human clicks for any 7-day window in the user's timezone
+// ---------------------------------------------------------------------------
+const calendarSchema = z.object({
+  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  days: z.coerce.number().int().min(1).max(31).optional().default(7),
+  tz: z.string().optional()
+});
+
+function addDaysToKey(key, n) {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * GET /api/dashboard/calendar?start=YYYY-MM-DD&days=7&tz=Asia/Karachi
+ * Days before the plan's analytics history are reported with locked: true and no counts.
+ */
+router.get('/api/dashboard/calendar', apiLimiter, authMiddleware, async (req, res, next) => {
+  try {
+    const parsed = calendarSchema.safeParse(req.query);
+    if (!parsed.success || Number.isNaN(new Date(`${parsed.data.start}T00:00:00Z`).getTime())) {
+      return res.status(400).json({ ok: false, error: 'Invalid query parameters' });
+    }
+    const { start, days } = parsed.data;
+    const tz = validateTimezone(parsed.data.tz);
+    const email = (req.user.email || '').toLowerCase().trim();
+    const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
+
+    const now = new Date();
+    const entitlements = getEntitlements(req.user);
+    const retentionDays = isAdmin ? 1095 : entitlements.analyticsRetentionDays || 30;
+    const oldestKey = formatInTz(new Date(now.getTime() - retentionDays * DAY_MS), tz, false);
+    const todayKey = formatInTz(now, tz, false);
+
+    const keys = [];
+    for (let i = 0; i < days; i++) keys.push(addDaysToKey(start, i));
+    const endKey = keys[keys.length - 1];
+
+    // Pad the UTC window by a day each side; the timezone-aware day key does the exact cut.
+    const fromUtc = new Date(Math.max(new Date(`${start}T00:00:00Z`).getTime() - DAY_MS, now.getTime() - retentionDays * DAY_MS));
+    const toUtc = new Date(Math.min(new Date(`${endKey}T00:00:00Z`).getTime() + 2 * DAY_MS, now.getTime()));
+
+    const counts = new Map();
+    if (fromUtc < toUtc) {
+      const ownerMatch = isAdmin ? {} : { ownerEmail: email };
+      if (isDbConnected()) {
+        const rows = await Click.aggregate([
+          { $match: { ...ownerMatch, isBot: { $ne: true }, timestamp: { $gte: fromUtc, $lte: toUtc } } },
+          { $group: { _id: { $dateToString: { date: '$timestamp', format: '%Y-%m-%d', timezone: tz } }, clicks: { $sum: 1 } } }
+        ]);
+        for (const r of rows) counts.set(r._id, r.clicks);
+      } else {
+        for (const c of memStore.clicks || []) {
+          if (c.isBot) continue;
+          if (!isAdmin && (c.ownerEmail || '').toLowerCase() !== email) continue;
+          const ts = new Date(c.timestamp);
+          if (ts < fromUtc || ts > toUtc) continue;
+          const k = formatInTz(ts, tz, false);
+          counts.set(k, (counts.get(k) || 0) + 1);
+        }
+      }
+    }
+
+    const out = keys.map((date) => {
+      const locked = date < oldestKey;
+      const future = date > todayKey;
+      return { date, clicks: locked || future ? 0 : counts.get(date) || 0, locked, future };
+    });
+
+    return res.json({
+      ok: true,
+      tz,
+      today: todayKey,
+      oldestAvailable: oldestKey,
+      retentionDays,
+      days: out,
+      total: out.reduce((s, d) => s + d.clicks, 0)
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

@@ -238,12 +238,25 @@ export function renderHome(container) {
           <!-- Widget 1: Calendar Week -->
           <div class="calendar-widget-card" id="homeCalendarWidget">
             <div class="widget-header-row">
-              <div class="widget-title" id="homeCalTitle" style="display:flex;align-items:center;gap:8px;"><img src="/images/calendar-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> Calendar</div>
-              <button type="button" class="widget-dropdown-btn">Current Week ˇ</button>
+              <div class="widget-title" id="homeCalTitle" style="display:flex;align-items:center;gap:8px;"><img src="/images/calendar-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> <b id="homeCalTitleText">This Week</b></div>
+              <div class="cal-nav">
+                <button type="button" class="cal-nav-btn" id="homeCalPrev" aria-label="Previous week">&#8249;</button>
+                <div class="cal-filter-wrap">
+                  <button type="button" class="widget-dropdown-btn" id="homeCalFilterBtn" aria-haspopup="true" aria-expanded="false">Current Week ˇ</button>
+                  <div class="cal-filter-menu" id="homeCalFilterMenu" hidden>
+                    <button type="button" data-offset="0">Current Week</button>
+                    <button type="button" data-offset="-1">Last Week</button>
+                    <button type="button" data-offset="-2">2 Weeks Ago</button>
+                    <button type="button" data-offset="-4">4 Weeks Ago</button>
+                    <button type="button" data-offset="-8">8 Weeks Ago</button>
+                    <label class="cal-filter-date">Go to date<input type="date" id="homeCalDateInput"></label>
+                  </div>
+                </div>
+                <button type="button" class="cal-nav-btn" id="homeCalNext" aria-label="Next week">&#8250;</button>
+              </div>
             </div>
-            <div class="cal-week-grid" id="homeCalGrid">
-              <!-- Dynamically populated -->
-            </div>
+            <div class="cal-week-grid" id="homeCalGrid" tabindex="0" aria-label="Week calendar. Scroll, swipe or use the arrow keys to change week."></div>
+            <div class="cal-week-foot" id="homeCalFoot">Scroll or swipe on the days to change week</div>
           </div>
 
           <!-- Widget 2: Visitor Velocity Chart -->
@@ -582,7 +595,7 @@ export function renderHome(container) {
     }
 
     // 4. Calendar Week Widget
-    renderCalendarWeek(d.timeseries || []);
+    renderCalendarWeek();
 
     // 5. Visitor Velocity Dynamic SVG Chart
     renderVelocityChart(d.timeseries || [], d.peak, trends.clicksPct);
@@ -615,48 +628,213 @@ export function renderHome(container) {
     renderTopReferrers(d.referrers || [], totals.humanClicks || 0);
   }
 
-  function renderCalendarWeek(timeseries) {
-    const now = new Date();
-    const elTitle = $('#homeCalTitle');
-    if (elTitle) {
-      const monthYear = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-      elTitle.innerHTML = `<img src="/images/calendar-3d.png" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;" /> ${monthYear}`;
-    }
+  /* ---------------- Calendar week widget ----------------
+     Scroll / swipe / arrow keys / ‹ › move a week at a time; the filter jumps to a week
+     or any date. Daily clicks come from /api/dashboard/calendar in the user's timezone. */
+  const DAY_NAMES = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  const cal = { offset: 0, selected: null, data: null, seq: 0, oldest: null, wired: false };
 
-    const elGrid = $('#homeCalGrid');
-    if (!elGrid) return;
+  function localKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function mondayOf(offset) {
+    const t = new Date();
+    t.setHours(12, 0, 0, 0); // noon avoids DST edge cases when adding days
+    t.setDate(t.getDate() - ((t.getDay() + 6) % 7) + offset * 7);
+    return t;
+  }
+  function weekDates(offset) {
+    const mon = mondayOf(offset);
+    return DAY_NAMES.map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+  }
+  function offsetLabel(offset) {
+    if (offset === 0) return 'Current Week';
+    if (offset === -1) return 'Last Week';
+    return `${-offset} Weeks Ago`;
+  }
+  function calTitle(dates) {
+    const a = dates[0];
+    const b = dates[6];
+    const m = (d) => d.toLocaleString('en-US', { month: 'short' });
+    if (cal.offset === 0) return 'This Week';
+    return a.getMonth() === b.getMonth()
+      ? `${m(a)} ${a.getDate()} – ${b.getDate()}, ${b.getFullYear()}`
+      : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}, ${b.getFullYear()}`;
+  }
 
-    const today = new Date();
-    const currentDay = today.getDay(); // 0 is Sun, 1 is Mon
-    const distToMon = (currentDay + 6) % 7;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - distToMon);
+  function paintCalendar() {
+    const grid = $('#homeCalGrid');
+    if (!grid) return;
+    const dates = weekDates(cal.offset);
+    const todayKey = localKey(new Date());
+    const byDate = new Map(((cal.data && cal.data.days) || []).map((x) => [x.date, x]));
 
-    const dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    let html = '';
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const isToday = d.toDateString() === today.toDateString();
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const dateKey = `${yyyy}-${mm}-${dd}`;
-
-      const match = timeseries.find(t => (t.date || t.t || '').startsWith(dateKey));
-      const clicks = match ? (match.clicks || 0) : 0;
-
-      html += `
-        <div class="cal-day-col ${isToday ? 'active' : ''}" data-date="${dateKey}" title="${clicks} click${clicks === 1 ? '' : 's'}" style="cursor:pointer;" onclick="this.parentElement.querySelectorAll('.cal-day-col').forEach(c => c.classList.remove('active')); this.classList.add('active');">
-          <span class="cal-day-name">${dayNames[i]}</span>
+    grid.innerHTML = dates.map((d, i) => {
+      const key = localKey(d);
+      const row = byDate.get(key);
+      const isToday = key === todayKey;
+      const future = key > todayKey;
+      const locked = row ? row.locked : false;
+      const clicks = row ? row.clicks : null;
+      const active = cal.selected ? cal.selected === key : isToday;
+      const sub = future ? '·' : locked ? '🔒' : clicks === null ? '…' : formatNumber(clicks);
+      const title = future ? 'Upcoming day' : locked ? 'Older than your plan\'s analytics history' : clicks === null ? 'Loading…' : `${clicks} click${clicks === 1 ? '' : 's'}`;
+      return `<div class="cal-day-col ${active ? 'active' : ''} ${future || locked ? 'cal-day-muted' : ''}" data-date="${key}" title="${title}" role="button" tabindex="-1">
+          <span class="cal-day-name">${DAY_NAMES[i]}</span>
           <span class="cal-day-number">${d.getDate()}</span>
-          <span style="font-size:9px;color:${isToday ? '#ffffff' : '#94a3b8'};font-weight:700;margin-top:2px;">${clicks > 0 ? formatNumber(clicks) : '0'}</span>
-        </div>
-      `;
-    }
+          <span class="cal-day-count">${sub}</span>
+        </div>`;
+    }).join('');
 
-    elGrid.innerHTML = html;
+    const titleEl = $('#homeCalTitleText');
+    if (titleEl) titleEl.textContent = calTitle(dates);
+    const btn = $('#homeCalFilterBtn');
+    if (btn) btn.textContent = `${offsetLabel(cal.offset)} ˇ`;
+    const next = $('#homeCalNext');
+    if (next) next.disabled = cal.offset >= 0;
+    const prev = $('#homeCalPrev');
+    if (prev) prev.disabled = !!(cal.oldest && localKey(dates[6]) < cal.oldest);
+    paintCalendarFoot();
+  }
+
+  function paintCalendarFoot() {
+    const foot = $('#homeCalFoot');
+    if (!foot) return;
+    if (!cal.data) { foot.textContent = 'Loading clicks…'; return; }
+    if (cal.data.error) { foot.textContent = 'Could not load clicks for this week.'; return; }
+    if (cal.selected) {
+      const row = cal.data.days.find((x) => x.date === cal.selected);
+      const d = new Date(`${cal.selected}T12:00:00`);
+      const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      if (row && row.locked) { foot.textContent = `${label}: outside your plan's ${cal.data.retentionDays}-day history`; return; }
+      if (row && row.future) { foot.textContent = `${label}: upcoming`; return; }
+      foot.textContent = `${label}: ${formatWithCommas(row ? row.clicks : 0)} click${row && row.clicks === 1 ? '' : 's'}`;
+      return;
+    }
+    const allLocked = cal.data.days.every((x) => x.locked);
+    foot.textContent = allLocked
+      ? `This week is older than your plan's ${cal.data.retentionDays}-day history`
+      : `${formatWithCommas(cal.data.total)} click${cal.data.total === 1 ? '' : 's'} this week · scroll or swipe to change week`;
+  }
+
+  async function loadCalendarWeek({ quiet = false } = {}) {
+    const seq = ++cal.seq;
+    const start = localKey(weekDates(cal.offset)[0]);
+    if (!quiet) { cal.data = null; paintCalendar(); }
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`/api/dashboard/calendar?start=${start}&days=7&tz=${encodeURIComponent(userTz)}`, {
+        headers: token ? { Authorization: 'Bearer ' + token } : {}
+      });
+      if (seq !== cal.seq) return;
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (seq !== cal.seq) return;
+      cal.data = data;
+      cal.oldest = data.oldestAvailable || null;
+    } catch (_e) {
+      if (seq !== cal.seq) return;
+      if (!quiet) cal.data = { error: true, days: [] };
+    }
+    paintCalendar();
+  }
+
+  function setCalendarOffset(offset, selected = null) {
+    const clamped = Math.min(0, Math.round(offset));
+    if (clamped === cal.offset && !selected) return;
+    // Stepping back stops once a whole week is older than the plan's history (jumps from the filter still work)
+    if (clamped === cal.offset - 1 && cal.oldest && localKey(weekDates(cal.offset)[6]) < cal.oldest) return;
+    cal.offset = clamped;
+    cal.selected = selected;
+    loadCalendarWeek();
+  }
+
+  function wireCalendar() {
+    const grid = $('#homeCalGrid');
+    if (!grid || grid.dataset.wired) return;
+    grid.dataset.wired = '1';
+
+    // Mouse wheel / trackpad over the days: one week per gesture, page does not scroll meanwhile
+    let wheelAcc = 0;
+    let wheelLock = 0;
+    grid.addEventListener('wheel', (e) => {
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      e.preventDefault();
+      if (Date.now() < wheelLock) return;
+      wheelAcc += delta;
+      if (Math.abs(wheelAcc) < 40) return;
+      const step = wheelAcc > 0 ? 1 : -1;
+      wheelAcc = 0;
+      wheelLock = Date.now() + 350;
+      setCalendarOffset(cal.offset + step);
+    }, { passive: false });
+
+    // Touch swipe: left = next week, right = previous week
+    let touchX = null;
+    grid.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    grid.addEventListener('touchend', (e) => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 40) setCalendarOffset(cal.offset + (dx < 0 ? 1 : -1));
+    });
+
+    grid.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setCalendarOffset(cal.offset - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setCalendarOffset(cal.offset + 1); }
+    });
+
+    grid.addEventListener('click', (e) => {
+      const col = e.target.closest('.cal-day-col');
+      if (!col) return;
+      cal.selected = col.dataset.date;
+      paintCalendar();
+    });
+
+    $('#homeCalPrev')?.addEventListener('click', () => setCalendarOffset(cal.offset - 1));
+    $('#homeCalNext')?.addEventListener('click', () => setCalendarOffset(cal.offset + 1));
+
+    const btn = $('#homeCalFilterBtn');
+    const menu = $('#homeCalFilterMenu');
+    const closeMenu = () => { if (menu) menu.hidden = true; btn?.setAttribute('aria-expanded', 'false'); };
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!menu) return;
+      menu.hidden = !menu.hidden;
+      btn.setAttribute('aria-expanded', String(!menu.hidden));
+      const input = $('#homeCalDateInput');
+      if (input) {
+        input.max = localKey(new Date());
+        if (cal.oldest) input.min = cal.oldest;
+      }
+    });
+    menu?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opt = e.target.closest('button[data-offset]');
+      if (!opt) return;
+      closeMenu();
+      setCalendarOffset(Number(opt.dataset.offset));
+    });
+    $('#homeCalDateInput')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+      const pickedMon = new Date(`${v}T12:00:00`);
+      pickedMon.setDate(pickedMon.getDate() - ((pickedMon.getDay() + 6) % 7));
+      const target = Math.round((pickedMon - mondayOf(0)) / (7 * 86400000));
+      closeMenu();
+      setCalendarOffset(target, v > localKey(new Date()) ? null : v);
+    });
+    document.addEventListener('click', (e) => {
+      if (menu && !menu.hidden && !e.target.closest('.cal-filter-wrap')) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  }
+
+  // Called on every summary refresh; only the live week is refreshed in the background.
+  function renderCalendarWeek() {
+    wireCalendar();
+    if (!cal.wired) { cal.wired = true; loadCalendarWeek(); return; }
+    if (cal.offset === 0) loadCalendarWeek({ quiet: true });
   }
 
   function renderVelocityChart(timeseries, peak, trendPct) {
