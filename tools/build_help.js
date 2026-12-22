@@ -194,10 +194,13 @@ function buildHelpHome(articles) {
     .search-item:hover { background: #f8fafc; }
     .search-item b { color: var(--h-primary); font-size: 0.95rem; display: block; }
     .search-item span { font-size: 0.8rem; color: var(--h-muted); }
-    .h-wrap { max-width: 1200px; margin: 0 auto 60px; padding: 0 24px; }
+    .h-wrap { width: 100%; max-width: 1240px; margin: 0 auto 60px; padding: 0 24px; box-sizing: border-box; }
     .help-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 24px; margin-top: 32px;
+    }
+    @media (max-width: 720px) {
+      .help-grid { grid-template-columns: 1fr; }
     }
     .help-cat-card {
       background: #ffffff; border: 1.5px solid var(--h-border);
@@ -388,7 +391,7 @@ function buildArticlePages(articles) {
     .nav-link { color: var(--art-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
     .nav-link:hover { color: var(--art-primary); }
     .art-layout {
-      max-width: 1200px; margin: 32px auto 60px; padding: 0 24px;
+      width: 100%; max-width: 1200px; margin: 32px auto 60px; padding: 0 24px; box-sizing: border-box;
       display: grid; grid-template-columns: 280px 1fr; gap: 40px; width: 100%; box-sizing: border-box;
     }
     @media(max-width: 860px) {
@@ -783,7 +786,7 @@ function buildHelpContact() {
     .c-hero h1 { font-size: 2.2rem; font-weight: 800; margin: 0 0 8px; }
     .c-hero p { color: var(--c-muted); margin: 0 auto; max-width: 500px; }
     .c-card {
-      max-width: 640px; margin: 0 auto 60px; background: #ffffff;
+      width: calc(100% - 32px); max-width: 640px; margin: 0 auto 60px; background: #ffffff; box-sizing: border-box;
       border: 1.5px solid var(--c-border); border-radius: 16px; padding: 36px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.03); width: 100%; box-sizing: border-box;
     }
