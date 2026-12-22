@@ -72,7 +72,6 @@ async function run() {
   let createdSlug = null;
   let createdQrId = null;
   let createdBioSlug = null;
-  let createdDomain = null;
 
   console.log('👤 1. Authentication Lifecycle:');
 
@@ -329,43 +328,6 @@ async function run() {
     liveUser.isPro = true;
   }
 
-  createdDomain = `links-${Math.random().toString(36).slice(2, 6)}.brand.com`;
-
-  // Add Domain
-  await itAsync('POST /api/domains adds branded custom domain', async () => {
-    const res = await request(server, '/api/domains', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`
-      },
-      body: JSON.stringify({ domain: createdDomain })
-    });
-    assert.strictEqual(res.status, 200);
-    const data = JSON.parse(res.body);
-    assert.strictEqual(data.success, true);
-  });
-
-  // List Domains
-  await itAsync('GET /api/domains lists domains for authenticated user', async () => {
-    const res = await request(server, '/api/domains', {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    assert.strictEqual(res.status, 200);
-    const data = JSON.parse(res.body);
-    assert.ok(Array.isArray(data.domains));
-  });
-
-  // Delete Domain
-  await itAsync(`DELETE /api/domains/${createdDomain} removes custom domain`, async () => {
-    const res = await request(server, `/api/domains/${createdDomain}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    assert.strictEqual(res.status, 200);
-    const data = JSON.parse(res.body);
-    assert.strictEqual(data.success, true);
-  });
 
   // Analytics Overview
   await itAsync('GET /api/analytics/overview returns aggregate audience metrics', async () => {

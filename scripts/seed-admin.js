@@ -37,14 +37,17 @@ async function seedAdmin() {
       role: 'admin',
       isVerified: true,
       isPro: true,
-      plan: 'Unlimited'
+      // 'Unlimited' is not a plan key, so it resolved to Pro limits; Enterprise is the unlimited plan.
+      plan: 'Enterprise',
+      planExpiresAt: null
     });
     console.log(`Seeded admin account: ${cleanEmail}`);
   } else {
     existing.role = 'admin';
     existing.isVerified = true;
     existing.isPro = true;
-    existing.plan = 'Unlimited';
+    existing.plan = 'Enterprise';
+    existing.planExpiresAt = null;
     if (process.env.RESET_ADMIN_PASSWORD === 'true') {
       existing.password = await bcrypt.hash(adminPassword, 12);
     }

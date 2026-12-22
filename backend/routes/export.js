@@ -13,8 +13,16 @@ function isDbConnected() {
 
 function escapeCsv(val) {
   if (val === null || val === undefined) return '""';
-  const str = String(val).replace(/"/g, '""');
-  return `"${str}"`;
+  let str = String(val);
+  // A cell starting with = + - @ (or tab/CR) runs as a formula in Excel/Sheets. Titles, tags and
+  // referrers are attacker-controlled, so neutralise them with a leading apostrophe.
+  if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function shortBaseUrl(req) {
+  if (process.env.PUBLIC_SHORT_BASE_URL) return process.env.PUBLIC_SHORT_BASE_URL.replace(/\/+$/, '');
+  return `${req.protocol || 'https'}://${req.get('host') || 'localhost'}`;
 }
 
 // 1. Export Links as CSV
@@ -27,27 +35,28 @@ router.get('/api/export/links.csv', authMiddleware, async (req, res) => {
     const userEmail = req.user.email.toLowerCase().trim();
     const dateStr = new Date().toISOString().split('T')[0];
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hea-links-${dateStr}.csv"`);
-
-    // CSV Header row
-    res.write('Slug,Destination URL,Short URL,Title,Tag,Total Clicks,Created At,Active\r\n');
-
     let links = [];
     if (isDbConnected()) {
       links = await Link.find({ ownerEmail: userEmail }).sort({ createdAt: -1 }).lean();
     } else {
       links = (memStore.links || []).filter((l) => (l.ownerEmail || '').toLowerCase() === userEmail);
     }
+    const base = shortBaseUrl(req);
+
+    // Headers only after the query: a DB error must still be able to answer with a JSON 500.
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hea-links-${dateStr}.csv"`);
+    res.write('Slug,Destination URL,Short URL,Title,Tag,Total Clicks,Human Clicks,Created At,Active\r\n');
 
     for (const l of links) {
       const row = [
         escapeCsv(l.slug),
         escapeCsv(l.dest),
-        escapeCsv(`https://hea.link/${l.slug}`),
+        escapeCsv(`${base}/${l.slug}`),
         escapeCsv(l.title || ''),
         escapeCsv(l.tag || ''),
         l.totalClicks || 0,
+        l.humanClicks || 0,
         escapeCsv(l.createdAt ? new Date(l.createdAt).toISOString() : ''),
         l.isActive !== false ? 'true' : 'false'
       ].join(',');
@@ -56,6 +65,7 @@ router.get('/api/export/links.csv', authMiddleware, async (req, res) => {
 
     return res.end();
   } catch (err) {
+    if (res.headersSent) return res.end();
     if (err.name === 'PlanError') {
       return res.status(err.statusCode || 403).json({
         ok: false,
@@ -64,7 +74,7 @@ router.get('/api/export/links.csv', authMiddleware, async (req, res) => {
         meta: err.meta
       });
     }
-    return res.status(500).json({ error: 'Failed to export links: ' + err.message });
+    return res.status(500).json({ error: 'Failed to export links' });
   }
 });
 
@@ -78,15 +88,16 @@ router.get('/api/export/links.json', authMiddleware, async (req, res) => {
     const userEmail = req.user.email.toLowerCase().trim();
     const dateStr = new Date().toISOString().split('T')[0];
 
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hea-links-${dateStr}.json"`);
-
     let links = [];
     if (isDbConnected()) {
       links = await Link.find({ ownerEmail: userEmail }).sort({ createdAt: -1 }).lean();
     } else {
       links = (memStore.links || []).filter((l) => (l.ownerEmail || '').toLowerCase() === userEmail);
     }
+    const base = shortBaseUrl(req);
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hea-links-${dateStr}.json"`);
 
     return res.json({
       exportedAt: new Date().toISOString(),
@@ -94,15 +105,17 @@ router.get('/api/export/links.json', authMiddleware, async (req, res) => {
       links: links.map((l) => ({
         slug: l.slug,
         dest: l.dest,
-        shortUrl: `https://hea.link/${l.slug}`,
+        shortUrl: `${base}/${l.slug}`,
         title: l.title,
         tag: l.tag,
         totalClicks: l.totalClicks || 0,
+        humanClicks: l.humanClicks || 0,
         createdAt: l.createdAt,
         isActive: l.isActive !== false
       }))
     });
   } catch (err) {
+    if (res.headersSent) return res.end();
     if (err.name === 'PlanError') {
       return res.status(err.statusCode || 403).json({
         ok: false,
@@ -111,7 +124,7 @@ router.get('/api/export/links.json', authMiddleware, async (req, res) => {
         meta: err.meta
       });
     }
-    return res.status(500).json({ error: 'Failed to export links: ' + err.message });
+    return res.status(500).json({ error: 'Failed to export links' });
   }
 });
 
@@ -125,18 +138,16 @@ router.get('/api/export/clicks.csv', authMiddleware, async (req, res) => {
     const userEmail = req.user.email.toLowerCase().trim();
     const dateStr = new Date().toISOString().split('T')[0];
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hea-clicks-${dateStr}.csv"`);
-
-    // CSV Header row
-    res.write('Timestamp,Slug,Country,City,Device,Browser,OS,Referrer,Is Bot,Is QR\r\n');
-
     let clicks = [];
     if (isDbConnected()) {
       clicks = await Click.find({ ownerEmail: userEmail }).sort({ timestamp: -1 }).limit(10000).lean();
     } else {
       clicks = (memStore.clicks || []).filter((c) => (c.ownerEmail || '').toLowerCase() === userEmail).slice(0, 5000);
     }
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hea-clicks-${dateStr}.csv"`);
+    res.write('Timestamp,Slug,Country,City,Device,Browser,OS,Referrer,Is Bot,Is QR\r\n');
 
     for (const c of clicks) {
       const row = [
@@ -156,6 +167,7 @@ router.get('/api/export/clicks.csv', authMiddleware, async (req, res) => {
 
     return res.end();
   } catch (err) {
+    if (res.headersSent) return res.end();
     if (err.name === 'PlanError') {
       return res.status(err.statusCode || 403).json({
         ok: false,
@@ -164,7 +176,7 @@ router.get('/api/export/clicks.csv', authMiddleware, async (req, res) => {
         meta: err.meta
       });
     }
-    return res.status(500).json({ error: 'Failed to export clicks: ' + err.message });
+    return res.status(500).json({ error: 'Failed to export clicks' });
   }
 });
 
@@ -178,15 +190,15 @@ router.get('/api/export/clicks.json', authMiddleware, async (req, res) => {
     const userEmail = req.user.email.toLowerCase().trim();
     const dateStr = new Date().toISOString().split('T')[0];
 
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="hea-clicks-${dateStr}.json"`);
-
     let clicks = [];
     if (isDbConnected()) {
       clicks = await Click.find({ ownerEmail: userEmail }).sort({ timestamp: -1 }).limit(10000).lean();
     } else {
       clicks = (memStore.clicks || []).filter((c) => (c.ownerEmail || '').toLowerCase() === userEmail).slice(0, 5000);
     }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="hea-clicks-${dateStr}.json"`);
 
     return res.json({
       exportedAt: new Date().toISOString(),
@@ -205,6 +217,7 @@ router.get('/api/export/clicks.json', authMiddleware, async (req, res) => {
       }))
     });
   } catch (err) {
+    if (res.headersSent) return res.end();
     if (err.name === 'PlanError') {
       return res.status(err.statusCode || 403).json({
         ok: false,
@@ -213,7 +226,7 @@ router.get('/api/export/clicks.json', authMiddleware, async (req, res) => {
         meta: err.meta
       });
     }
-    return res.status(500).json({ error: 'Failed to export clicks: ' + err.message });
+    return res.status(500).json({ error: 'Failed to export clicks' });
   }
 });
 

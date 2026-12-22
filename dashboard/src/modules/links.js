@@ -1,6 +1,6 @@
 import {
   $, $$, state, cleanSafeStr, generateShortSlug, fetchOnlineShortUrl, normalizeLinkItem,
-  getStoredLinks, getAuthToken, deleteLink, syncLinksFromServer, toast, copy, openWhatModal
+  getStoredLinks, getAuthToken, deleteLink, syncLinksFromServer, toast, copy, openWhatModal, escapeHtml, safeHref, withScheme
 } from './state.js';
 import { navigate } from './router.js';
 
@@ -25,7 +25,7 @@ export function renderCreateLink(container) {
 
         <h2 style="font-size:24px;font-weight:800;color:#0070f3;margin:0;">Create a new link</h2>
 
-        <a href="#" style="color:#38bdf8;font-size:13px;font-weight:600;text-decoration:none;" onclick="alert('Bulk upload is available on the Pro plan')">Bulk upload <i class="hi hi-upload" aria-hidden="true"></i></a>
+        <a href="#" style="color:#38bdf8;font-size:13px;font-weight:600;text-decoration:none;" onclick="event.preventDefault(); window.appShell.toast('Bulk upload is available on the Pro plan'); if (typeof window.openCheckoutModal === 'function') window.openCheckoutModal('pro');">Bulk upload <i class="hi hi-upload" aria-hidden="true"></i></a>
 
       </div>
 
@@ -181,7 +181,7 @@ export function renderCreateLink(container) {
   };
 
   $('#btnSubmitNewLink').onclick = async () => {
-    const dest = $('#newDestUrl').value.trim();
+    const dest = withScheme($('#newDestUrl').value);
     if (!dest) {
       alert('Please enter a destination URL');
       return;
@@ -234,7 +234,7 @@ export function renderCreateLink(container) {
         },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ error: 'Server error (' + res.status + '). Please try again.' }));
       if (!res.ok) {
         if (btn) {
           btn.disabled = false;
@@ -302,7 +302,7 @@ export async function createLinkDirect(dest, customSlug, domain, options = {}) {
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({ error: 'Server error (' + res.status + '). Please try again.' }));
     if (!res.ok || !data.link) {
       window.appShell.toast(data.error || 'Failed to create link');
       promptUpgradeIfPlanLimit(data);
@@ -412,14 +412,14 @@ export function renderLinks(container) {
         <div class="qr-card-item">
           <div style="flex:1;min-width:0;overflow:hidden;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
-              <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);">${l.tag || 'Website'}</span>
-              <span style="font-size:12px;color:#64748b;">${l.createdAt || 'Recent'}</span>
+              <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);">${escapeHtml(l.tag || 'Website')}</span>
+              <span style="font-size:12px;color:#64748b;">${escapeHtml(l.createdAt || 'Recent')}</span>
             </div>
-            <h4 style="margin:0 0 4px;font-size:16px;color:#0070f3 !important;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${l.title || 'Untitled Link'}</h4>
+            <h4 style="margin:0 0 4px;font-size:16px;color:#0070f3 !important;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">${escapeHtml(l.title || 'Untitled Link')}</h4>
             <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;">
-              <a href="${shortUrl}" target="_blank" rel="noopener" style="color:#0070f3;font-weight:700;font-size:14px;text-decoration:none;" title="Click to open short link">${shortDisplay} ↗</a>
+              <a href="${safeHref(shortUrl)}" target="_blank" rel="noopener" style="color:#0070f3;font-weight:700;font-size:14px;text-decoration:none;" title="Click to open short link">${escapeHtml(shortDisplay)} ↗</a>
             </div>
-            ${l.dest ? `<div style="font-size:13px;color:#64748b;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;" title="${l.dest}">↳ <a href="${l.dest}" target="_blank" rel="noopener" style="color:#64748b;text-decoration:none;">${l.dest}</a></div>` : ''}
+            ${l.dest ? `<div style="font-size:13px;color:#64748b;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;" title="${escapeHtml(l.dest)}">↳ <a href="${safeHref(l.dest)}" target="_blank" rel="noopener" style="color:#64748b;text-decoration:none;">${escapeHtml(l.dest)}</a></div>` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
             <span style="display:none !important;">${typeof l.clicks === 'number' ? l.clicks : (Array.isArray(l.clicks) ? l.clicks.length : 0)} clicks</span>

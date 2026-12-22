@@ -21,8 +21,9 @@ async function runVisitNotificationTest() {
 
   // Every type the routes send must pass the schema enum (MongoDB rejected several before).
   for (const type of ['link.click', 'qr.scan', 'bio.view', 'system', 'link_milestone', 'payment_success', 'domain_verified', 'domain_failed']) {
-    const err = new Notification({ ownerEmail: 'a@b.co', type, title: 't' }).validateSync();
-    assert.ok(!err || !err.errors.type, `type ${type} must be allowed by the Notification schema`);
+    // No userId: most senders only know the owner's email.
+    const err = new Notification({ ownerEmail: 'a@b.co', type, title: 't', body: 'b', refId: 'r' }).validateSync();
+    assert.ok(!err, `a ${type} notification must save in MongoDB: ${err && err.message}`);
   }
   console.log('  ✅ PASS: Notification schema accepts every type the app sends');
 

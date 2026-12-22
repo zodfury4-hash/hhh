@@ -17,6 +17,8 @@ export function renderActiveView() {
   return navigate(state.activeTab || 'home');
 }
 
+let lastNav = { tab: '', at: 0 };
+
 export function navigate(tab, param) {
 
   // Save any unsaved Bio Page edits before leaving the editor
@@ -57,6 +59,10 @@ export function navigate(tab, param) {
   if (!tab) tab = 'home';
 
   if (tab === 'dashboard' || tab === 'app') tab = 'home';
+
+  // Click handlers set location.hash *and* call navigate(); remember this render so the
+  // hashchange that follows does not render the view a second time (and drop `param`).
+  lastNav = { tab, at: Date.now() };
 
   state.activeTab = tab;
 
@@ -643,6 +649,8 @@ export function init() {
       if (as) as.hidden = false;
 
       const tab = (raw === 'dashboard' || raw === 'app') ? 'home' : raw;
+
+      if (lastNav.tab === tab && Date.now() - lastNav.at < 1000) return;
 
       navigate(tab);
 

@@ -15,7 +15,26 @@ const { authMiddleware } = require('../middleware/auth');
 const { requireWorkspace } = require('../middleware/requireWorkspace');
 const { requirePermission } = require('../middleware/rbac');
 const { recordAuditLog } = require('../services/auditService');
-const { getEntitlements, assertWithinLimit } = require('../config/plans');
+const { getEntitlements, assertWithinLimit, resolvePlanKey } = require('../config/plans');
+
+/**
+ * A workspace's limits follow its OWNER's current plan. The planKey/seatLimit stored on the
+ * workspace were written once at creation and never changed, so upgrades (more seats, audit
+ * logs, SSO) never unlocked and expired plans never locked again.
+ */
+async function ownerEntitlements(ws) {
+  const ownerEmail = String((ws && ws.ownerEmail) || '').toLowerCase().trim();
+  let owner = null;
+  if (ownerEmail) {
+    owner = isDbConnected()
+      ? await User.findOne({ email: ownerEmail }, 'plan isPro role planExpiresAt').lean()
+      : (memStore.users || []).find((u) => u.email === ownerEmail) || null;
+  }
+  const ent = getEntitlements(owner || ws);
+  if (owner && owner.role === 'admin') return { ...ent, seats: -1, auditLogs: true, sso: true };
+  return ent;
+}
+const seatLimitOf = (ent) => (ent.seats === -1 ? Infinity : ent.seats || 1);
 const mailer = require('../utils/mailer');
 
 if (!memStore.workspaces) memStore.workspaces = [];
@@ -137,7 +156,7 @@ router.post('/api/workspaces', authMiddleware, async (req, res, next) => {
         slug: finalSlug,
         ownerId: userId,
         ownerEmail: email,
-        planKey: req.user.plan || (req.user.isPro ? 'pro' : 'free'),
+        planKey: resolvePlanKey(req.user.plan) || (req.user.isPro ? 'pro' : 'free'),
         seatLimit: entitlements.seats || 1
       });
       await workspace.save();
@@ -157,7 +176,7 @@ router.post('/api/workspaces', authMiddleware, async (req, res, next) => {
         slug: finalSlug,
         ownerId: userId,
         ownerEmail: email,
-        planKey: req.user.plan || (req.user.isPro ? 'pro' : 'free'),
+        planKey: resolvePlanKey(req.user.plan) || (req.user.isPro ? 'pro' : 'free'),
         seatLimit: entitlements.seats || 1,
         settings: { requireSso: false, allowedEmailDomains: [] },
         createdAt: new Date(),
@@ -227,7 +246,7 @@ router.patch(
       if (settings && typeof settings === 'object') {
         if (typeof settings.requireSso === 'boolean') {
           // SSO can only be enforced on Enterprise
-          const entitlements = getEntitlements(ws);
+          const entitlements = await ownerEntitlements(ws);
           if (settings.requireSso && !entitlements.sso) {
             return res.status(403).json({
               ok: false,
@@ -354,9 +373,9 @@ router.get(
         }
       }
 
-      const entitlements = getEntitlements(req.workspace);
+      const entitlements = await ownerEntitlements(req.workspace);
       const activeMembersCount = members.filter((m) => m.status === 'active').length;
-      const seatLimit = req.workspace.seatLimit || entitlements.seats || 1;
+      const seatLimit = seatLimitOf(entitlements);
 
       return res.json({
         ok: true,
@@ -364,8 +383,8 @@ router.get(
         pendingInvites,
         seatUsage: {
           used: activeMembersCount,
-          limit: seatLimit,
-          remaining: Math.max(0, seatLimit - activeMembersCount)
+          limit: seatLimit === Infinity ? -1 : seatLimit,
+          remaining: seatLimit === Infinity ? -1 : Math.max(0, seatLimit - activeMembersCount)
         }
       });
     } catch (err) {
@@ -416,10 +435,8 @@ router.post(
         activeCount = memStore.memberships.filter((m) => String(m.workspaceId) === String(wsId) && m.status === 'active').length;
       }
 
-      const entitlements = getEntitlements(ws);
-      const seatLimit = ws.seatLimit || entitlements.seats || 1;
-
-      assertWithinLimit({ ...entitlements, seats: seatLimit }, 'seats', activeCount);
+      const entitlements = await ownerEntitlements(ws);
+      assertWithinLimit(entitlements, 'seats', activeCount);
 
       // Check if user is already an active member
       let existingMember = null;
@@ -573,9 +590,9 @@ router.post('/api/invites/accept', authMiddleware, async (req, res, next) => {
       activeMembersCount = memStore.memberships.filter((m) => String(m.workspaceId) === String(wsId) && m.status === 'active').length;
     }
 
-    const entitlements = getEntitlements(ws);
-    const seatLimit = ws.seatLimit || entitlements.seats || 1;
-    assertWithinLimit({ ...entitlements, seats: seatLimit }, 'seats', activeMembersCount);
+    const entitlements = await ownerEntitlements(ws);
+    const seatLimit = seatLimitOf(entitlements);
+    assertWithinLimit(entitlements, 'seats', activeMembersCount);
 
     const userId = req.user._id || req.user.id || email;
 
@@ -591,13 +608,13 @@ router.post('/api/invites/accept', authMiddleware, async (req, res, next) => {
       // Seat-limit race: two invites accepted at the same moment both passed the count above.
       // Re-count after the write and undo this seat if the workspace is now over its limit.
       const activeAfter = await Membership.countDocuments({ workspaceId: wsId, status: 'active' });
-      if (seatLimit > 0 && activeAfter > seatLimit && !(previous && previous.status === 'active')) {
+      if (activeAfter > seatLimit && !(previous && previous.status === 'active')) {
         if (previous) {
           await Membership.updateOne({ _id: previous._id }, { $set: { status: previous.status, role: previous.role } });
         } else {
           await Membership.deleteOne({ _id: membership._id });
         }
-        assertWithinLimit({ ...entitlements, seats: seatLimit }, 'seats', seatLimit);
+        assertWithinLimit(entitlements, 'seats', seatLimit);
       }
 
       invite.acceptedAt = new Date();
@@ -734,11 +751,28 @@ router.patch(
         });
       }
 
+      // The owner's own role/status is changed only through transfer-ownership; demoting or
+      // suspending the owner here left the workspace with no owner at all.
+      if (targetMem.role === 'owner' && ((role && role !== 'owner') || status === 'suspended')) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Transfer ownership first; the workspace owner cannot be demoted or suspended.',
+          code: 'OWNER_IMMUTABLE'
+        });
+      }
+
       if (role && ['admin', 'editor', 'viewer'].includes(role)) {
         targetMem.role = role;
       }
 
       if (status && ['active', 'suspended'].includes(status)) {
+        // Re-activating a suspended member takes a seat, so the seat limit applies.
+        if (status === 'active' && targetMem.status !== 'active') {
+          const activeNow = isDbConnected()
+            ? await Membership.countDocuments({ workspaceId: wsId, status: 'active' })
+            : memStore.memberships.filter((m) => String(m.workspaceId) === String(wsId) && m.status === 'active').length;
+          assertWithinLimit(await ownerEntitlements(ws), 'seats', activeNow);
+        }
         targetMem.status = status;
       }
 
@@ -856,6 +890,9 @@ router.post(
       }
 
       const cleanNewEmail = newOwnerEmail.toLowerCase().trim();
+      if (cleanNewEmail === String(req.user.email || '').toLowerCase().trim()) {
+        return res.status(400).json({ ok: false, error: 'You already own this workspace.', code: 'SAME_OWNER' });
+      }
       const ws = req.workspace;
       const wsId = ws._id || ws.id;
 
@@ -924,13 +961,13 @@ router.get(
       const wsId = ws._id || ws.id;
 
       // Plan check: Audit logs require Business, Agency, or Enterprise
-      const entitlements = getEntitlements(ws);
+      const entitlements = await ownerEntitlements(ws);
       assertWithinLimit(entitlements, 'auditLogs');
 
       const format = req.query.format === 'csv' ? 'csv' : 'json';
       const actionFilter = req.query.action ? String(req.query.action).trim() : null;
-      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit || '50', 10)));
-      const page = Math.max(1, parseInt(req.query.page || '1', 10));
+      const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
 
       let logs = [];
       let total = 0;

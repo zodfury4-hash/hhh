@@ -209,7 +209,7 @@ async function runCoreFlowsTest() {
     // 6. Route List from Phase 1
     // -------------------------------------------------------------
     console.log('\n  🔹 6. Verifying Phase 1 Route List & Non-405 Methods...');
-    const pagesToCheck = ['/pricing', '/integrations', '/developers'];
+    const pagesToCheck = ['/pricing'];
     for (const p of pagesToCheck) {
       const pRes = await fetch(`${baseUrl}${p}`);
       assert.strictEqual(pRes.status, 200, `${p} must return 200`);

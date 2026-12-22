@@ -3,7 +3,8 @@
 const Link = require('../models/Link');
 const memStore = require('../utils/memStore');
 const { dbOrMemory, isMemStoreAllowed, createDbUnavailableError } = require('../middleware/dbCheck');
-const { RESERVED_SLUGS } = require('../middleware/validation');
+const { RESERVED_SLUGS, isValidDestinationUrl } = require('../middleware/validation');
+const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const { inspectUrlSecurity } = require('../services/abuse-service');
 const { generateCryptoSlug } = require('../utils/slugGenerator');
 
@@ -167,11 +168,25 @@ async function shortenOnlineHandler(req, res) {
  */
 async function shortenLegacyHandler(req, res) {
   try {
-    const { url, slug, tag } = req.body;
-    if (!url) return res.status(400).json({ error: 'Destination URL is required' });
+    const { url, slug, tag } = req.body || {};
+    if (!url || typeof url !== 'string') return res.status(400).json({ error: 'Destination URL is required' });
+    if (slug !== undefined && slug !== null && slug !== '' && (typeof slug !== 'string' || !/^[a-zA-Z0-9_-]{2,60}$/.test(slug.trim()))) {
+      return res.status(400).json({ error: 'Back-half must be 2-60 letters, numbers, "-" or "_".', code: 'INVALID_SLUG' });
+    }
+    if (tag !== undefined && typeof tag !== 'string') return res.status(400).json({ error: 'Invalid tag' });
 
     let dest = url.trim();
     if (!/^https?:\/\//i.test(dest)) dest = 'https://' + dest;
+    if (!isValidDestinationUrl(dest)) return res.status(400).json({ error: 'Invalid destination URL' });
+
+    // Signed-in users create links they own, so the plan's link limit applies here too.
+    if (req.user && req.user.email && !(req.user.role === 'admin' || req.user.isAdmin)) {
+      const email = String(req.user.email).toLowerCase().trim();
+      let count = 0;
+      if (dbOrMemory()) count = await Link.countDocuments({ ownerEmail: email });
+      else count = memStore.links.filter((l) => l.ownerEmail === email).length;
+      assertWithinLimit(getEntitlements(req.user), 'links', count);
+    }
 
     const securityCheck = await inspectUrlSecurity(dest);
     if (!securityCheck.safe) {
@@ -183,7 +198,7 @@ async function shortenLegacyHandler(req, res) {
       return res.status(400).json({ error: 'This slug is reserved. Please pick another back-half.' });
     }
 
-    const ownerEmail = req.user && req.user.email ? req.user.email : 'guest';
+    const ownerEmail = req.user && req.user.email ? String(req.user.email).toLowerCase().trim() : 'guest';
 
     const host = req.get('host') || 'localhost:3000';
     const proto = req.protocol || 'http';

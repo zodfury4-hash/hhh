@@ -52,9 +52,11 @@ async function createNotification({ ownerEmail, userId, workspaceId, type, title
     workspaceId: workspaceId || null,
     type: type || 'system',
     title: String(title || 'Notification'),
-    body: String(body || ''),
+    body: String(body || title || 'Notification'),
     link: String(link || ''),
-    refId: String(refId || ''),
+    // The (ownerEmail, type, refId) index is unique, so an empty refId would let only one such
+    // notification exist per type; give every notification without a refId its own id.
+    refId: String(refId || `auto_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`),
     readAt: null,
     createdAt: new Date()
   };

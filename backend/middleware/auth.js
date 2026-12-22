@@ -147,6 +147,11 @@ function authMiddleware(req, res, next) {
           'tokenVersion status plan isPro role planExpiresAt'
         ).lean();
         if (!dbUser) return revoked('SESSION_REVOKED', 'Account no longer exists. Please log in again.');
+        // A token belongs to one account: after an email change, an old token must not
+        // authenticate as a different account that later registered the old address.
+        if (decoded.id && String(dbUser._id) !== String(decoded.id)) {
+          return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
+        }
         if ((dbUser.tokenVersion || 0) > decoded.tokenVersion) {
           return revoked('SESSION_REVOKED', 'Session revoked. Please log in again.');
         }
@@ -176,21 +181,35 @@ function authMiddleware(req, res, next) {
   });
 }
 
+/**
+ * Signed-in when a valid session is sent, guest otherwise. Runs the full authMiddleware checks
+ * (revoked tokens, signed-out devices, live plan); before, a logged-out token still acted as its user.
+ */
 function optionalAuth(req, res, next) {
   const authHeader = req.headers.authorization;
   const cookies = parseCookies(req);
-  const token =
-    authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : cookies.hea_token || null;
+  if (!(authHeader && authHeader.startsWith('Bearer ')) && !cookies.hea_token) return next();
 
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET);
-      if (!decoded.typ || decoded.typ === 'session') req.user = decoded;
-    } catch (_e) {
-      // Optional auth failure is safely ignored
-    }
-  }
-  next();
+  let settled = false;
+  const asGuest = () => {
+    if (settled) return;
+    settled = true;
+    delete req.user;
+    next();
+  };
+  const fakeRes = {
+    status() {
+      return { json: asGuest, send: asGuest, end: asGuest };
+    },
+    json: asGuest,
+    send: asGuest
+  };
+  authMiddleware(req, fakeRes, (err) => {
+    if (settled) return;
+    settled = true;
+    if (err) delete req.user;
+    next();
+  });
 }
 
 function requireAdmin(req, res, next) {

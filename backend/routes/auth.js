@@ -195,6 +195,12 @@ router.post('/api/auth/register', authLimiter, validate(registerSchema), async (
         return res.status(400).json({ error: 'An account with this email address already exists. Please log in.' });
       }
 
+      // An unverified account belongs to nobody yet. Take the password of THIS registration and
+      // sign out earlier sessions: before, the first (unverified) registrant's password was kept,
+      // so an attacker could pre-register a victim's email and log in after the victim verified it.
+      existingUser.password = await bcrypt.hash(password, await bcrypt.genSalt(10));
+      existingUser.tokenVersion = (existingUser.tokenVersion || 0) + 1;
+
       if (process.env.NODE_ENV === 'production' && !isEmailServiceConfigured()) {
         if (process.env.ALLOW_IN_MEMORY_FALLBACK === 'true' || isMemStoreAllowed()) {
           existingUser.isVerified = true;
@@ -754,6 +760,11 @@ router.post('/api/auth/login/2fa', authLimiter, otpLimiter, async (req, res) => 
       return res.status(401).json({ error: 'Your sign-in attempt expired. Please log in again.', code: 'CHALLENGE_EXPIRED' });
     }
 
+    // Per-account lockout: failures were recorded but never checked, so TOTP codes could be
+    // brute-forced from many IPs.
+    const lockError = checkOtpRateLimit(user.email, req.ip);
+    if (lockError) return res.status(429).json({ error: lockError, code: 'TOO_MANY_ATTEMPTS' });
+
     const kind = await verifySecondFactor(user, code);
     if (!kind) {
       recordOtpFailure(user.email, req.ip);
@@ -938,6 +949,17 @@ router.post('/api/auth/google', authLimiter, async (req, res) => {
 
     let verified = null;
     if (accessToken) {
+      // userinfo accepts an access token issued to ANY Google OAuth app, so on its own it let a
+      // token phished by another app log in as that Google user. Require it to be ours.
+      const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(String(accessToken))}`);
+      const info = infoRes.ok ? await infoRes.json().catch(() => ({})) : {};
+      const ourClient = config.google.clientId;
+      if (!infoRes.ok || !ourClient || (info.aud !== ourClient && info.azp !== ourClient)) {
+        return res.status(401).json({
+          error: 'Invalid or expired Google access token.',
+          code: 'INVALID_GOOGLE_TOKEN'
+        });
+      }
       const gRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` }
       });
@@ -1000,7 +1022,11 @@ router.post('/api/auth/google', authLimiter, async (req, res) => {
           changed = true;
         }
         if (!user.isVerified) {
+          // Nobody proved this email before: drop the password whoever registered it chose, so a
+          // pre-registered account cannot be taken over once the real owner signs in.
           user.isVerified = true;
+          user.password = null;
+          user.tokenVersion = (user.tokenVersion || 0) + 1;
           changed = true;
         }
         if (!user.avatar && verified.avatar) {
@@ -1121,7 +1147,11 @@ router.post('/api/auth/apple', authLimiter, async (req, res) => {
           changed = true;
         }
         if (!user.isVerified) {
+          // Nobody proved this email before: drop the password whoever registered it chose, so a
+          // pre-registered account cannot be taken over once the real owner signs in.
           user.isVerified = true;
+          user.password = null;
+          user.tokenVersion = (user.tokenVersion || 0) + 1;
           changed = true;
         }
         if (suppliedName && (!user.name || user.name === 'John')) {

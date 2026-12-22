@@ -82,9 +82,21 @@ function getCookie(req, name) {
  * @param {import('express').Response} res
  * @param {string} slug
  */
-function setSlugCookie(res, slug) {
+/**
+ * The cookie is bound to the link record and its current passcode, so changing the passcode or
+ * deleting/re-creating the slug invalidates earlier unlocks (before, it was bound to the slug only).
+ */
+function bindingFor(slug, link) {
+  if (!link) return slug;
+  const id = String(link._id || link.id || '');
+  const pw = String(link.passwordHash || link.password || '');
+  const pwTag = crypto.createHash('sha256').update(pw).digest('hex').slice(0, 16);
+  return `${slug}|${id}|${pwTag}`;
+}
+
+function setSlugCookie(res, slug, link) {
   const cookieName = `${COOKIE_PREFIX}${slug}`;
-  const value = createSlugCookieValue(slug);
+  const value = createSlugCookieValue(bindingFor(slug, link));
   const isProd = config.env === 'production';
   const flags = [
     `${cookieName}=${encodeURIComponent(value)}`,
@@ -105,10 +117,10 @@ function setSlugCookie(res, slug) {
  * @param {string} slug
  * @returns {boolean}
  */
-function isSlugAuthorized(req, slug) {
+function isSlugAuthorized(req, slug, link) {
   const cookieName = `${COOKIE_PREFIX}${slug}`;
   const cookieVal = getCookie(req, cookieName);
-  return verifySlugCookieValue(slug, cookieVal);
+  return verifySlugCookieValue(bindingFor(slug, link), cookieVal);
 }
 
 module.exports = {

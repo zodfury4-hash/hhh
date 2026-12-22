@@ -73,7 +73,18 @@ const BLOCKED_DOMAINS = new Set([
 
 function isPrivateOrReservedHost(hostname) {
   if (!hostname) return true;
-  const clean = hostname.toLowerCase().trim();
+  // WHATWG URL keeps IPv6 literals in brackets ("[::1]"); strip them so the checks below apply.
+  let clean = hostname.toLowerCase().trim().replace(/^\[|\]$/g, '');
+  // IPv4-mapped / IPv4-compatible IPv6 (::ffff:169.254.169.254) → check the embedded IPv4 address.
+  const mapped = clean.match(/^(?:::ffff:|::)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) clean = mapped[1];
+  const hexMapped = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (hexMapped) {
+    const hi = parseInt(hexMapped[1], 16);
+    const lo = parseInt(hexMapped[2], 16);
+    clean = `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+  if (clean === '::') return true;
 
   // Exact names
   if (clean === 'localhost' || clean === '127.0.0.1' || clean === '::1' || clean === '0.0.0.0') {
@@ -98,8 +109,9 @@ function isPrivateOrReservedHost(hostname) {
     if (a >= 224) return true; // Multicast & experimental
   }
 
-  // Check IPv6 loopback / local prefixes
-  if (clean.startsWith('fc') || clean.startsWith('fd') || clean.startsWith('fe80:')) {
+  // IPv6 unique-local (fc00::/7) and link-local (fe80::/10) — only for IPv6 literals. Before, every
+  // hostname starting with "fc"/"fd" was refused, e.g. fda.gov, fcc.gov, fcbarcelona.com.
+  if (clean.includes(':') && (/^f[cd][0-9a-f]{0,2}:/.test(clean) || /^fe[89ab][0-9a-f]?:/.test(clean))) {
     return true;
   }
 

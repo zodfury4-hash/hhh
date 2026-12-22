@@ -1,4 +1,4 @@
-import { $, $$, state, getAuthToken, toast } from './state.js';
+import { $, $$, state, getAuthToken, toast, escapeHtml } from './state.js';
 import { navigate } from './router.js';
 
 export async function renderNotifications(container) {
@@ -34,6 +34,11 @@ export async function renderNotifications(container) {
       b.textContent = unreadCount;
       b.style.display = unreadCount > 0 ? '' : 'none';
     });
+    // Filter pills follow every change (mark read, dismiss), not only the first render.
+    const allPill = document.querySelector('.notif-filter-pill[data-filter="all"]');
+    if (allPill) allPill.textContent = `All (${items.length})`;
+    const unreadPill = document.querySelector('.notif-filter-pill[data-filter="unread"]');
+    if (unreadPill) unreadPill.textContent = `Unread (${unreadCount})`;
     const inPageBadge = document.getElementById('notifCountBadge');
     if (inPageBadge) {
       inPageBadge.textContent = unreadCount + ' New';
@@ -66,26 +71,26 @@ export async function renderNotifications(container) {
     }
 
     listContainer.innerHTML = filtered.map(item => `
-      <div class="notif-item-card ${item.unread ? 'unread' : ''}" data-id="${item.id}">
+      <div class="notif-item-card ${item.unread ? 'unread' : ''}" data-id="${escapeHtml(item.id)}">
         <div class="notif-item-icon-box" style="background:${item.iconBg};color:${item.iconColor};">
           ${item.icon}
         </div>
         <div class="notif-item-content">
           <div class="notif-item-header">
             <div style="display:flex;align-items:center;gap:6px;">
-              <h4 class="notif-item-title">${item.title}</h4>
+              <h4 class="notif-item-title">${escapeHtml(item.title)}</h4>
               ${item.unread ? '<span class="notif-unread-dot" title="Unread"></span>' : ''}
             </div>
-            <span class="notif-item-time">${item.time}</span>
+            <span class="notif-item-time">${escapeHtml(item.time)}</span>
           </div>
-          <p class="notif-item-desc">${item.desc}</p>
+          <p class="notif-item-desc">${escapeHtml(item.desc)}</p>
           <div class="notif-item-footer">
             ${item.actionTab ? `
-              <button type="button" class="notif-item-cta-btn" data-tab="${item.actionTab}">
-                ${item.actionLabel}
+              <button type="button" class="notif-item-cta-btn" data-tab="${escapeHtml(item.actionTab)}">
+                ${escapeHtml(item.actionLabel)}
               </button>
             ` : ''}
-            <button type="button" class="notif-dismiss-btn" data-dismiss="${item.id}" title="Remove notification" style="margin-left:auto;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:4px;">
+            <button type="button" class="notif-dismiss-btn" data-dismiss="${escapeHtml(item.id)}" title="Remove notification" style="margin-left:auto;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:4px;">
               ✕ Dismiss
             </button>
           </div>
@@ -162,7 +167,7 @@ export async function renderNotifications(container) {
   const token = getAuthToken();
   if (token) {
     try {
-      const res = await fetch('/api/notifications', {
+      const res = await fetch('/api/notifications?limit=100', {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       if (res.ok) {
@@ -205,10 +210,6 @@ export async function renderNotifications(container) {
   renderList();
   updateBadge();
 
-  const allPill = container.querySelector('.notif-filter-pill[data-filter="all"]');
-  if (allPill) allPill.textContent = `All (${items.length})`;
-  const unreadPill = container.querySelector('.notif-filter-pill[data-filter="unread"]');
-  if (unreadPill) unreadPill.textContent = `Unread (${items.filter(n => n.unread).length})`;
 
   const markAllBtn = document.getElementById('markAllReadBtn');
   if (markAllBtn) {
@@ -216,7 +217,6 @@ export async function renderNotifications(container) {
       items.forEach(n => { n.unread = false; });
       updateBadge();
       renderList();
-      if (unreadPill) unreadPill.textContent = 'Unread (0)';
       toast('All notifications marked as read');
       if (token) {
         try {
@@ -238,8 +238,6 @@ export async function renderNotifications(container) {
         items = [];
         updateBadge();
         renderList();
-        if (allPill) allPill.textContent = 'All (0)';
-        if (unreadPill) unreadPill.textContent = 'Unread (0)';
         toast('All notifications cleared');
         if (token) {
           for (const id of ids) {

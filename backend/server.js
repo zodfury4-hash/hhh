@@ -116,11 +116,16 @@ app.use(
         return callback(null, { origin: true, credentials: true });
       }
     } catch (_e) {}
-    return callback(new Error('CORS request blocked by security policy'));
+    const corsErr = new Error('CORS request blocked by security policy');
+    corsErr.status = 403; // a refused origin is not a server error
+    return callback(corsErr);
   })
 );
 
 // 3. Body Size Limits & Stripe Raw Body verification
+// Bio pages embed avatar/background images as data URLs, which overflow 1 MB easily.
+// Vercel caps request bodies at 4.5 MB, so 4 MB is the most that can actually arrive.
+app.use('/api/bios', express.json({ limit: '4mb' }));
 app.use(
   express.json({
     limit: '1mb',
@@ -289,7 +294,9 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.get('/login', (req, res) => res.redirect('/#login'));
 app.get('/signup', (req, res) => res.redirect('/#signup'));
 app.get('/dashboard', (req, res) => res.redirect('/app.html#dashboard'));
-app.get('/app', (req, res) => res.redirect('/app.html#dashboard'));
+// No fragment in Location: the browser then keeps the one the user asked for (/app#links), and the
+// router falls back to #dashboard itself when there is none.
+app.get('/app', (req, res) => res.redirect('/app.html'));
 app.get('/qr-code', (req, res) => res.redirect('/#qr-codes'));
 app.get('/bio-pages', (req, res) => res.redirect('/#bio-pages'));
 app.get('/analytics', (req, res) => res.redirect('/#analytics'));
@@ -368,7 +375,13 @@ app.use(errorHandler);
 
 // ---------------- SERVER INITIALIZATION & GRACEFUL SHUTDOWN ---------------- //
 let server = null;
-if (require.main === module || require.main?.filename === path.join(projectRoot, 'server.js') || !process.env.VERCEL) {
+// Tests load the app without listening (each suite starts its own server on a free port);
+// before, every suite also bound PORT 3000 and crashed when a dev server was already running.
+if (
+  require.main === module ||
+  require.main?.filename === path.join(projectRoot, 'server.js') ||
+  (!process.env.VERCEL && process.env.NODE_ENV !== 'test')
+) {
   server = app.listen(PORT, () => {
     logger.info(`🚀 HEA Link Full-Stack Server running at: http://localhost:${PORT}`);
     logger.info(`🌐 Public Landing Page: http://localhost:${PORT}#home`);

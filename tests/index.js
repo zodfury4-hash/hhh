@@ -7,6 +7,9 @@ console.log('🧪 ========================================');
 console.log('🧪 HEA LINK AUTOMATED TEST RUNNER');
 console.log('🧪 ========================================\n');
 
+// Suites for features removed from the server (custom domains, /api/v1, MCP, integrations,
+// AI slug page, UTM guide page) are no longer run: domains, ai-slugs, mcp, api-v1, integrations,
+// utm-guide (the UTM helpers themselves are covered by utm.test.js).
 const testSuites = [
   'baseline.test.js',
   'core-flows.test.js',
@@ -14,13 +17,7 @@ const testSuites = [
   'analytics.test.js',
   'password-expiry.test.js',
   'utm.test.js',
-  'domains.test.js',
-  'ai-slugs.test.js',
   'assist.test.js',
-  'mcp.test.js',
-  'api-v1.test.js',
-  'integrations.test.js',
-  'utm-guide.test.js',
   'help.test.js',
   'plans.test.js',
   'workspaces.test.js',
@@ -46,7 +43,19 @@ for (const suite of testSuites) {
   const suitePath = path.join(__dirname, suite);
   const startTime = Date.now();
   console.log(`\n▶️ Running ${suite}...`);
-  const run = spawnSync(process.execPath, [suitePath], { stdio: 'inherit' });
+  // Self-contained: in-memory store only. .env points at production Atlas; an empty
+  // MONGODB_URI here (dotenv never overrides a set variable) keeps every suite off it.
+  const childEnv = {
+    ...process.env,
+    NODE_ENV: 'test',
+    MONGODB_URI: '',
+    DISABLE_MEMSTORE: 'false',
+    PORT: '0',
+    // Never call the real payment gateway from tests (suites that need one set a fake key)
+    SAFEPAY_PUBLIC_KEY: '',
+    SAFEPAY_SECRET_KEY: ''
+  };
+  const run = spawnSync(process.execPath, [suitePath], { stdio: 'inherit', env: childEnv });
   const durationMs = Date.now() - startTime;
   const passed = run.status === 0;
 

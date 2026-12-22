@@ -1,3 +1,4 @@
+process.env.NODE_ENV = 'test';
 const assert = require('assert');
 
 // Test suite for formatNumber & formatTrend helper

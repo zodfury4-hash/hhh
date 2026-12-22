@@ -7,6 +7,7 @@ const { isDbConnected, isMemStoreAllowed, createDbUnavailableError, waitForDb } 
 const { authMiddleware } = require('../middleware/auth');
 const { runInBackground } = require('../utils/background');
 const { notifyVisit } = require('../services/notificationService');
+const { parseUserAgent } = require('../services/telemetry-service');
 const { validate, bioPageSchema, RESERVED_SLUGS } = require('../middleware/validation');
 const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const bio = require('../utils/bioPage');
@@ -436,7 +437,7 @@ router.get('/m/:slug/b/:blockId', async (req, res) => {
     const target = bio.resolveBlockTarget(publishedContent(page), blockId, req.query.i);
     if (!target) return res.redirect(302, `/m/${encodeURIComponent(slug)}`);
 
-    runInBackground(async () => {
+    if (!parseUserAgent(req.headers['user-agent'] || '').isBot) runInBackground(async () => {
       if (isDbConnected()) {
         await BioPage.updateOne({ slug }, { $inc: { engagements: 1, [`blockClicks.${blockId}`]: 1 } });
       } else if (isMemStoreAllowed()) {
@@ -476,7 +477,9 @@ router.get(['/m/:slug', '/bio/:slug'], async (req, res) => {
       return res.status(404).send(notPublishedHtml());
     }
 
-    runInBackground(async () => {
+    // Link-preview crawlers (WhatsApp, Slack, Facebook...) are not visitors: no view, no notification.
+    const isBotView = parseUserAgent(req.headers['user-agent'] || '').isBot;
+    if (!isBotView) runInBackground(async () => {
       if (isDbConnected()) {
         await BioPage.updateOne({ slug }, { $inc: { views: 1 } });
       } else if (isMemStoreAllowed()) {

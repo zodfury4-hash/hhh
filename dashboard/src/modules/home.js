@@ -1,7 +1,7 @@
 import {
   $, $$, state, cleanSafeStr, generateShortSlug, fetchOnlineShortUrl, normalizeLinkItem,
   getStoredLinks, getAuthToken, handleUnauthorizedSession, syncLinksFromServer,
-  toast, copy, formatNumber, formatWithCommas, formatTrend, openWhatModal
+  toast, copy, formatNumber, formatWithCommas, formatTrend, openWhatModal, withScheme
 } from './state.js';
 import { navigate } from './router.js';
 import { createLinkDirect } from './links.js';
@@ -824,10 +824,19 @@ export function renderHome(container) {
       closeMenu();
       setCalendarOffset(target, v > localKey(new Date()) ? null : v);
     });
-    document.addEventListener('click', (e) => {
-      if (menu && !menu.hidden && !e.target.closest('.cal-filter-wrap')) closeMenu();
-    });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+    // Document-level listeners outlive this view: replace the previous render's pair instead of
+    // stacking a new one every time the Home page is opened.
+    if (window.__heaCalDocHandlers) {
+      document.removeEventListener('click', window.__heaCalDocHandlers.click);
+      document.removeEventListener('keydown', window.__heaCalDocHandlers.key);
+    }
+    const onDocClick = (e) => {
+      if (menu && menu.isConnected && !menu.hidden && !e.target.closest('.cal-filter-wrap')) closeMenu();
+    };
+    const onDocKey = (e) => { if (e.key === 'Escape' && menu && menu.isConnected) closeMenu(); };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onDocKey);
+    window.__heaCalDocHandlers = { click: onDocClick, key: onDocKey };
   }
 
   // Called on every summary refresh; only the live week is refreshed in the background.
@@ -1081,9 +1090,12 @@ export function renderHome(container) {
   loadDashboardSummary(currentRange);
 
   // Live Activity 20-second background polling (no loader, numbers update in place)
+  // One timer only: re-opening Home used to stack a new interval each time, and the old check
+  // (container still in the DOM) never failed because the main pane is reused by every view.
+  if (window.__heaLivePollTimer) clearInterval(window.__heaLivePollTimer);
   window.__heaLivePollTimer = setInterval(() => {
-    if (document.body.contains(container)) {
-      loadDashboardSummary(currentRange);
+    if (document.getElementById('homeShortenForm')) {
+      if (!document.hidden) loadDashboardSummary(currentRange);
     } else {
       clearInterval(window.__heaLivePollTimer);
       window.__heaLivePollTimer = null;
@@ -1122,7 +1134,7 @@ export function renderHome(container) {
   if (form) {
     form.onsubmit = async e => {
       e.preventDefault();
-      const dest = $('#homeShortenInput').value.trim();
+      const dest = withScheme($('#homeShortenInput').value);
       const dom = (typeof window !== 'undefined' && window.location) ? window.location.host : 'healink.store';
       if (!dest) return;
 

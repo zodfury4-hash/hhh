@@ -144,7 +144,7 @@ async function runPhase1Tests() {
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    const requiredPages = ['/pricing', '/integrations', '/developers'];
+    const requiredPages = ['/pricing'];
     for (const p of requiredPages) {
       const res = await fetch(`${baseUrl}${p}`);
       assert.strictEqual(res.status, 200, `${p} must return 200`);
@@ -152,7 +152,7 @@ async function runPhase1Tests() {
       assert(body.length > 500, `${p} must return real page content`);
       assert(res.headers.get('content-type')?.includes('text/html'), `${p} must return text/html`);
     }
-    console.log('  ✅ PASS: /pricing, /integrations, and /developers return real 200 pages (never 404)');
+    console.log('  ✅ PASS: /pricing returns a real 200 page (never 404)');
 
     const authEndpoints = [
       '/api/auth/register',

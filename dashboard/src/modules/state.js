@@ -110,6 +110,10 @@ export function clearStoredSession() {
     localStorage.removeItem('hea_qrs');
     localStorage.removeItem('hea_bios');
     localStorage.removeItem('hea_custom_domain');
+    // Per-account data must not leak to the next person who signs in on this browser.
+    localStorage.removeItem('hea_assist_recent_chats_v1');
+    localStorage.removeItem('hea_settings_ws');
+    localStorage.removeItem('hea_free_chat_count');
   } catch (_e) {}
   state.cachedLinks = [];
   state.cachedBios = [];
@@ -586,17 +590,19 @@ export async function deleteQr(id, slug) {
   if (!confirm('Are you sure you want to delete this QR Code?')) return;
   try {
     const token = getAuthToken();
-    if (token && id) {
-      await fetch('/api/qrs/' + encodeURIComponent(id), {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer ' + token }
-      }).catch(() => {});
-    }
-    if (token && slug) {
-      await fetch('/api/links/' + encodeURIComponent(slug), {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer ' + token }
-      }).catch(() => {});
+    // 404 is fine (that half never existed, e.g. a plain link shown as a QR); anything else is a
+    // real failure and must not be reported as "deleted".
+    const del = async (url) => {
+      const r = await fetch(url, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      return r.ok || r.status === 404;
+    };
+    if (token) {
+      const okQr = id ? await del('/api/qrs/' + encodeURIComponent(id)).catch(() => false) : true;
+      const okLink = slug ? await del('/api/links/' + encodeURIComponent(slug)).catch(() => false) : true;
+      if (!okQr || !okLink) {
+        toast('Could not delete this QR code. Please try again.');
+        return;
+      }
     }
     state.cachedLinks = state.cachedLinks.filter(l => l.id !== id && l._id !== id && l.slug !== slug);
     toast('QR Code deleted successfully');
@@ -950,33 +956,28 @@ export async function updateDisplayName() {
 }
 
 export async function deleteLink(id, slug) {
-
-  state.cachedLinks = state.cachedLinks.filter(l => l.id !== id && l._id !== id && l.slug !== slug);
-
-  // Call backend API
-
-  try {
-
-    const token = getAuthToken();
-
-    if (token && slug) {
-
-      await fetch('/api/links/' + encodeURIComponent(slug), {
-
+  if (!confirm('Delete this link? Its short URL will stop working.')) return;
+  const token = getAuthToken();
+  if (token && slug) {
+    try {
+      const res = await fetch('/api/links/' + encodeURIComponent(slug), {
         method: 'DELETE',
-
         headers: { 'Authorization': 'Bearer ' + token }
-
       });
-
+      if (!res.ok && res.status !== 404) {
+        const err = await res.json().catch(() => ({}));
+        toast(err.error || 'Could not delete the link. Please try again.');
+        return;
+      }
+    } catch (e) {
+      toast('Could not reach the server. The link was not deleted.');
+      return;
     }
-
-  } catch (e) {}
-
-  toast('Link deleted from database');
-
+  }
+  // Only drop it locally once the server has really removed it.
+  state.cachedLinks = state.cachedLinks.filter(l => l.id !== id && l._id !== id && l.slug !== slug);
+  toast('Link deleted');
   navigate('links');
-
 }
 
 export function exportAnalyticsCSV() {
@@ -1026,6 +1027,19 @@ export function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** "example.com/x" → "https://example.com/x": the server rejects scheme-less URLs, users type them all the time. */
+export function withScheme(url) {
+  const v = String(url || '').trim();
+  if (!v) return '';
+  return /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+}
+
+/** href for user-supplied URLs: only http(s), escaped for an attribute; anything else becomes '#'. */
+export function safeHref(url) {
+  const v = String(url || '').trim();
+  return /^https?:\/\//i.test(v) ? escapeHtml(v) : '#';
 }
 
 export function setProStatus(planName = 'Core PRO') {

@@ -54,6 +54,9 @@ function connectDb() {
   if (isDbConnected()) return Promise.resolve(true);
   if (connectPromise) return connectPromise;
   if (!MONGODB_URI) return Promise.resolve(false);
+  // Tests must never touch a real cluster: .env points MONGODB_URI at production Atlas, and
+  // every test suite loads the app. Only a local (in-memory) MongoDB is allowed under NODE_ENV=test.
+  if (IS_TEST && !/^mongodb:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(MONGODB_URI)) return Promise.resolve(false);
 
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
   attempt += 1;

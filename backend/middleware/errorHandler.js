@@ -46,6 +46,11 @@ function errorHandler(err, req, res, _next) {
     });
   }
 
+  // A malformed id (e.g. "abc" where an ObjectId is expected) is a bad request, not a server error
+  if (err.name === 'CastError') {
+    return res.status(400).json({ ok: false, error: `Invalid ${err.path || 'id'}.`, code: 'INVALID_ID' });
+  }
+
   // Handle JSON parsing error
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     return res.status(400).json({

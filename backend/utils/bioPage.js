@@ -208,8 +208,10 @@ function legacyToContent(doc) {
   const d = doc || {};
   const blocks = Array.isArray(d.blocks) && d.blocks.length
     ? d.blocks
-    : (Array.isArray(d.links) ? d.links : []).map((l) => ({
-        id: newBlockId(),
+    : (Array.isArray(d.links) ? d.links : []).map((l, i) => ({
+        // Stable ids: the tracked-click URL /m/<slug>/b/<id> is resolved against a fresh conversion,
+        // so random ids made every legacy link bounce back to the page.
+        id: `legacy${i}`,
         type: 'link',
         label: l && (l.label || l.url),
         url: l && l.url

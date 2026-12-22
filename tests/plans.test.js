@@ -1,4 +1,7 @@
 'use strict';
+process.env.NODE_ENV = 'test';
+process.env.SAFEPAY_PUBLIC_KEY = '';
+process.env.SAFEPAY_SECRET_KEY = '';
 
 const assert = require('assert');
 const http = require('http');
@@ -237,28 +240,6 @@ async function run() {
       pass('POST /api/links enforces plan link limits server-side with HTTP 403');
     } catch (err) {
       fail('Server-side link limit enforcement failed', err);
-    }
-
-    // 7. Server-Side Custom Domain Plan Gate
-    try {
-      const freeToken = makeToken('free_domain_user@example.com', { planKey: 'free' });
-      const res = await request('/api/domains', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${freeToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: {
-          domain: 'mybrand.example.com'
-        }
-      });
-
-      assert.strictEqual(res.status, 403);
-      assert.strictEqual(res.json.code, 'PLAN_LIMIT_REACHED');
-
-      pass('POST /api/domains blocks custom domain creation on Free tier (limit: 0)');
-    } catch (err) {
-      fail('Custom domain plan gate test failed', err);
     }
 
     // 8. Server-Side Export Feature Gate

@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Workspace = require('../models/Workspace');
 const Membership = require('../models/Membership');
 const memStore = require('../utils/memStore');
+const { resolvePlanKey } = require('../config/plans');
 
 if (!memStore.workspaces) memStore.workspaces = [];
 if (!memStore.memberships) memStore.memberships = [];
@@ -32,7 +33,10 @@ async function requireWorkspace(req, res, next) {
     const email = req.user.email.toLowerCase().trim();
     const userId = req.user._id || req.user.id || email;
     const isPlatformAdmin = req.user.role === 'admin' || req.user.isAdmin;
-    const rawWsId = req.headers['x-workspace-id'] || req.query.workspaceId || (req.body && req.body.workspaceId);
+    // The :id in /api/workspaces/:id/... is the workspace being acted on. It used to be ignored, so
+    // every request (including DELETE) hit the user's oldest workspace instead of the chosen one.
+    const rawWsId =
+      (req.params && req.params.id) || req.headers['x-workspace-id'] || req.query.workspaceId || (req.body && req.body.workspaceId);
     // Only plain strings reach Mongo (arrays/objects from ?workspaceId[..]= crashed .toLowerCase()).
     const requestedWsId = typeof rawWsId === 'string' ? rawWsId.trim() : '';
 
@@ -118,7 +122,8 @@ async function requireWorkspace(req, res, next) {
         const cleanBase = email.split('@')[0].replace(/[^a-z0-9]/gi, '').toLowerCase() || 'user';
         const slug = `${cleanBase}-${Date.now().toString(36)}`;
         const name = `${req.user.name || cleanBase}'s Workspace`;
-        const planKey = req.user.plan || (req.user.isPro ? 'pro' : 'free');
+        // Workspace.planKey only accepts plan keys ('pro'), not display names ('Pro Creator').
+        const planKey = resolvePlanKey(req.user.plan) || (req.user.isPro ? 'pro' : 'free');
 
         if (isDbConnected()) {
           workspace = new Workspace({

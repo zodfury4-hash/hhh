@@ -70,8 +70,14 @@ async function run() {
   const reqWithCf = { headers: { 'cf-ipcountry': 'pk' }, ip: '127.0.0.1' };
   assert.strictEqual(resolveCountry(reqWithCf), 'PK', 'Cloudflare cf-ipcountry header must be respected');
 
-  const reqWithXCountry = { headers: { 'x-country': 'DE' }, ip: '127.0.0.1' };
-  assert.strictEqual(resolveCountry(reqWithXCountry), 'DE', 'x-country header must be respected');
+  const reqWithVercel = { headers: { 'x-vercel-ip-country': 'de' }, ip: '127.0.0.1' };
+  assert.strictEqual(resolveCountry(reqWithVercel), 'DE', 'Vercel x-vercel-ip-country header must be respected');
+
+  // x-country is client-controlled (any visitor can send it) and used to land unescaped in the dashboard.
+  const reqWithXCountry = { headers: { 'x-country': '<img src=x onerror=alert(1)>' }, ip: '127.0.0.1' };
+  assert.strictEqual(resolveCountry(reqWithXCountry), 'Unknown', 'Spoofable x-country header must be ignored');
+  const reqWithBadCf = { headers: { 'cf-ipcountry': '<b>' }, ip: '127.0.0.1' };
+  assert.strictEqual(resolveCountry(reqWithBadCf), 'Unknown', 'Only 2-letter country codes are accepted');
 
   const reqWithoutHeaders = { headers: {}, ip: '127.0.0.1' };
   const resolved = resolveCountry(reqWithoutHeaders);

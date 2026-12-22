@@ -33,6 +33,13 @@ const {
   listLinksHandler
 } = require('../controllers/linksController');
 
+/** Links the user already owns (plan limits count these). */
+async function countOwnedLinks(email) {
+  if (isDbConnected()) return Link.countDocuments({ ownerEmail: email });
+  if (isMemStoreAllowed()) return memStore.links.filter((l) => l.ownerEmail === email).length;
+  throw createDbUnavailableError();
+}
+
 /* =========================================================
    PUBLIC & AUTHENTICATED SHORTENER ENDPOINTS
    ========================================================= */
@@ -196,11 +203,31 @@ router.post('/api/links/bulk', authMiddleware, bulkShortenLimiter, validate(bulk
     const proto = req.protocol || 'http';
 
     const createdLinks = [];
+    const skipped = [];
+    const isAdmin = req.user.role === 'admin' || req.user.isAdmin;
+    const entitlements = getEntitlements(req.user);
+    // Bulk used to skip both the plan limit and Safe Browsing, so a Free user could create
+    // hundreds of links (including flagged ones) in one request.
+    let owned = isAdmin ? 0 : await countOwnedLinks(email);
+    if (!isAdmin) assertWithinLimit(entitlements, 'links', owned);
 
     for (let u of urls) {
       u = (u || '').trim();
       if (!u) continue;
-      if (!isValidDestinationUrl(u)) continue;
+      if (!isValidDestinationUrl(u)) {
+        skipped.push({ url: u, reason: 'Invalid or blocked URL' });
+        continue;
+      }
+      if (!isAdmin && entitlements.links !== -1 && owned >= entitlements.links) {
+        skipped.push({ url: u, reason: 'PLAN_LIMIT_REACHED' });
+        continue;
+      }
+      const security = await inspectUrlSecurity(u);
+      if (!security.safe) {
+        skipped.push({ url: u, reason: security.reason || 'URL_BLOCKED' });
+        continue;
+      }
+      owned++;
 
       const slug = generateCryptoSlug(6).toLowerCase();
       const cleanUrl = `${proto}://${host}/${slug}`;
@@ -232,7 +259,7 @@ router.post('/api/links/bulk', authMiddleware, bulkShortenLimiter, validate(bulk
       }
     }
 
-    res.json({ success: true, links: createdLinks });
+    res.json({ success: true, links: createdLinks, skipped });
   } catch (err) {
     if (err.name === 'PlanError') {
       return res.status(err.statusCode || 403).json({
@@ -285,7 +312,9 @@ router.put('/api/links/:slug', authMiddleware, validate(updateLinkSchema), async
     }
 
     let newPasswordHash = undefined;
-    if (removePassword === true || password === '') {
+    // Only an explicit removePassword clears protection. A blank or whitespace-only password
+    // (trimmed to '' by validation) used to silently remove the passcode.
+    if (removePassword === true) {
       newPasswordHash = null;
     } else if (password && typeof password === 'string' && password.trim()) {
       newPasswordHash = await bcrypt.hash(password.trim(), 10);
@@ -312,6 +341,7 @@ router.put('/api/links/:slug', authMiddleware, validate(updateLinkSchema), async
       if (parsedExpires !== undefined) link.expiresAt = parsedExpires;
       if (parsedMaxClicks !== undefined) link.maxClicks = parsedMaxClicks;
       if (utm !== undefined) link.utm = utm;
+      link.updatedAt = new Date(); // the schema has no timestamps option
 
       await link.save();
 
@@ -453,7 +483,7 @@ const handleRedirect = async (req, res, next) => {
           <body>
             <div class="card">
               <img src="/images/globe-3d.png" alt="" width="64" height="64" style="display:block;margin:0 auto 12px;" /><h1>Custom Domain Not Active</h1>
-              <p>The domain <strong>${reqHost}</strong> is pointing to HEA Link, but has not been verified or activated.</p>
+              <p>The domain <strong>${String(reqHost).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</strong> is pointing to HEA Link, but has not been verified or activated.</p>
               <a href="https://healink.store">Go to HEA Link Homepage →</a>
             </div>
           </body>
@@ -494,7 +524,7 @@ const handleRedirect = async (req, res, next) => {
       //    of a limited link.
       const hasPasswordProtection = !!(link.passwordHash || link.password);
       if (hasPasswordProtection) {
-        const authorized = isSlugAuthorized(req, slug);
+        const authorized = isSlugAuthorized(req, slug, link);
         if (!authorized) {
           // Serve clean password challenge HTML
           return res.status(200).send(renderPasswordChallengeHtml({ slug }));
@@ -504,6 +534,8 @@ const handleRedirect = async (req, res, next) => {
       // 5. Click Capacity Limit Check (Atomic findOneAndUpdate check, returns HTTP 410 Gone).
       //    Bots / link-preview crawlers do not consume the human click quota.
       const isBotVisit = parseUserAgent(req.headers['user-agent'] || '').isBot;
+      // QR images encode "/<slug>?qr=1", so a visit with that flag is a scan.
+      const isQr = req.query.qr === '1';
       let countedAtomically = false;
       if (link.maxClicks && link.maxClicks > 0) {
         if (isBotVisit) {
@@ -516,7 +548,8 @@ const handleRedirect = async (req, res, next) => {
               _id: link._id,
               $expr: { $lt: ['$humanClicks', link.maxClicks] }
             },
-            { $inc: { humanClicks: 1, totalClicks: 1 } },
+            // The scan counters must be bumped here too: recordClick skips all counters afterwards.
+            { $inc: { humanClicks: 1, totalClicks: 1, totalScans: isQr ? 1 : 0, scans: isQr ? 1 : 0 } },
             { new: true }
           );
           if (!updated) {
@@ -530,12 +563,15 @@ const handleRedirect = async (req, res, next) => {
           }
           link.humanClicks = (link.humanClicks || 0) + 1;
           link.totalClicks = (link.totalClicks || 0) + 1;
+          if (isQr) {
+            link.totalScans = (link.totalScans || 0) + 1;
+            link.scans = (link.scans || 0) + 1;
+          }
           countedAtomically = true;
         }
       }
 
       // 6. Asynchronous Telemetry Recording (Never block 302 redirect)
-      const isQr = req.query.qr === '1';
       // Counters were already incremented atomically above for limited links.
       const skipCounterIncrement = countedAtomically;
       // Human click count after this visit (the atomic path already returned the incremented doc).
@@ -619,9 +655,12 @@ const handleRedirect = async (req, res, next) => {
     // Check if it's a bio page slug
     let bio = null;
     if (isDbConnected()) {
-      bio = await BioPage.findOne({ slug });
+      // On a branded domain only that owner's bio pages may be served under it.
+      bio = await BioPage.findOne(domainOwnerEmail ? { slug, ownerEmail: domainOwnerEmail } : { slug });
     } else if (isMemStoreAllowed()) {
-      bio = memStore.bios.find((b) => b.slug.toLowerCase() === slug);
+      bio = memStore.bios.find(
+        (b) => b.slug.toLowerCase() === slug && (!domainOwnerEmail || String(b.ownerEmail).toLowerCase() === domainOwnerEmail)
+      );
     } else {
       return res.status(503).send('Database service temporarily unavailable');
     }
@@ -715,7 +754,7 @@ const handlePasswordVerification = async (req, res, next) => {
     }
 
     // Passcode verified! Set signed HMAC cookie and redirect
-    setSlugCookie(res, slug);
+    setSlugCookie(res, slug, link);
     return res.redirect(302, `/${slug}`);
   } catch (err) {
     if (err.name === 'PlanError') {

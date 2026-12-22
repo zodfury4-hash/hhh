@@ -1,5 +1,5 @@
 import {
-  $, $$, state, getStoredLinks, getAuthToken, syncLinksFromServer, toast
+  $, $$, state, getStoredLinks, getAuthToken, syncLinksFromServer, toast, escapeHtml
 } from './state.js';
 import { navigate, renderActiveView } from './router.js';
 import { promptUpgradeIfPlanLimit } from './links.js';
@@ -493,11 +493,12 @@ export function setupAssistChat() {
       if (data.conversationId) window.__assistConvId = data.conversationId;
 
       let formatted = (data.reply || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
         .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
         .replace(/\*(.*?)\*/g, '<i>$1</i>')
         .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.15);padding:1px 4px;border-radius:4px;">$1</code>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" style="color:#38bdf8;text-decoration:underline;">$1</a>')
+        // Model output is untrusted: only http(s) links become anchors (no javascript: URLs).
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;">$1</a>')
         .replace(/\n/g, '<br>');
 
       aiMsg.innerHTML = formatted;
@@ -508,41 +509,41 @@ export function setupAssistChat() {
         actCard.style.cssText = 'background:#ffffff;color:#0b132b;border:1.5px solid #0070f3;border-radius:10px;padding:12px;margin-top:10px;box-shadow:0 4px 12px rgba(0,0,0,0.1);';
         actCard.innerHTML = `
           <div style="font-size:12px;font-weight:700;color:#0070f3;margin-bottom:6px;"><i class="hi hi-zap" aria-hidden="true"></i> Action Confirmation</div>
-          <div style="font-size:12px;margin-bottom:10px;line-height:1.4;">${act.summary}</div>
+          <div style="font-size:12px;margin-bottom:10px;line-height:1.4;">${escapeHtml(act.summary)}</div>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="sso-btn" style="width:auto;padding:4px 12px;font-size:11px;background:#10b981;color:#ffffff;border:none;" id="btnConf_${act.actionId}">✓ Confirm</button>
-            <button type="button" class="sso-btn" style="width:auto;padding:4px 10px;font-size:11px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;" id="btnCanc_${act.actionId}">✕ Cancel</button>
+            <button type="button" class="sso-btn" style="width:auto;padding:4px 12px;font-size:11px;background:#10b981;color:#ffffff;border:none;" id="btnConf_${escapeHtml(act.actionId)}">✓ Confirm</button>
+            <button type="button" class="sso-btn" style="width:auto;padding:4px 10px;font-size:11px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;" id="btnCanc_${escapeHtml(act.actionId)}">✕ Cancel</button>
           </div>
         `;
         aiMsg.appendChild(actCard);
 
-        const confBtn = actCard.querySelector(`#btnConf_${act.actionId}`);
-        const cancBtn = actCard.querySelector(`#btnCanc_${act.actionId}`);
+        const confBtn = actCard.querySelector('[id^="btnConf_"]');
+        const cancBtn = actCard.querySelector('[id^="btnCanc_"]');
 
         confBtn.onclick = async () => {
           confBtn.disabled = true;
           confBtn.textContent = 'Executing...';
           try {
-            const res = await fetch(`/api/assist/actions/${act.actionId}/confirm`, {
+            const res = await fetch(`/api/assist/actions/${encodeURIComponent(act.actionId)}/confirm`, {
               method: 'POST',
               headers: { ...(token ? { 'Authorization': 'Bearer ' + token } : {}) }
             });
             const d = await res.json();
             if (res.ok) {
-              actCard.innerHTML = `<div style="color:#10b981;font-size:12px;font-weight:700;"><i class="hi hi-check-circle" aria-hidden="true"></i> Confirmed: ${d.summary}</div>`;
+              actCard.innerHTML = `<div style="color:#10b981;font-size:12px;font-weight:700;"><i class="hi hi-check-circle" aria-hidden="true"></i> Confirmed: ${escapeHtml(d.summary)}</div>`;
               renderActiveView();
             } else {
-              actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;"><i class="hi hi-warning" aria-hidden="true"></i> ${d.error || 'Failed'}</div>`;
+              actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;"><i class="hi hi-warning" aria-hidden="true"></i> ${escapeHtml(d.error || 'Failed')}</div>`;
             }
           } catch (err) {
-            actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;">Error: ${err.message}</div>`;
+            actCard.innerHTML = `<div style="color:#ef4444;font-size:12px;">Error: ${escapeHtml(err.message)}</div>`;
           }
         };
 
         cancBtn.onclick = async () => {
           cancBtn.disabled = true;
           try {
-            await fetch(`/api/assist/actions/${act.actionId}/cancel`, {
+            await fetch(`/api/assist/actions/${encodeURIComponent(act.actionId)}/cancel`, {
               method: 'POST',
               headers: { ...(token ? { 'Authorization': 'Bearer ' + token } : {}) }
             });
@@ -555,7 +556,7 @@ export function setupAssistChat() {
 
       scrollChatToBottom();
     } catch (err) {
-      aiMsg.innerHTML = `<span style="color:#ef4444;">Network error: ${err.message}</span>`;
+      aiMsg.innerHTML = `<span style="color:#ef4444;">Network error: ${escapeHtml(err.message)}</span>`;
       scrollChatToBottom();
     }
   }

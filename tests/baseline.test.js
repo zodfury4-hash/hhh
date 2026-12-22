@@ -210,11 +210,6 @@ async function run() {
     assert.strictEqual(res.status, 401);
   });
 
-  await itAsync('Unauthenticated GET /api/domains returns 401 Unauthorized', async () => {
-    const res = await request(server, '/api/domains');
-    assert.strictEqual(res.status, 401);
-  });
-
   await itAsync('Unauthenticated GET /api/analytics/overview returns 401 Unauthorized', async () => {
     const res = await request(server, '/api/analytics/overview');
     assert.strictEqual(res.status, 401);

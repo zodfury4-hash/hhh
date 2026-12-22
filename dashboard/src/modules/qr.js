@@ -1,6 +1,6 @@
 import {
   $, $$, state, generateShortSlug, normalizeLinkItem, getStoredLinks, getAuthToken,
-  deleteQr, syncLinksFromServer, toast, copy, formatNumber
+  deleteQr, syncLinksFromServer, toast, copy, formatNumber, escapeHtml, withScheme
 } from './state.js';
 import { navigate } from './router.js';
 import { drawQR } from './billing.js';
@@ -222,7 +222,7 @@ export function renderQr(container, mode) {
 
         }
 
-        const dest = $('#qrInputDest').value.trim();
+        const dest = withScheme($('#qrInputDest').value);
 
         const title = $('#qrInputTitle').value.trim() || 'Custom QR Code';
 
@@ -251,51 +251,47 @@ export function renderQr(container, mode) {
         };
 
         try {
-          const [qrRes, linkRes] = await Promise.all([
-            fetch('/api/qrs', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-              body: JSON.stringify({
-                title,
-                dest,
-                color: (state.appUser && state.appUser.selectedQrColor) || '#0070f3'
-              })
-            }),
-            fetch('/api/links', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-              body: JSON.stringify({
-                dest,
-                slug,
-                title,
-                tag: 'QR Campaign',
-                qr: true,
-                realShort: cleanUrl
-              })
-            })
-          ]);
-          if (!qrRes.ok) {
-            const qrErr = await qrRes.json().catch(() => ({}));
-            window.appShell.toast(qrErr.error || 'Failed to create QR code');
-            promptUpgradeIfPlanLimit(qrErr);
-            return;
-          }
+          // Link first, then the QR record: running both in parallel left an orphan QR (or link) using
+          // up plan quota whenever the other request failed.
+          const authHeaders = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token };
+          const linkRes = await fetch('/api/links', {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({ dest, slug, title, tag: 'QR Campaign', qr: true, realShort: cleanUrl })
+          });
+          const linkData = await linkRes.json().catch(() => ({}));
           if (!linkRes.ok) {
-            const linkErr = await linkRes.json().catch(() => ({}));
-            window.appShell.toast(linkErr.error || 'Failed to create QR code');
-            promptUpgradeIfPlanLimit(linkErr);
+            window.appShell.toast(linkData.error || 'Failed to create QR code');
+            promptUpgradeIfPlanLimit(linkData);
             return;
           }
-          const linkData = await linkRes.json();
           if (linkData && linkData.link) {
             newQ = normalizeLinkItem(linkData.link);
           }
-          if (qrRes && qrRes.ok) {
-            const qrData = await qrRes.json();
-            if (qrData && qrData.qr && (qrData.qr._id || qrData.qr.id)) {
-              newQ.qrId = qrData.qr._id || qrData.qr.id;
-              newQ.id = newQ.qrId;
-            }
+          const qrRes = await fetch('/api/qrs', {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({
+              title,
+              dest,
+              color: (state.appUser && state.appUser.selectedQrColor) || '#0070f3'
+            })
+          });
+          const qrData = await qrRes.json().catch(() => ({}));
+          if (!qrRes.ok) {
+            // Roll the link back so a failed QR does not silently consume a link slot.
+            const createdSlug = (linkData.link && linkData.link.slug) || slug;
+            await fetch('/api/links/' + encodeURIComponent(createdSlug), {
+              method: 'DELETE',
+              headers: { Authorization: 'Bearer ' + token }
+            }).catch(() => {});
+            window.appShell.toast(qrData.error || 'Failed to create QR code');
+            promptUpgradeIfPlanLimit(qrData);
+            return;
+          }
+          if (qrData && qrData.qr && (qrData.qr._id || qrData.qr.id)) {
+            newQ.qrId = qrData.qr._id || qrData.qr.id;
+            newQ.id = newQ.qrId;
           }
         } catch (err) {
           window.appShell.toast(err.message || 'Unable to reach server');
@@ -411,9 +407,9 @@ export function renderQr(container, mode) {
                   <div class="qr-thumb-label">SCAN ME</div>
                 </div>
                 <div class="qr-details" style="min-width:0;flex:1;">
-                  <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);"><i class="hi hi-globe" aria-hidden="true"></i> ${item.tag || 'Website'}</span>
-                  <h4 style="cursor:pointer;color:#0070f3 !important;margin:6px 0 4px;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;" onclick="window.appShell.navigate('qr-detail', '${item.id}')">${item.title}</h4>
-                  <div class="qr-dest-text" title="${item.dest}">↳ ${item.dest}</div>
+                  <span style="background:rgba(0,112,243,0.08);color:#0070f3;font-weight:700;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,112,243,0.18);"><i class="hi hi-globe" aria-hidden="true"></i> ${escapeHtml(item.tag || 'Website')}</span>
+                  <h4 style="cursor:pointer;color:#0070f3 !important;margin:6px 0 4px;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;" onclick="window.appShell.navigate('qr-detail', '${escapeHtml(item.id)}')">${escapeHtml(item.title)}</h4>
+                  <div class="qr-dest-text" title="${escapeHtml(item.dest)}">↳ ${escapeHtml(item.dest)}</div>
                   <div class="qr-meta-row">
                     <span><i class="hi hi-qr" aria-hidden="true"></i> ${item.scans || 0} scans</span>
                     <span><i class="hi hi-calendar" aria-hidden="true"></i> ${item.createdAt}</span>
@@ -539,7 +535,7 @@ export function renderQr(container, mode) {
 
         if (cv && typeof window.drawQR === 'function') {
 
-          window.drawQR(cv, item.realShort || item.url || (item.dest || item.url || (origin + '/' + (item.slug || ''))), state.appUser.selectedQrColor || '#ff007f', '#ffffff', 160);
+          window.drawQR(cv, qrPayload(item, origin), state.appUser.selectedQrColor || '#ff007f', '#ffffff', 160);
 
         }
 
@@ -562,11 +558,13 @@ export function renderQrDetail(container, linkId) {
 
   const links = getStoredLinks();
 
-  const item = links.find(l => l.id === state.activeQrId || l.slug === state.activeQrId) || links[0];
+  // A stale or deleted id must not silently open somebody else's first code.
+  const item = links.find(l => l.id === state.activeQrId || l.qrId === state.activeQrId || l.slug === state.activeQrId)
+    || (linkId ? null : links[0]);
 
   if (!item) {
 
-    navigate('qr', 'create');
+    navigate('qr', linkId ? undefined : 'create');
 
     return;
 
@@ -582,7 +580,7 @@ export function renderQrDetail(container, linkId) {
 
         <button class="sso-btn" style="width:auto;padding:6px 12px;font-size:14px;flex-shrink:0;" onclick="window.appShell.navigate('qr')">←</button>
 
-        <h2 style="font-size:22px;font-weight:800;color:#0070f3;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.title}</h2>
+        <h2 style="font-size:22px;font-weight:800;color:#0070f3;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}</h2>
 
         <button class="topbar-icon-btn" style="flex-shrink:0;" title="Edit title" onclick="alert('Editing QR code title')"><i class="hi hi-edit" aria-hidden="true"></i></button>
 
@@ -634,7 +632,7 @@ export function renderQrDetail(container, linkId) {
 
           <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Destination</div>
 
-          <div style="color:#0070f3;font-size:13px;word-break:break-all;">↳ ${item.dest}</div>
+          <div style="color:#0070f3;font-size:13px;word-break:break-all;">↳ ${escapeHtml(item.dest)}</div>
 
         </div>
 
@@ -650,7 +648,7 @@ export function renderQrDetail(container, linkId) {
 
           <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Tags</div>
 
-          <div style="color:#64748b;font-size:13px;"><i class="hi hi-tag" aria-hidden="true"></i> ${item.tag || 'No tags'}</div>
+          <div style="color:#64748b;font-size:13px;"><i class="hi hi-tag" aria-hidden="true"></i> ${escapeHtml(item.tag || 'No tags')}</div>
 
         </div>
 
@@ -740,7 +738,7 @@ export function renderQrDetail(container, linkId) {
 
         <div style="min-width:0;flex:1 1 220px;">
 
-          <h3 style="font-size:18px;font-weight:700;color:#0070f3;margin:0 0 4px;word-break:break-word;">Code analytics — ${item.dest.slice(0, 45)}...</h3>
+          <h3 style="font-size:18px;font-weight:700;color:#0070f3;margin:0 0 4px;word-break:break-word;">Code analytics — ${escapeHtml(String(item.dest || '').slice(0, 45))}...</h3>
 
           <a href="#analytics" style="color:#0070f3;font-size:13px;font-weight:600;text-decoration:none;">⇄ Switch to all links</a>
 
@@ -816,12 +814,29 @@ export function renderQrDetail(container, linkId) {
 
     if (cv && typeof window.drawQR === 'function') {
 
-      window.drawQR(cv, item.realShort || item.url || (item.dest || item.url || (origin + '/' + (item.slug || ''))), state.appUser.selectedQrColor || '#ff007f', '#ffffff', 200);
+      lastDetailPayload = qrPayload(item, origin);
+      window.drawQR(cv, lastDetailPayload, state.appUser.selectedQrColor || '#ff007f', '#ffffff', 200);
 
     }
 
   }, 50);
 
+}
+
+let lastDetailPayload = '';
+
+/**
+ * What a printed code should encode: the short link with ?qr=1 so the redirect counts it as a scan
+ * (and the owner's "QR scanned" notification fires). Falls back to the destination only when the
+ * item has no short link at all.
+ */
+function qrPayload(item, origin) {
+  const real = item.realShort && item.realShort !== item.dest ? item.realShort : '';
+  const short = real || (item.slug ? `${origin}/${item.slug}` : '');
+  if (short && /^https?:\/\//i.test(short)) {
+    return short + (short.includes('?') ? '&' : '?') + 'qr=1';
+  }
+  return item.dest || item.url || origin;
 }
 
 export function changeQrColor(c) {
@@ -832,7 +847,8 @@ export function changeQrColor(c) {
 
   if (cv && typeof window.drawQR === 'function') {
 
-    window.drawQR(cv, 'https://tinyurl.com/3WeOEOz', c, '#ffffff', 200);
+    // Redraw the code that is on screen, not a placeholder URL.
+    window.drawQR(cv, lastDetailPayload || window.location.origin, c, '#ffffff', 200);
 
   }
 

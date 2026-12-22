@@ -30,15 +30,13 @@ function hashIp(ip = '', date = new Date()) {
 function resolveCountry(req) {
   if (!req) return 'Unknown';
 
-  // 1. Cloudflare / CDN headers
-  const cfCountry = req.headers ? req.headers['cf-ipcountry'] : null;
-  if (cfCountry && cfCountry !== 'XX' && cfCountry !== 'T1') {
-    return String(cfCountry).trim().toUpperCase();
-  }
-
-  const xCountry = req.headers ? req.headers['x-country'] : null;
-  if (xCountry && xCountry.trim()) {
-    return String(xCountry).trim().toUpperCase();
+  // 1. Edge-provided country. Only a two-letter code is accepted: these headers reach us from the
+  // client too, and the value is shown in the owner's dashboard (it was an XSS vector).
+  // x-vercel-ip-country is set by Vercel's edge; cf-ipcountry by Cloudflare. "x-country" was
+  // purely client-controlled and is no longer read.
+  for (const h of ['x-vercel-ip-country', 'cf-ipcountry']) {
+    const v = req.headers ? String(req.headers[h] || '').trim().toUpperCase() : '';
+    if (/^[A-Z]{2}$/.test(v) && v !== 'XX' && v !== 'T1') return v;
   }
 
   // 2. GeoIP lookup from client IP
@@ -52,7 +50,7 @@ function resolveCountry(req) {
     cleanIp === '::1' ||
     cleanIp.startsWith('10.') ||
     cleanIp.startsWith('192.168.') ||
-    cleanIp.startsWith('172.')
+    /^172\.(1[6-9]|2\d|3[01])\./.test(cleanIp) // only 172.16.0.0/12 is private
   ) {
     return 'Unknown';
   }

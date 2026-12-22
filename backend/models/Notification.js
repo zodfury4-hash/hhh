@@ -5,8 +5,10 @@ const mongoose = require('mongoose');
 const notificationSchema = new mongoose.Schema(
   {
     userId: {
+      // Optional: most senders only know the owner's email. It used to be required, which made
+      // MongoDB reject click, scan, bio-visit, payment and domain notifications.
       type: String,
-      required: true,
+      default: null,
       index: true
     },
     ownerEmail: {
