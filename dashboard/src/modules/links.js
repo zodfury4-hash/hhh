@@ -4,6 +4,17 @@ import {
 } from './state.js';
 import { navigate } from './router.js';
 
+const UPGRADE_CODES = new Set(['PLAN_LIMIT_REACHED', 'FEATURE_NOT_IN_PLAN', 'AI_QUOTA_EXCEEDED']);
+
+/** When the server refuses an action because of the plan, open the upgrade (checkout) modal. */
+export function promptUpgradeIfPlanLimit(data) {
+  if (!data || !UPGRADE_CODES.has(data.code)) return false;
+  if (typeof window.openCheckoutModal === 'function') {
+    setTimeout(() => window.openCheckoutModal('pro'), 600);
+  }
+  return true;
+}
+
 export function renderCreateLink(container) {
 
   container.innerHTML = `
@@ -230,6 +241,7 @@ export function renderCreateLink(container) {
           btn.textContent = 'Create your link';
         }
         window.appShell.toast(data.error || 'Failed to create link');
+        promptUpgradeIfPlanLimit(data);
         return;
       }
       if (data.link) {
@@ -293,6 +305,7 @@ export async function createLinkDirect(dest, customSlug, domain, options = {}) {
     const data = await res.json();
     if (!res.ok || !data.link) {
       window.appShell.toast(data.error || 'Failed to create link');
+      promptUpgradeIfPlanLimit(data);
       return null;
     }
 

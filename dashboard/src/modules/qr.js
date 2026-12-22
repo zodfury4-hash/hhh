@@ -4,6 +4,7 @@ import {
 } from './state.js';
 import { navigate } from './router.js';
 import { drawQR } from './billing.js';
+import { promptUpgradeIfPlanLimit } from './links.js';
 
 export function renderQr(container, mode) {
 
@@ -279,9 +280,16 @@ export function renderQr(container, mode) {
               })
             })
           ]);
+          if (!qrRes.ok) {
+            const qrErr = await qrRes.json().catch(() => ({}));
+            window.appShell.toast(qrErr.error || 'Failed to create QR code');
+            promptUpgradeIfPlanLimit(qrErr);
+            return;
+          }
           if (!linkRes.ok) {
             const linkErr = await linkRes.json().catch(() => ({}));
             window.appShell.toast(linkErr.error || 'Failed to create QR code');
+            promptUpgradeIfPlanLimit(linkErr);
             return;
           }
           const linkData = await linkRes.json();

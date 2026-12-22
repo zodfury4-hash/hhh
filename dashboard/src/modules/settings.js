@@ -576,7 +576,8 @@ function renderBilling() {
   if (!el || !ov) return;
   const e = ov.entitlements;
   const isTop = ov.user.isAdmin || PLAN_ORDER.indexOf(e.planKey) >= PLAN_ORDER.length - 1;
-  const price = e.priceMonthly ? `$${(e.priceMonthly / 100).toFixed(2)}/month` : 'Free';
+  const curSym = String(e.currency || 'PKR').toUpperCase() === 'PKR' ? 'Rs ' : `${String(e.currency || 'USD').toUpperCase()} `;
+  const price = e.priceMonthly ? `${curSym}${Number(e.priceMonthly).toLocaleString('en-US')}/month` : 'Free';
   const bar = (key, label) => {
     const used = ov.usage[key] || 0;
     const limit = e[key];

@@ -284,23 +284,24 @@ export function setAppUser(u) {
 
   }
 
-  // Topbar Plan Badge
+  // Topbar Plan Badge (click handling delegated via billing.js setupCheckoutModal)
   const topbarBadge = $('#topbarProBadge');
   if (topbarBadge) {
+    topbarBadge.setAttribute('role', 'button');
+    topbarBadge.setAttribute('tabindex', '0');
+    topbarBadge.style.cursor = 'pointer';
     if (state.appUser.isPro) {
-      topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${state.appUser.plan || 'Pro Active'}`;
-      topbarBadge.onclick = null;
-      topbarBadge.style.cursor = 'default';
-      topbarBadge.style.background = '';
-      topbarBadge.style.color = '';
-      topbarBadge.style.borderColor = '';
+      topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(state.appUser.plan || 'Pro Active')}`;
+      topbarBadge.dataset.planState = 'pro';
+      topbarBadge.style.background = 'linear-gradient(135deg, #eab308, #ca8a04)';
+      topbarBadge.style.color = '#ffffff';
+      topbarBadge.style.borderColor = 'transparent';
     } else {
       topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
+      topbarBadge.dataset.planState = 'free';
       topbarBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
       topbarBadge.style.color = '#ffffff';
       topbarBadge.style.borderColor = 'transparent';
-      topbarBadge.onclick = () => window.openCheckoutModal && window.openCheckoutModal('pro');
-      topbarBadge.style.cursor = 'pointer';
     }
   }
 
@@ -1056,11 +1057,11 @@ export function setProStatus(planName = 'Core PRO') {
   const topbarBadge = $('#topbarProBadge');
   if (topbarBadge) {
     topbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(planName)}`;
-    topbarBadge.onclick = null;
-    topbarBadge.style.background = '';
-    topbarBadge.style.color = '';
-    topbarBadge.style.borderColor = '';
-    topbarBadge.style.cursor = 'default';
+    topbarBadge.dataset.planState = 'pro';
+    topbarBadge.style.background = 'linear-gradient(135deg, #eab308, #ca8a04)';
+    topbarBadge.style.color = '#ffffff';
+    topbarBadge.style.borderColor = 'transparent';
+    topbarBadge.style.cursor = 'pointer';
   }
 
   $$('.topbar-upgrade-btn').forEach(b => {

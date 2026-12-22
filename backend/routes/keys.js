@@ -108,7 +108,7 @@ router.get('/api/keys/usage', authMiddleware, async (req, res, next) => {
     return res.json({
       success: true,
       monthUsage: count,
-      limit: req.user.plan === 'pro' ? 100000 : 5000
+      limit: req.user.isPro || req.user.isAdmin ? 100000 : 5000
     });
   } catch (err) {
     return next(err);

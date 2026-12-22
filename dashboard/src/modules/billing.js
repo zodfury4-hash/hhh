@@ -237,8 +237,15 @@ window.lockModalScroll = lockModalScroll;
 window.unlockModalScroll = unlockModalScroll;
 
 let checkoutBillingCycle = 'monthly';
+let checkoutCurrency = 'PKR';
 let selectedCheckoutPlan = 'pro';
 let plansCache = null;
+const initialLocationHash = (typeof window !== 'undefined' && window.location && window.location.hash) || '';
+
+const USD_FALLBACK = {
+  free: { monthly: '$0', annual: '$0' },
+  pro: { monthly: '$9', annual: '$90' }
+};
 
 const fmtMoney = (amount, currency) => {
   const sym = String(currency || 'PKR').toUpperCase() === 'PKR' ? 'Rs ' : `${String(currency).toUpperCase()} `;
@@ -264,58 +271,105 @@ async function loadPlans() {
   return plansCache;
 }
 
-function describePlan(p) {
-  const L = p.limits || {};
-  const n = (v, word) => (v < 0 ? `Unlimited ${word}` : `${Number(v).toLocaleString('en-US')} ${word}`);
-  const parts = [n(L.links, 'links'), n(L.qrCodes, 'QR codes'), n(L.bioPages, 'bio pages'), `${L.analyticsRetentionDays}-day analytics`];
-  if (L.seats > 1) parts.push(`${L.seats} team seats`);
-  if (L.auditLogs) parts.push('audit logs');
-  if (L.sso) parts.push('SSO');
-  return parts.join(' · ');
-}
-
 function renderCheckoutPrices() {
   const modal = $('#checkoutModal');
-  if (!modal || !plansCache) return;
+  if (!modal) return;
   const annual = checkoutBillingCycle === 'annual';
-  let bestSave = 0;
-  ['pro', 'business', 'enterprise'].forEach((key) => {
-    const p = plansCache[key];
-    if (!p) return;
-    const priceEl = $(`#price${key[0].toUpperCase()}${key.slice(1)}`);
-    if (priceEl) {
-      priceEl.innerHTML = annual
-        ? `${fmtMoney(p.priceAnnual, p.currency)}<small>/year</small>`
-        : `${fmtMoney(p.priceMonthly, p.currency)}<small>/month</small>`;
+  const isUsd = checkoutCurrency === 'USD';
+
+  // Sync currency toggle UI
+  const switchBtn = $('#paywallCurrencySwitch');
+  const knob = $('#paywallCurrencyKnob');
+  const lblPkr = $('#paywallCurPkrLabel');
+  const lblUsd = $('#paywallCurUsdLabel');
+  if (switchBtn) switchBtn.setAttribute('aria-checked', String(isUsd));
+  if (knob) knob.classList.toggle('is-usd', isUsd);
+  if (lblPkr) lblPkr.classList.toggle('is-active', !isUsd);
+  if (lblUsd) lblUsd.classList.toggle('is-active', isUsd);
+
+  // Sync monthly/annual cycle buttons
+  $('#cycleMonthly')?.classList.toggle('active', !annual);
+  $('#cycleAnnual')?.classList.toggle('active', annual);
+
+  const proPlan = (plansCache && plansCache.pro) || {
+    name: 'Pro Creator',
+    priceMonthly: 1499,
+    priceAnnual: 14990,
+    currency: 'PKR'
+  };
+
+  const freePriceEl = $('#priceFree');
+  if (freePriceEl) {
+    freePriceEl.textContent = isUsd ? USD_FALLBACK.free.monthly : 'Rs 0';
+  }
+
+  const proPriceEl = $('#pricePro');
+  if (proPriceEl) {
+    if (isUsd) {
+      proPriceEl.textContent = annual ? USD_FALLBACK.pro.annual : USD_FALLBACK.pro.monthly;
+    } else {
+      const amt = annual ? proPlan.priceAnnual : proPlan.priceMonthly;
+      proPriceEl.textContent = fmtMoney(amt, proPlan.currency || 'PKR');
     }
-    const nameEl = modal.querySelector(`[data-plan-name="${key}"]`);
-    if (nameEl) nameEl.textContent = p.name;
-    const descEl = modal.querySelector(`[data-plan-desc="${key}"]`);
-    if (descEl) descEl.textContent = describePlan(p);
-    if (p.priceMonthly > 0) bestSave = Math.max(bestSave, Math.round((1 - p.priceAnnual / (p.priceMonthly * 12)) * 100));
-  });
+  }
+
+  const periodProEl = $('#periodPro');
+  if (periodProEl) {
+    periodProEl.textContent = annual ? '/ per year' : '/ per month';
+  }
+
+  const entPriceEl = $('#priceEnterprise');
+  if (entPriceEl) {
+    entPriceEl.textContent = 'Custom';
+  }
+
+  let bestSave = 17;
+  if (proPlan.priceMonthly > 0 && proPlan.priceAnnual > 0) {
+    bestSave = Math.max(0, Math.round((1 - proPlan.priceAnnual / (proPlan.priceMonthly * 12)) * 100));
+  }
   const badge = $('#annualSaveBadge');
   if (badge) badge.textContent = bestSave > 0 ? `Save ${bestSave}%` : '';
-  const chosen = plansCache[selectedCheckoutPlan];
+
+  // Sync Free vs Pro button state for current user
+  const proActive = isUserPro() || !!(window.state && window.state.appUser && window.state.appUser.isPro);
+  const freeBtn = $('#btnPaywallFree');
+  const freeLbl = $('#btnPaywallFreeLabel');
+  const proBtn = $('#btnStripeCheckout');
+  const proLbl = $('#btnStripeCheckoutLabel');
+
+  if (freeBtn && freeLbl) {
+    freeBtn.disabled = true;
+    freeLbl.textContent = proActive ? 'Included in Pro' : 'Current Plan';
+  }
+  if (proBtn && proLbl) {
+    if (proActive) {
+      proLbl.textContent = annual ? 'Extend Pro (1 Year)' : 'Extend Pro (1 Month)';
+    } else {
+      proLbl.textContent = annual ? 'Upgrade to Pro (Annual)' : 'Upgrade to Pro';
+    }
+  }
+
   const summary = $('#checkoutSummary');
-  if (summary && chosen) {
-    const amount = annual ? chosen.priceAnnual : chosen.priceMonthly;
-    summary.textContent = `${chosen.name}: you pay ${fmtMoney(amount, chosen.currency)} once for ${annual ? '1 year' : '1 month'} of access.`;
+  if (summary) {
+    const pkrAmount = fmtMoney(annual ? proPlan.priceAnnual : proPlan.priceMonthly, proPlan.currency || 'PKR');
+    const usdNote = isUsd ? ` (charged in PKR: ${pkrAmount})` : '';
+    summary.textContent = `Pro Plan: ${isUsd ? (annual ? USD_FALLBACK.pro.annual : USD_FALLBACK.pro.monthly) : pkrAmount}${usdNote} — one-time payment for ${annual ? '1 full year' : '1 month'} of access.`;
   }
 }
 
 export function openCheckoutModal(plan = 'pro') {
-  selectedCheckoutPlan = (plan || 'pro').toLowerCase();
+  const normalized = (plan || 'pro').toLowerCase();
+  selectedCheckoutPlan = ['pro', 'business', 'agency', 'enterprise'].includes(normalized) ? normalized : 'pro';
   const modal = $('#checkoutModal');
   if (!modal) return;
 
   $$('input[name="checkoutPlan"]', modal).forEach((r) => {
-    const card = r.closest('.checkout-plan-card');
     r.checked = r.value === selectedCheckoutPlan;
-    card?.classList.toggle('active', r.checked);
   });
   const sandboxBtn = $('#btnSandboxPay');
   if (sandboxBtn) sandboxBtn.hidden = true;
+  const notice = $('#paywallStatusNotice');
+  if (notice) notice.hidden = true;
 
   modal.removeAttribute('hidden');
   modal.hidden = false;
@@ -324,6 +378,7 @@ export function openCheckoutModal(plan = 'pro') {
   modal.style.setProperty('opacity', '1', 'important');
   modal.style.setProperty('pointer-events', 'auto', 'important');
   lockModalScroll();
+  renderCheckoutPrices();
   loadPlans().then(renderCheckoutPrices);
 }
 
@@ -368,9 +423,8 @@ export function setupCheckoutModal() {
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('#topbarProBadge, #homePlanBadge, .topbar-upgrade-btn');
     if (trigger) {
-      const s = getVerifiedSession();
-      if (s && s.isPro) return; // paid users: the badge just shows their plan
       e.preventDefault();
+      e.stopPropagation();
       openCheckoutModal('pro');
     }
   });
@@ -397,44 +451,45 @@ export function setupCheckoutModal() {
   modal.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
   modal.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
 
+  const currencySwitch = $('#paywallCurrencySwitch');
+  const lblPkr = $('#paywallCurPkrLabel');
+  const lblUsd = $('#paywallCurUsdLabel');
+  currencySwitch?.addEventListener('click', () => {
+    checkoutCurrency = checkoutCurrency === 'PKR' ? 'USD' : 'PKR';
+    renderCheckoutPrices();
+  });
+  lblPkr?.addEventListener('click', () => {
+    checkoutCurrency = 'PKR';
+    renderCheckoutPrices();
+  });
+  lblUsd?.addEventListener('click', () => {
+    checkoutCurrency = 'USD';
+    renderCheckoutPrices();
+  });
+
   const btnMonthly = $('#cycleMonthly');
   const btnAnnual = $('#cycleAnnual');
   btnMonthly?.addEventListener('click', () => {
     checkoutBillingCycle = 'monthly';
-    btnMonthly.classList.add('active');
-    btnAnnual?.classList.remove('active');
     renderCheckoutPrices();
   });
   btnAnnual?.addEventListener('click', () => {
     checkoutBillingCycle = 'annual';
-    btnAnnual.classList.add('active');
-    btnMonthly?.classList.remove('active');
     renderCheckoutPrices();
-  });
-
-  $$('.checkout-plan-card', modal).forEach((card) => {
-    card.addEventListener('click', () => {
-      $$('.checkout-plan-card', modal).forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
-      const radio = card.querySelector('input[type="radio"]');
-      if (radio) {
-        radio.checked = true;
-        selectedCheckoutPlan = radio.value;
-      }
-      renderCheckoutPrices();
-    });
   });
 
   const btnStripe = $('#btnStripeCheckout');
   btnStripe?.addEventListener('click', async () => {
-    const origText = btnStripe.innerHTML;
+    const origHtml = btnStripe.innerHTML;
     btnStripe.disabled = true;
-    btnStripe.innerHTML = '<span style="color:#fff"><i class="hi hi-hourglass" aria-hidden="true"></i> Opening secure payment…</span>';
+    btnStripe.innerHTML = '<span><i class="hi hi-hourglass" aria-hidden="true"></i> Opening secure payment…</span>';
+    const notice = $('#paywallStatusNotice');
+    if (notice) notice.hidden = true;
     try {
       const res = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ plan: selectedCheckoutPlan, billingCycle: checkoutBillingCycle })
+        body: JSON.stringify({ plan: selectedCheckoutPlan || 'pro', billingCycle: checkoutBillingCycle })
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
@@ -448,13 +503,24 @@ export function setupCheckoutModal() {
       if (data.demoMode) {
         const sb = $('#btnSandboxPay');
         if (sb) sb.hidden = false;
+        toast(data.message || 'Sandbox mode ready — click Simulate payment below to complete upgrade.');
+        return;
+      }
+      if (res.status === 503 || data.code === 'STRIPE_NOT_CONFIGURED') {
+        if (notice) {
+          const txt = $('#paywallStatusText');
+          if (txt) {
+            txt.textContent = 'Live card checkout is being activated on this server. Contact our billing team below for instant Pro plan activation.';
+          }
+          notice.hidden = false;
+        }
       }
       toast(data.message || data.error || 'Unable to open payment. Please try again.');
     } catch (_err) {
       toast('Connection error. Please try again.');
     } finally {
       btnStripe.disabled = false;
-      btnStripe.innerHTML = origText;
+      btnStripe.innerHTML = origHtml;
     }
   });
 
@@ -472,7 +538,8 @@ export function setupCheckoutModal() {
   });
 
   const checkStripeSuccessCallback = async () => {
-    const hash = window.location.hash || '';
+    const currentHash = window.location.hash || '';
+    const hash = currentHash.includes('checkout-success') ? currentHash : initialLocationHash;
     if (!hash.includes('checkout-success')) return;
     const sessionId = new URLSearchParams(hash.split('?')[1] || '').get('session_id');
     if (!sessionId) return;
@@ -487,8 +554,10 @@ export function setupCheckoutModal() {
     } catch (_e) {
       toast('Could not confirm the payment. Refresh the page to try again.');
     }
-    window.location.hash = '#dashboard';
+    if ((window.location.hash || '').includes('checkout-success')) {
+      window.location.hash = '#dashboard';
+    }
   };
 
-  setTimeout(checkStripeSuccessCallback, 400);
+  setTimeout(checkStripeSuccessCallback, 150);
 }

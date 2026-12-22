@@ -1,10 +1,23 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const rootDir = path.resolve(__dirname, '..');
 const templatePath = path.join(rootDir, 'partials', 'index.template.html');
 
 let cachedHtml = null;
+
+function stampAssetHashes(html) {
+  return html.replace(
+    /\b(href|src)=["']((?:css|js\/shared)\/[^"'?#]+)(?:\?[^"']*)?["']/g,
+    (full, attr, relAsset) => {
+      const diskPath = path.join(rootDir, relAsset);
+      if (!fs.existsSync(diskPath)) return full;
+      const hash = crypto.createHash('sha256').update(fs.readFileSync(diskPath)).digest('hex').slice(0, 8);
+      return `${attr}="${relAsset}?v=${hash}"`;
+    }
+  );
+}
 
 function compileTemplate(filePath, seen = new Set()) {
   if (seen.has(filePath)) {
@@ -31,7 +44,7 @@ function compileTemplate(filePath, seen = new Set()) {
 
 function getCompiledHtml() {
   try {
-    return compileTemplate(templatePath);
+    return stampAssetHashes(compileTemplate(templatePath));
   } catch (err) {
     console.error('[build_html] Error compiling template:', err.message);
     return cachedHtml || `<h1>Error compiling template: ${err.message}</h1>`;

@@ -684,6 +684,8 @@ export function init() {
   if (!initialRaw || initialRaw === 'home' || initialRaw === 'app' || initialRaw === 'login' || initialRaw === 'signup' || initialRaw === 'checkout') {
     location.hash = '#dashboard';
     navigate('home');
+  } else if (initialRaw === 'checkout-success') {
+    navigate('home');
   } else if (appViews.includes(initialRaw)) {
     const tab = initialRaw === 'dashboard' ? 'home' : initialRaw;
     navigate(tab);

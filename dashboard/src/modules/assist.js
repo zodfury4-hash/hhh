@@ -2,6 +2,7 @@ import {
   $, $$, state, getStoredLinks, getAuthToken, syncLinksFromServer, toast
 } from './state.js';
 import { navigate, renderActiveView } from './router.js';
+import { promptUpgradeIfPlanLimit } from './links.js';
 
 export function getLocalAiReply(promptText) {
   const text = (promptText || '').toLowerCase();
@@ -481,7 +482,10 @@ export function setupAssistChat() {
 
       const data = await resp.json();
       if (!resp.ok) {
-        aiMsg.innerHTML = `<span style="color:#ef4444;"><i class="hi hi-warning" aria-hidden="true"></i> ${data.error || 'Failed to communicate with HEA Assist.'}</span>`;
+        const errText = String(data.error || 'Failed to communicate with HEA Assist.')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        aiMsg.innerHTML = `<span style="color:#ef4444;"><i class="hi hi-warning" aria-hidden="true"></i> ${errText}</span>`;
+        promptUpgradeIfPlanLimit(data);
         scrollChatToBottom();
         return;
       }

@@ -69,10 +69,12 @@ function getPlanLimit(req) {
   if (req.user.role === 'admin' || req.user.isAdmin) {
     return 10000;
   }
-  if (req.user.isPro) {
-    return config.ai.quotaPro; // Default 200
-  }
-  return config.ai.quotaFree; // Default 10
+  // Daily AI requests come from the user's plan (Free 5, Pro 50, Business 200, ...; -1 = unlimited).
+  const { getEntitlements } = require('../config/plans');
+  const perDay = getEntitlements(req.user).aiRequestsPerDay;
+  if (perDay === -1) return 10000;
+  if (typeof perDay === 'number' && perDay >= 0) return perDay;
+  return req.user.isPro ? config.ai.quotaPro : config.ai.quotaFree;
 }
 
 /**

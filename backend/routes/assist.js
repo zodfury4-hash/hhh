@@ -9,6 +9,8 @@ const { authMiddleware, optionalAuth } = require('../middleware/auth');
 const { assistLimiter } = require('../middleware/rateLimiter');
 const { inspectUrlSecurity } = require('../services/abuse-service');
 const { generateCryptoSlug } = require('../utils/slugGenerator');
+const { checkAiQuota, recordAiUsage } = require('../models/AiUsage');
+const { getEntitlements, assertWithinLimit } = require('../config/plans');
 const {
   handleChatTurn,
   confirmAction,
@@ -77,6 +79,23 @@ router.post('/api/assist/chat', assistLimiter, authMiddleware, async (req, res) 
 
   if (!message || typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'Message text is required' });
+  }
+
+  // Daily AI quota per plan, enforced on the server (the browser-side counter is only a hint).
+  try {
+    const quota = await checkAiQuota(req);
+    if (!quota.allowed) {
+      return res.status(429).json({
+        error: `Daily HEA Assist limit reached (${quota.limit} messages/day on your plan). Upgrade for more, or try again tomorrow.`,
+        code: 'AI_QUOTA_EXCEEDED',
+        remaining: 0,
+        limit: quota.limit,
+        resetsAt: quota.resetsAt
+      });
+    }
+    await recordAiUsage(req);
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: err.message, code: err.code });
   }
 
   const wantsSse = clientStream !== false && req.headers.accept?.includes('text/event-stream');
@@ -226,6 +245,18 @@ router.post('/api/ai/ask', assistLimiter, optionalAuth, async (req, res) => {
       realShort = `${proto}://${host}/${fallbackSlug}`;
 
       const ownerEmail = (req.user && req.user.email) ? req.user.email.toLowerCase() : 'guest@healink.store';
+
+      // Signed-in users: same plan link limit as POST /api/links, so this route can't bypass it.
+      if (req.user && !(req.user.role === 'admin' || req.user.isAdmin)) {
+        const count = isDbConnected()
+          ? await Link.countDocuments({ ownerEmail })
+          : (memStore.links || []).filter((l) => l.ownerEmail === ownerEmail).length;
+        try {
+          assertWithinLimit(getEntitlements(req.user), 'links', count);
+        } catch (planErr) {
+          return res.status(403).json({ error: planErr.message, code: planErr.code, meta: planErr.meta });
+        }
+      }
       const linkPayload = {
         slug: fallbackSlug,
         dest,

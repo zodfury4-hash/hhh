@@ -17,74 +17,157 @@
   </div>
 </div>
 
-<!-- PREMIUM UPGRADE MODAL (prices come from /api/plans; payment happens on Stripe's hosted page) -->
+<!-- HOMESCREEN-MATCHED PAYWALL MODAL (Free / Pro / Enterprise — synced with /api/plans & Stripe Checkout) -->
 <div class="checkout-modal-overlay" id="checkoutModal" hidden>
-  <div class="checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
-    <div class="checkout-header">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div class="checkout-crown-icon"><img src="/images/crown-3d.svg" alt="" width="40" height="40" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;" /></div>
-        <div>
-          <h3 class="checkout-title" id="checkoutModalTitle">Upgrade your HEA Link plan</h3>
-          <p class="checkout-sub">More links, QR codes, bio pages, longer analytics and team features.</p>
+  <div class="checkout-card paywall-modal-card" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <button type="button" class="checkout-close paywall-close-btn" id="checkoutCloseBtn" aria-label="Close pricing modal">✕</button>
+
+    <div class="paywall-scroll-body">
+      <!-- Header matching Homescreen PricingSection -->
+      <div class="paywall-hero-head">
+        <div class="paywall-eyebrow-pill">PRICING</div>
+        <h2 class="paywall-main-title" id="checkoutModalTitle">
+          Simple, transparent <span class="paywall-title-accent">pricing</span>
+        </h2>
+        <p class="paywall-main-sub">
+          Start free. Upgrade when your brand or team needs more power.
+        </p>
+
+        <!-- Currency Toggle (PKR / USD) + Billing Cycle Toggle (Monthly / Annual) -->
+        <div class="paywall-controls-row">
+          <div class="paywall-currency-toggle">
+            <span class="paywall-cur-label is-active" id="paywallCurPkrLabel">PKR (Rs)</span>
+            <button
+              type="button"
+              role="switch"
+              id="paywallCurrencySwitch"
+              aria-checked="false"
+              aria-label="Toggle billing currency between PKR and USD"
+              class="paywall-switch-btn"
+            >
+              <span class="paywall-switch-knob" id="paywallCurrencyKnob"></span>
+            </button>
+            <span class="paywall-cur-label" id="paywallCurUsdLabel">USD ($)</span>
+          </div>
+
+          <div class="paywall-cycle-pills" role="group" aria-label="Billing cycle">
+            <button type="button" class="cycle-tab active" id="cycleMonthly">Monthly</button>
+            <button type="button" class="cycle-tab" id="cycleAnnual">
+              Annual <span class="save-badge" id="annualSaveBadge">Save 17%</span>
+            </button>
+          </div>
         </div>
       </div>
-      <button type="button" class="checkout-close" id="checkoutCloseBtn" aria-label="Close modal">✕</button>
-    </div>
 
-    <div class="checkout-body">
-      <div class="billing-cycle-toggle">
-        <button type="button" class="cycle-tab active" id="cycleMonthly">1 month</button>
-        <button type="button" class="cycle-tab" id="cycleAnnual">1 year <span class="save-badge" id="annualSaveBadge">Save</span></button>
+      <!-- 3-Tier Cards Grid matching Homescreen Pricing.tsx -->
+      <div class="paywall-tiers-grid" id="paywallPlansGrid">
+        <!-- Tier 1: Free -->
+        <article class="paywall-tier-card" data-plan-tier="free">
+          <div class="paywall-tier-top">
+            <div>
+              <h3 class="paywall-tier-name">Free</h3>
+              <p class="paywall-tier-desc">Perfect for creators and individuals testing branded link generation.</p>
+            </div>
+            <div class="paywall-price-row">
+              <span class="paywall-price-val" id="priceFree">Rs 0</span>
+              <span class="paywall-price-period">/ forever free</span>
+            </div>
+            <ul class="paywall-feat-list">
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>50 short links a month</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Standard QR codes</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>7-day analytics retention</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>1 Link-in-Bio page</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Community support</span></li>
+            </ul>
+          </div>
+          <div class="paywall-tier-cta-wrap">
+            <button type="button" class="paywall-cta-btn paywall-cta-secondary" id="btnPaywallFree" disabled>
+              <span id="btnPaywallFreeLabel">Current Plan</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Tier 2: Pro (Most Popular) -->
+        <article class="paywall-tier-card paywall-tier-popular" data-plan-tier="pro">
+          <div class="paywall-popular-badge">
+            <i class="hi hi-sparkles" aria-hidden="true"></i>
+            <span>Most Popular</span>
+          </div>
+          <input type="radio" name="checkoutPlan" value="pro" checked hidden aria-hidden="true">
+          <div class="paywall-tier-top">
+            <div>
+              <h3 class="paywall-tier-name" data-plan-name="pro">Pro</h3>
+              <p class="paywall-tier-desc">For high-velocity marketers, agencies, and businesses demanding full custom branding.</p>
+            </div>
+            <div class="paywall-price-row">
+              <span class="paywall-price-val" id="pricePro">Rs 1,499</span>
+              <span class="paywall-price-period" id="periodPro">/ per month</span>
+            </div>
+            <ul class="paywall-feat-list">
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Unlimited short links</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Dynamic QR with logo &amp; colours</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>1-year analytics + HEA Assist AI</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>5 Link-in-Bio pages</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Priority support</span></li>
+            </ul>
+          </div>
+          <div class="paywall-tier-cta-wrap">
+            <button type="button" class="paywall-cta-btn paywall-cta-primary" id="btnStripeCheckout" data-plan="pro">
+              <span id="btnStripeCheckoutLabel">Start Pro Free</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Tier 3: Enterprise -->
+        <article class="paywall-tier-card" data-plan-tier="enterprise">
+          <div class="paywall-tier-top">
+            <div>
+              <h3 class="paywall-tier-name">Enterprise</h3>
+              <p class="paywall-tier-desc">Dedicated high-throughput infrastructure with custom SLAs and single sign-on.</p>
+            </div>
+            <div class="paywall-price-row">
+              <span class="paywall-price-val" id="priceEnterprise">Custom</span>
+              <span class="paywall-price-period">/ tailored SLA</span>
+            </div>
+            <ul class="paywall-feat-list">
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Everything in Pro</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Team workspaces &amp; SSO</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Workspace audit logs</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Dedicated SLA support</span></li>
+              <li><span class="paywall-check-icon" aria-hidden="true">✓</span><span>Custom invoice billing</span></li>
+            </ul>
+          </div>
+          <div class="paywall-tier-cta-wrap">
+            <a href="/help/contact" class="paywall-cta-btn paywall-cta-secondary" id="btnPaywallEnterprise">
+              <span>Contact Sales</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
       </div>
 
-      <div class="checkout-plans-grid">
-        <label class="checkout-plan-card" data-plan="pro">
-          <input type="radio" name="checkoutPlan" value="pro" checked>
-          <div class="plan-card-inner">
-            <div class="plan-card-badge">POPULAR</div>
-            <div class="plan-card-top">
-              <span class="plan-name" data-plan-name="pro">Pro Creator</span>
-              <span class="plan-price" id="pricePro">…</span>
-            </div>
-            <p class="plan-desc" data-plan-desc="pro">Loading plan details…</p>
-          </div>
-        </label>
+      <!-- Inline Payment / Status / Sandbox Footer -->
+      <div class="paywall-footer-area" id="checkoutPaymentForm">
+        <p id="checkoutSummary" class="paywall-summary-line"></p>
 
-        <label class="checkout-plan-card" data-plan="business">
-          <input type="radio" name="checkoutPlan" value="business">
-          <div class="plan-card-inner">
-            <div class="plan-card-badge">TEAM</div>
-            <div class="plan-card-top">
-              <span class="plan-name" data-plan-name="business">Business Team</span>
-              <span class="plan-price" id="priceBusiness">…</span>
-            </div>
-            <p class="plan-desc" data-plan-desc="business">Loading plan details…</p>
+        <div id="paywallStatusNotice" class="paywall-status-notice" hidden>
+          <div class="paywall-status-text" id="paywallStatusText">
+            Online card gateway is currently being activated. Contact our billing team to activate Pro immediately on your account.
           </div>
-        </label>
+          <a href="/help/contact" class="paywall-status-action" id="paywallContactSupportLink">
+            Contact Billing Support →
+          </a>
+        </div>
 
-        <label class="checkout-plan-card" data-plan="enterprise">
-          <input type="radio" name="checkoutPlan" value="enterprise">
-          <div class="plan-card-inner">
-            <div class="plan-card-top">
-              <span class="plan-name" data-plan-name="enterprise">Enterprise</span>
-              <span class="plan-price" id="priceEnterprise">…</span>
-            </div>
-            <p class="plan-desc" data-plan-desc="enterprise">Loading plan details…</p>
-          </div>
-        </label>
-      </div>
-
-      <div class="checkout-form" id="checkoutPaymentForm">
-        <p id="checkoutSummary" style="font-size:13px;color:#0b132b;font-weight:600;margin:4px 0 12px;text-align:center;"></p>
-        <button type="button" class="checkout-submit-btn" id="btnStripeCheckout" style="background:linear-gradient(135deg,#6366f1,#4f46e5);margin-bottom:10px;box-shadow:0 4px 20px rgba(99,102,241,0.4);border:1px solid rgba(255,255,255,0.2);color:#ffffff !important;">
-          <span style="display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;"><i class="hi hi-lock" aria-hidden="true"></i> Continue to secure payment</span>
+        <button type="button" class="paywall-sandbox-btn" id="btnSandboxPay" hidden>
+          <i class="hi hi-flask" aria-hidden="true"></i>
+          <span>Simulate payment (test server only)</span>
         </button>
-        <button type="button" class="checkout-submit-btn" id="btnSandboxPay" hidden style="background:#0f766e;color:#ffffff !important;margin-bottom:10px;">
-          <span style="color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;"><i class="hi hi-flask" aria-hidden="true"></i> Simulate payment (test server only)</span>
-        </button>
-        <div class="checkout-guarantee">
-          <span><i class="hi hi-shield" aria-hidden="true"></i></span>
-          <span>Card details are entered on Stripe's secure page — HEA Link never sees them. One-time payment, no automatic renewal.</span>
+
+        <div class="paywall-guarantee-row">
+          <i class="hi hi-shield-check" aria-hidden="true"></i>
+          <span>Secure checkout via Stripe — card details never touch HEA Link servers. One-time payment, no automatic renewal.</span>
         </div>
       </div>
     </div>

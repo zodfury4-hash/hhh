@@ -179,8 +179,8 @@ export function renderHome(container) {
               <div class="live-avatars" id="homeLiveAvatars" style="display:none;"></div>
               <span class="live-more-text" id="homeLiveMoreText" style="display:none;"></span>
             </div>
-            <div class="core-pro-badge" id="homePlanBadge" onclick="window.openCheckoutModal && window.openCheckoutModal('pro')" style="cursor:pointer;">
-              <span><i class="hi hi-crown" aria-hidden="true"></i></span> Pro Active
+            <div class="core-pro-badge" id="homePlanBadge" role="button" tabindex="0" style="cursor:pointer;">
+              <span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade
             </div>
           </div>
 
@@ -509,20 +509,42 @@ export function renderHome(container) {
       elTopPerfTrend.textContent = (d.topPerformer && d.topPerformer.clicks > 0) ? (d.topPerformer.slug || 'Top') : '—';
     }
 
-    // 2. Plan Badge
+    // 2. Plan Badge (sync both Home Hero badge and Topbar badge with server entitlements)
     const elPlanBadge = $('#homePlanBadge');
-    if (elPlanBadge && d.plan) {
-      if (d.plan.isPaid) {
-        elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(d.plan.badge || d.plan.name)}`;
-        elPlanBadge.style.background = '';
-        elPlanBadge.style.color = '';
-        elPlanBadge.style.borderColor = '';
-      } else {
-        elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
-        elPlanBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
-        elPlanBadge.style.color = '#ffffff';
-        elPlanBadge.style.borderColor = 'transparent';
-        elPlanBadge.style.cursor = 'pointer';
+    const elTopbarBadge = $('#topbarProBadge');
+    if (d.plan) {
+      state.appUser.isPro = !!d.plan.isPaid;
+      state.appUser.plan = d.plan.name || (d.plan.isPaid ? 'Pro Creator' : 'Free');
+      if (elPlanBadge) {
+        if (d.plan.isPaid) {
+          elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(d.plan.badge || d.plan.name)}`;
+          elPlanBadge.dataset.planState = 'pro';
+          elPlanBadge.style.background = '';
+          elPlanBadge.style.color = '';
+          elPlanBadge.style.borderColor = '';
+        } else {
+          elPlanBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
+          elPlanBadge.dataset.planState = 'free';
+          elPlanBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
+          elPlanBadge.style.color = '#ffffff';
+          elPlanBadge.style.borderColor = 'transparent';
+          elPlanBadge.style.cursor = 'pointer';
+        }
+      }
+      if (elTopbarBadge) {
+        if (d.plan.isPaid) {
+          elTopbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> ${escapeHtml(d.plan.name || 'Pro Active')}`;
+          elTopbarBadge.dataset.planState = 'pro';
+          elTopbarBadge.style.background = 'linear-gradient(135deg, #eab308, #ca8a04)';
+          elTopbarBadge.style.color = '#ffffff';
+          elTopbarBadge.style.borderColor = 'transparent';
+        } else {
+          elTopbarBadge.innerHTML = `<span><i class="hi hi-crown" aria-hidden="true"></i></span> Free Plan · Upgrade`;
+          elTopbarBadge.dataset.planState = 'free';
+          elTopbarBadge.style.background = 'linear-gradient(135deg, #0070f3, #0050d0)';
+          elTopbarBadge.style.color = '#ffffff';
+          elTopbarBadge.style.borderColor = 'transparent';
+        }
       }
     }
 
