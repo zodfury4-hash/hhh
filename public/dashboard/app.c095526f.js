@@ -180,6 +180,7 @@
       </div>
     </div>
 
+    ${t.length>0?`
     <div class="links-filter-bar">
       <div class="links-filter-row">
         <div class="dash-search-box">
@@ -206,6 +207,7 @@
         </button>
       </div>
     </div>
+    `:""}
 
     <div id="linksListContainer">
 

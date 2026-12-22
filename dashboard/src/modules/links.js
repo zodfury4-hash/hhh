@@ -357,6 +357,7 @@ export function renderLinks(container) {
       </div>
     </div>
 
+    ${links.length > 0 ? `
     <div class="links-filter-bar">
       <div class="links-filter-row">
         <div class="dash-search-box">
@@ -383,6 +384,7 @@ export function renderLinks(container) {
         </button>
       </div>
     </div>
+    ` : ''}
 
     <div id="linksListContainer">
 
