@@ -685,12 +685,6 @@
 
           </button>
 
-          <div style="margin-top:10px;">
-
-            <a href="#analytics" style="color:#38bdf8;font-size:13px;text-decoration:none;">Learn more \u2192</a>
-
-          </div>
-
         </div>
 
       `,a("#btnLaunchQrForm").onclick=()=>{o="create",r()};let d=a("#btnViewAllQr");d&&(d.onclick=()=>{o="list",r()});return}if(o==="create"){e.innerHTML=`
