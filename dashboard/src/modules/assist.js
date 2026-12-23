@@ -58,6 +58,56 @@ Here are recommended optimizations for your links and campaigns:<br>
 }
 
 
+
+/** Safe markdown-lite for model output: escape first, then allow bold/italic/code and http(s) links only. */
+function formatAssistReply(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+    .replace(/\*(.*?)\*/g, '<i>$1</i>')
+    .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.08);padding:1px 4px;border-radius:4px;">$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:#0070f3;text-decoration:underline;">$1</a>')
+    .replace(/\n/g, '<br>');
+}
+
+/** Confirm / Cancel card for an action the assistant proposed (create link, etc.). */
+function appendActionCard(parent, act, onDone) {
+  const token = getAuthToken();
+  const authHeaders = token ? { Authorization: 'Bearer ' + token } : {};
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#ffffff;color:#0b132b;border:1.5px solid #0070f3;border-radius:12px;padding:12px;margin-top:10px;';
+  card.innerHTML = `
+    <div style="font-size:12px;font-weight:700;color:#0070f3;margin-bottom:6px;"><i class="hi hi-zap" aria-hidden="true"></i> Action Confirmation</div>
+    <div style="font-size:13px;margin-bottom:10px;line-height:1.45;">${escapeHtml(act.summary)}</div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="sso-btn" data-act="confirm" style="width:auto;padding:5px 14px;font-size:12px;background:#10b981;color:#ffffff;border:none;">✓ Confirm</button>
+      <button type="button" class="sso-btn" data-act="cancel" style="width:auto;padding:5px 12px;font-size:12px;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;">✕ Cancel</button>
+    </div>`;
+  parent.appendChild(card);
+  const finish = (html) => { card.innerHTML = html; if (typeof onDone === 'function') onDone(card.innerHTML); };
+  card.querySelector('[data-act="confirm"]').onclick = async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = 'Working...';
+    try {
+      const res = await fetch(`/api/assist/actions/${encodeURIComponent(act.actionId)}/confirm`, { method: 'POST', headers: authHeaders });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        finish(`<div style="color:#10b981;font-size:12px;font-weight:700;"><i class="hi hi-check-circle" aria-hidden="true"></i> Done: ${escapeHtml(d.summary || act.summary)}</div>`);
+        syncLinksFromServer().catch(() => {});
+      } else {
+        finish(`<div style="color:#ef4444;font-size:12px;"><i class="hi hi-warning" aria-hidden="true"></i> ${escapeHtml(d.error || 'Failed')}</div>`);
+        promptUpgradeIfPlanLimit(d);
+      }
+    } catch (err) {
+      finish(`<div style="color:#ef4444;font-size:12px;">Error: ${escapeHtml(err.message)}</div>`);
+    }
+  };
+  card.querySelector('[data-act="cancel"]').onclick = async () => {
+    await fetch(`/api/assist/actions/${encodeURIComponent(act.actionId)}/cancel`, { method: 'POST', headers: authHeaders }).catch(() => {});
+    finish('<div style="color:#64748b;font-size:12px;">✕ Action cancelled</div>');
+  };
+}
+
 export function renderAssist(container) {
   const storedLinks = getStoredLinks();
   let totalClicks = storedLinks.reduce((sum, l) => sum + (parseInt(l.clicks, 10) || 0), 0);
@@ -344,28 +394,79 @@ export function renderAssist(container) {
     log.appendChild(typing);
     scrollChat();
 
-    // 3. Generate Answer (using local engine)
-    setTimeout(() => {
-      if (typing.parentNode) typing.parentNode.removeChild(typing);
-      const replyHtml = getLocalAiReply(promptText);
-      const curChat = chats.find((c) => c.id === activeChatId);
-      if (curChat) {
-        curChat.messages.push({ role: 'ai', html: replyHtml, time: 'Just now' });
-        saveChats(chats);
-      }
-
+    // 3. Ask the real assistant (POST /api/assist/chat). The old version answered from a
+    //    keyword list in the browser and never reached the AI.
+    const addAiBubble = (html) => {
       const aiBubble = document.createElement('div');
       aiBubble.className = 'assist-msg ai';
       aiBubble.innerHTML = `
         <div class="msg-avatar"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
         <div class="msg-body">
-          <div class="msg-text">${replyHtml}</div>
-          <div class="msg-time">Just now · Neural Core v2.5</div>
+          <div class="msg-text">${html}</div>
+          <div class="msg-time">Just now · HEA Assist</div>
         </div>
       `;
       log.appendChild(aiBubble);
       scrollChat();
-    }, 420);
+      return aiBubble.querySelector('.msg-text');
+    };
+    const remember = (html) => {
+      const curChat = chats.find((c) => c.id === chat.id);
+      if (curChat) {
+        curChat.messages.push({ role: 'ai', html, time: 'Just now' });
+        saveChats(chats);
+      }
+    };
+
+    (async () => {
+      let data = null;
+      let ok = false;
+      try {
+        const token = getAuthToken();
+        const resp = await fetch('/api/assist/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+          body: JSON.stringify({ message: promptText, conversationId: chat.convId || undefined, stream: false })
+        });
+        data = await resp.json().catch(() => ({}));
+        ok = resp.ok;
+      } catch (_e) {
+        data = null;
+      }
+      if (typing.parentNode) typing.parentNode.removeChild(typing);
+
+      if (ok && data && data.isFallback && data.generic) {
+        // AI key not configured and no rule matched: the built-in tips are more useful than the
+        // server's generic greeting.
+        const html = getLocalAiReply(promptText);
+        addAiBubble(html);
+        remember(html);
+        return;
+      }
+      if (ok && data) {
+        if (data.conversationId) { chat.convId = data.conversationId; saveChats(chats); }
+        const html = formatAssistReply(data.reply || 'Done.');
+        const textEl = addAiBubble(html);
+        remember(html);
+        if (data.pendingAction && textEl) {
+          appendActionCard(textEl, data.pendingAction, (resultHtml) => remember(resultHtml));
+        }
+        scrollChat();
+        return;
+      }
+      if (data && data.error) {
+        // Quota or plan limits: show the real message and the upgrade window.
+        const html = `<span style="color:#ef4444;"><i class="hi hi-warning" aria-hidden="true"></i> ${escapeHtml(data.error)}</span>`;
+        addAiBubble(html);
+        remember(html);
+        promptUpgradeIfPlanLimit(data);
+        return;
+      }
+      // Offline / server unreachable: fall back to the built-in tips so the page still helps.
+      const html = getLocalAiReply(promptText);
+      addAiBubble(html);
+      remember(html);
+    })();
   }
 
   if (form && input) {

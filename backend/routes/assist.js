@@ -134,7 +134,8 @@ router.post('/api/assist/chat', assistLimiter, authMiddleware, async (req, res) 
         conversationId: result.conversationId,
         reply: result.reply,
         pendingAction: result.pendingAction,
-        isFallback: result.isFallback
+        isFallback: result.isFallback,
+        generic: !!result.generic
       });
     } catch (err) {
       res.status(500).json({ error: 'Assist error: ' + err.message });

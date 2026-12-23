@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/tokens.css?v=633ff57f">
   <link rel="stylesheet" href="css/base.css?v=4bd9616d">
   <link rel="stylesheet" href="css/legacy/style.css?v=5e538ff9">
-  <link rel="stylesheet" href="css/dashboard.css?v=311d04ec">
+  <link rel="stylesheet" href="css/dashboard.css?v=a05ec7c8">
   <link rel="stylesheet" href="css/icons.css?v=eac1d887">
   <script src="js/shared/auth-guard.js?v=7d4607a8"></script>
 </head>
@@ -273,6 +273,7 @@
                   <span class="kpi-value" id="kpiTopPerformerVal">0</span>
                   <span class="kpi-trend" id="kpiTopPerformerTrend">—</span>
                 </div>
+                <span class="kpi-sub-link" id="kpiTopPerformerSlug"></span>
               </div>
             </div>
             <div class="kpi-sparkline" id="kpiTopPerformerSparkline">
@@ -339,7 +340,7 @@
     <!-- Quick Actions Line -->
     <div class="hero-quick-actions-row">
       <span class="hero-quick-label">Quick actions:</span>
-      <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.openCreateModal('link')">
+      <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.navigate('create-link')">
         <img src="/images/link-3d.png" alt="" width="16" height="16" style="width:16px;height:16px;object-fit:contain;vertical-align:middle;" /> Customize Link
       </button>
       <button type="button" class="hero-action-pill" onclick="if(window.appShell) window.appShell.navigate('qr')">
@@ -842,7 +843,7 @@
 
 <script src="js/shared/qrcode.js?v=55427af1"></script>
 <script src="js/shared/utm.js?v=02ec7f97"></script>
-<script src="/dashboard/app.12227956.js"></script>
+<script src="/dashboard/app.03520f08.js"></script>
 
 </body>
 </html>

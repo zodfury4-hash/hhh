@@ -48,9 +48,16 @@ async function handleChatTurn({ user, message, conversationId, onEvent = () => {
 
     let replyText = '';
     let pendingAction = null;
+    let generic = false; // no rule matched: the client may show its own built-in tips instead
 
     const lower = message.toLowerCase();
-    if (lower.includes('list') || lower.includes('links') || lower.includes('show my')) {
+    const wantsCreate = lower.includes('shorten') || (/\b(create|make|new|generate)\b/.test(lower) && /\blink\b/.test(lower));
+    if (wantsCreate && /https?:\/\/[^\s]+/i.test(message)) {
+      const dest = message.match(/https?:\/\/[^\s]+/i)[0];
+      const res = await executeAssistTool('create_link', { dest }, user);
+      replyText = res.message;
+      pendingAction = res.pendingAction;
+    } else if (lower.includes('list') || lower.includes('links') || lower.includes('show my')) {
       const data = await executeAssistTool('list_links', { limit: 5 }, user);
       if (data.count === 0) {
         replyText = "You don't have any shortlinks created yet. Would you like me to help you shorten your first URL?";
@@ -72,6 +79,7 @@ async function handleChatTurn({ user, message, conversationId, onEvent = () => {
       const stats = await executeAssistTool('get_account_analytics', { range: '7d' }, user);
       replyText = `**Account Overview (Last 7 Days)**:\n- Total links: **${stats.totalLinks}**\n- Total recorded clicks: **${stats.totalClicks}**\n- Average per link: **${stats.averageClicksPerLink}** clicks`;
     } else {
+      generic = true;
       replyText = `Hello! I am **HEA Assist**. I can help you with:\n- Viewing your links and click analytics\n- Proposing new shortlinks and custom QR codes\n- Generating high-CTR slugs and UTM tracking parameters.\n\n*Notice: Operating in heuristic mode while ANTHROPIC_API_KEY is in standby.*`;
     }
 
@@ -98,7 +106,8 @@ async function handleChatTurn({ user, message, conversationId, onEvent = () => {
       conversationId: conv.conversationId,
       reply: replyText,
       pendingAction,
-      isFallback: true
+      isFallback: true,
+      generic
     };
   }
 
@@ -114,12 +123,22 @@ async function handleChatTurn({ user, message, conversationId, onEvent = () => {
     system: ASSIST_SYSTEM_PROMPT,
     messages: llmMessages,
     tools: ASSIST_TOOLS,
-    onToolCall: async (name, input) => {
-      onEvent({ type: 'tool_call', name, input });
-      return executeAssistTool(name, input, user);
-    },
+    // toolLoop looks tools up by name in `toolHandlers`; passing a single onToolCall callback meant
+    // every tool call came back as "Tool ... not implemented".
+    toolHandlers: Object.fromEntries(
+      ASSIST_TOOLS.map((t) => [
+        t.name,
+        async (input) => {
+          onEvent({ type: 'tool_call', name: t.name, input });
+          return executeAssistTool(t.name, input, user);
+        }
+      ])
+    ),
     onEvent
   });
+  if (result.pendingAction && !String(result.text || '').trim()) {
+    result.text = `I have prepared this for you: ${result.pendingAction.summary || 'an action'}. Please confirm to continue.`;
+  }
 
   const assistantMsg = {
     role: 'assistant',

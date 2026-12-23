@@ -13043,19 +13043,27 @@ body.app-mode .page-live-btn:hover {
   box-shadow: 0 10px 24px rgba(0, 112, 243, 0.36) !important;
 }
 
-/* Top Performer KPI: "clicks · /slug" as a small grey caption, cut with … when long */
+/* Top Performer KPI: "11 clicks" on the number row, the link slug on its own line under it */
 body.app-mode #kpiTopPerformerTrend {
   font-size: 11.5px !important;
   font-weight: 600 !important;
   color: #64748b !important;
   -webkit-text-fill-color: #64748b !important;
-  max-width: 130px !important;
+}
+body.app-mode #kpiTopPerformerSlug {
+  display: block !important;
+  margin-top: 2px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #0070f3 !important;
+  -webkit-text-fill-color: #0070f3 !important;
+  max-width: 150px !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
-  display: inline-block !important;
-  vertical-align: baseline !important;
+  line-height: 1.2 !important;
 }
+body.app-mode #kpiTopPerformerSlug:empty { display: none !important; }
 
 /* Golden crown on the blue "Free Plan · Upgrade" pills (topbar + Home hero). The icon is a CSS
    mask painted with background-color, so the colour goes there, not on `color`. */
