@@ -154,7 +154,6 @@ export function renderHome(container) {
                 <span class="kpi-value" id="kpiTopPerformerVal">0</span>
                 <span class="kpi-trend" id="kpiTopPerformerTrend">—</span>
               </div>
-              <span class="kpi-sub-link" id="kpiTopPerformerSlug"></span>
             </div>
           </div>
           <div class="kpi-sparkline" id="kpiTopPerformerSparkline">
@@ -520,19 +519,8 @@ export function renderHome(container) {
     }
     const elTopPerfTrend = $('#kpiTopPerformerTrend');
     if (elTopPerfTrend) {
-      // "11 clicks · /slug" reads as one sentence; a bare slug next to the number looked like part of it.
-      const tp = d.topPerformer;
-      const elSlug = $('#kpiTopPerformerSlug');
-      if (tp && tp.clicks > 0) {
-        elTopPerfTrend.textContent = tp.clicks === 1 ? 'click' : 'clicks';
-        if (elSlug) {
-          elSlug.textContent = `/${tp.slug || ''}`;
-          elSlug.title = tp.title ? `${tp.title} (/${tp.slug})` : `/${tp.slug}`;
-        }
-      } else {
-        elTopPerfTrend.textContent = '—';
-        if (elSlug) { elSlug.textContent = ''; elSlug.title = ''; }
-      }
+      // Same look as the other KPI cards: number + "—". The link name stays in the card tooltip.
+      elTopPerfTrend.textContent = '—';
     }
 
     // 2. Plan Badge (sync both Home Hero badge and Topbar badge with server entitlements)
