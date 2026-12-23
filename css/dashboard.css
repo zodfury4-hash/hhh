@@ -7029,10 +7029,10 @@ body.app-mode #appShell {
 .assist-chat-card {
   display: flex !important;
   flex-direction: column !important;
-  min-height: 520px !important;
-  height: calc(100vh - 150px) !important;
-  height: calc(100dvh - 150px) !important;
-  max-height: 860px !important;
+  min-height: 620px !important;
+  height: calc(100vh - 110px) !important;
+  height: calc(100dvh - 110px) !important;
+  max-height: 980px !important;
   border-radius: 24px;
   background: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.85);
@@ -11657,9 +11657,9 @@ body.app-mode .assist-send-btn span {
 
   /* HEA Assist AI View */
   .assist-chat-card {
-    min-height: 420px !important;
-    height: calc(100dvh - 220px) !important;
-    max-height: 680px !important;
+    min-height: 480px !important;
+    height: calc(100dvh - 190px) !important;
+    max-height: 760px !important;
     padding: 14px 12px !important;
     border-radius: 18px !important;
   }
@@ -12151,9 +12151,9 @@ body.app-mode .configure-card label {
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
-  height: calc(100dvh - 150px) !important;
-  max-height: 860px !important;
-  min-height: 520px !important;
+  height: calc(100dvh - 110px) !important;
+  max-height: 980px !important;
+  min-height: 620px !important;
   box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.06) !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
@@ -12329,6 +12329,15 @@ body.app-mode .configure-card label {
 #topbarProBadge .hi,
 #homePlanBadge[data-plan-state="free"] .hi {
   background-color: #ffffff !important;
+}
+
+/* The Free "Upgrade" pill sets a blue gradient inline, but .core-pro-badge forces a white
+   background with !important, so the white text was invisible (empty gold-bordered pill).
+   Give the free state its own !important blue background. */
+#homePlanBadge[data-plan-state="free"] {
+  background: linear-gradient(135deg, #0070f3, #0050d0) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(0, 112, 243, 0.25) !important;
 }
 
 /* Remove padding & perspective containing block on html/body.app-mode so dashboard & fixed overlays (#checkoutModal) span 100% edge-to-edge with zero top/left white border */
@@ -13032,4 +13041,27 @@ body.app-mode .page-live-btn:hover {
   background-color: #005ad1 !important;
   border-color: #005ad1 !important;
   box-shadow: 0 10px 24px rgba(0, 112, 243, 0.36) !important;
+}
+
+/* Top Performer KPI: "clicks · /slug" as a small grey caption, cut with … when long */
+body.app-mode #kpiTopPerformerTrend {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  max-width: 130px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  vertical-align: baseline !important;
+}
+
+/* Golden crown on the blue "Free Plan · Upgrade" pills (topbar + Home hero). The icon is a CSS
+   mask painted with background-color, so the colour goes there, not on `color`. */
+body.app-mode #topbarProBadge .hi.hi-crown,
+body.app-mode .topbar-pro-badge .hi.hi-crown,
+body.app-mode #homePlanBadge[data-plan-state="free"] .hi.hi-crown {
+  background-color: #fcd34d !important;
+  filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.55));
 }

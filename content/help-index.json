@@ -104,6 +104,14 @@
     "url": "/help/getting-started/link-in-bio"
   },
   {
+    "slug": "drive-engagement",
+    "category": "getting-started",
+    "title": "Tips to Drive Engagement with Your Links",
+    "summary": "Practical ways to get more clicks and scans from your short links, QR codes and bio pages, and how to use your analytics to improve.",
+    "keywords": "engagement, more clicks, share links, marketing tips, grow audience, click through rate",
+    "url": "/help/getting-started/drive-engagement"
+  },
+  {
     "slug": "abuse-reporting-safety",
     "category": "link-management",
     "title": "Link Safety and Abuse Reporting",

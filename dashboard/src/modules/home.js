@@ -519,7 +519,15 @@ export function renderHome(container) {
     }
     const elTopPerfTrend = $('#kpiTopPerformerTrend');
     if (elTopPerfTrend) {
-      elTopPerfTrend.textContent = (d.topPerformer && d.topPerformer.clicks > 0) ? (d.topPerformer.slug || 'Top') : '—';
+      // "11 clicks · /slug" reads as one sentence; a bare slug next to the number looked like part of it.
+      const tp = d.topPerformer;
+      if (tp && tp.clicks > 0) {
+        elTopPerfTrend.textContent = `${tp.clicks === 1 ? 'click' : 'clicks'} · /${tp.slug || ''}`;
+        elTopPerfTrend.title = tp.title ? `${tp.title} (/${tp.slug})` : `/${tp.slug}`;
+      } else {
+        elTopPerfTrend.textContent = '—';
+        elTopPerfTrend.title = '';
+      }
     }
 
     // 2. Plan Badge (sync both Home Hero badge and Topbar badge with server entitlements)

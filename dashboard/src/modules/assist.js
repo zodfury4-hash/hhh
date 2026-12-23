@@ -100,7 +100,7 @@ export function renderAssist(container) {
                 <div class="agent-avatar-inner"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
               </div>
               <div class="agent-meta">
-                <div class="agent-name">HEA Neural Assistant <span class="agent-badge">Pro Active <i class="hi hi-crown" aria-hidden="true"></i></span></div>
+                <div class="agent-name">HEA Neural Assistant</div>
                 <div class="agent-prompt-lead">What would you like to build or optimize across your links today?</div>
               </div>
             </div>
@@ -153,7 +153,6 @@ export function renderAssist(container) {
             <div class="input-glow-icon"><i class="hi hi-sparkles" aria-hidden="true"></i></div>
             <input type="text" id="assistPageInput" class="assist-text-input" placeholder="Ask HEA Assist to optimize links, QR codes, or analyze clicks... (Enter to send)" autocomplete="off" required style="border:none !important;background:transparent !important;box-shadow:none !important;outline:none !important;border-radius:0 !important;padding:8px 6px !important;font-size:14px !important;color:#0b132b !important;height:auto !important;min-height:unset !important;margin:0 !important;flex:1 1 auto !important;">
             <div class="input-actions-grp">
-              <span class="input-kbd-hint">↵ Enter</span>
               <button type="submit" class="assist-send-btn header-primary-btn" id="assistPageSubmit" title="Send message" style="background:#0A6CFF !important;color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;border-radius:99px !important;padding:8px 18px !important;border:none !important;font-weight:700 !important;font-size:13px !important;cursor:pointer !important;display:inline-flex !important;align-items:center !important;gap:4px !important;">
                 <span style="color:#ffffff !important;-webkit-text-fill-color:#ffffff !important;">Send</span> ↗
               </button>

@@ -215,7 +215,7 @@ export async function renderAnalytics(container) {
           <h4 style="color:#0070f3;font-size:16px;font-weight:700;margin:0 0 8px;">Share them anywhere</h4>
           <p style="color:#64748b;font-size:12px;line-height:1.5;margin:0 0 16px;">Post on social, include in emails, or share however you want. Every click is tracked in real-time.</p>
         </div>
-        <button class="sso-btn" style="width:100%;padding:8px;font-size:12px;color:#059669;" onclick="window.appShell.navigate('pages')">
+        <button class="sso-btn" style="width:100%;padding:8px;font-size:12px;color:#059669;" onclick="window.open('/help/getting-started/drive-engagement', '_blank', 'noopener')">
           Tips to drive engagement →
         </button>
       </div>

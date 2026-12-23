@@ -124,7 +124,6 @@ function buildHelpHome(articles) {
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/landing.css">
   <style>
     :root {
       --h-bg: #f8fafc;
@@ -248,7 +247,7 @@ function buildHelpHome(articles) {
         <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link active" href="/help">Help Center</a>
         <a class="nav-link" href="/faq">FAQ</a>
-        <a class="nav-link nav-cta" href="/#dashboard">Dashboard →</a>
+        <a class="nav-link nav-cta" href="/app.html#dashboard">Dashboard →</a>
       </nav>
     </div>
   </header>
@@ -360,7 +359,6 @@ function buildArticlePages(articles) {
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/landing.css">
   <style>
     :root {
       --art-bg: #f8fafc;
@@ -620,7 +618,6 @@ function buildFaqPage(faqData) {
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/landing.css">
 
   <script type="application/ld+json">
   ${JSON.stringify(jsonLd, null, 2)}
@@ -705,7 +702,7 @@ function buildFaqPage(faqData) {
         <a class="nav-link" href="/ai/assist">HEA Assist</a>
         <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-link active" href="/faq">FAQ</a>
-        <a class="nav-link" href="/#dashboard" style="background:#0070f3;color:#fff;padding:6px 14px;border-radius:6px;">Dashboard →</a>
+        <a class="nav-link" href="/app.html#dashboard" style="background:#0070f3;color:#fff;padding:6px 14px;border-radius:6px;">Dashboard →</a>
       </nav>
     </div>
   </header>
@@ -754,7 +751,6 @@ function buildHelpContact() {
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
-  <link rel="stylesheet" href="/css/landing.css">
   <style>
     :root {
       --c-bg: #f8fafc;
