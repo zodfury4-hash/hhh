@@ -7029,10 +7029,10 @@ body.app-mode #appShell {
 .assist-chat-card {
   display: flex !important;
   flex-direction: column !important;
-  min-height: 340px !important;
-  height: calc(100vh - 200px) !important;
-  height: calc(100dvh - 200px) !important;
-  max-height: 500px !important;
+  min-height: 520px !important;
+  height: calc(100vh - 150px) !important;
+  height: calc(100dvh - 150px) !important;
+  max-height: 860px !important;
   border-radius: 24px;
   background: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.85);
@@ -11657,9 +11657,9 @@ body.app-mode .assist-send-btn span {
 
   /* HEA Assist AI View */
   .assist-chat-card {
-    min-height: 320px !important;
-    height: calc(100dvh - 280px) !important;
-    max-height: 420px !important;
+    min-height: 420px !important;
+    height: calc(100dvh - 220px) !important;
+    max-height: 680px !important;
     padding: 14px 12px !important;
     border-radius: 18px !important;
   }
@@ -12151,9 +12151,9 @@ body.app-mode .configure-card label {
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
-  height: calc(100dvh - 200px) !important;
-  max-height: 500px !important;
-  min-height: 340px !important;
+  height: calc(100dvh - 150px) !important;
+  max-height: 860px !important;
+  min-height: 520px !important;
   box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.06) !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
